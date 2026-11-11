@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -44,6 +45,7 @@ import com.nononsenseapps.feeder.ui.compose.feed.PlainTooltipBox
 fun HideablePodcastPlayer(
     visibleState: MutableTransitionState<Boolean>,
     viewState: PodcastPlayerState,
+    onHide: () -> Unit,
     onPlay: () -> Unit,
     onPause: () -> Unit,
     onStop: () -> Unit,
@@ -60,6 +62,7 @@ fun HideablePodcastPlayer(
     ) {
         PodcastPlayerBar(
             viewState = viewState,
+            onHide = onHide,
             onPlay = onPlay,
             onPause = onPause,
             onStop = onStop,
@@ -74,6 +77,7 @@ fun HideablePodcastPlayer(
 @Composable
 fun PodcastPlayerBar(
     viewState: PodcastPlayerState,
+    onHide: () -> Unit,
     onPlay: () -> Unit,
     onPause: () -> Unit,
     onStop: () -> Unit,
@@ -198,6 +202,15 @@ fun PodcastPlayerBar(
                             Icon(
                                 Icons.Default.Forward10,
                                 contentDescription = stringResource(R.string.seek_forward_10_seconds),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    PlainTooltipBox(tooltip = { Text(stringResource(R.string.hide_audio_controls)) }) {
+                        IconButton(onClick = onHide) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(R.string.hide_audio_controls),
                             )
                         }
                     }

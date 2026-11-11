@@ -3,6 +3,7 @@ package com.nononsenseapps.feeder.model
 import android.app.Application
 import android.net.Uri
 import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import io.mockk.every
@@ -39,7 +40,10 @@ class PodcastPlaybackTest {
         every { ContextCompat.startForegroundService(application, any()) } returns mockk()
         every { Uri.parse(any()) } returns mockk<Uri> { every { lastPathSegment } returns "episode.mp3" }
         every { application.getString(any()) } returns "Playback failed"
-        every { player.mediaItemCount } returns 1
+        var loadedItem: MediaItem? = null
+        every { player.currentMediaItem } answers { loadedItem }
+        every { player.setMediaItem(any(), any<Long>()) } answers { loadedItem = firstArg() }
+        every { player.clearMediaItems() } answers { loadedItem = null }
         every { player.playbackState } returns Player.STATE_READY
         every { player.playWhenReady } returns true
         every { player.duration } returns 180_000
