@@ -516,7 +516,7 @@ fun FeedScreen(
             translatedFeedCards = translatedFeedCards,
             onTranslateFeedCard = viewModel::translateFeedCardIfNeeded,
             onNavigateToFolder = { folderId ->
-                EditFoldersDestination.navigate(navController, folderId)
+                EditFoldersDestination.navigate(navigator, folderId)
             },
         )
     }

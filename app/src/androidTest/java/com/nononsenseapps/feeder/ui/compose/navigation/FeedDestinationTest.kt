@@ -2,7 +2,6 @@ package com.nononsenseapps.feeder.ui.compose.navigation
 
 import android.net.Uri
 import com.nononsenseapps.feeder.db.room.ID_ALL_FEEDS
-import com.nononsenseapps.feeder.db.room.ID_UNSET
 import com.nononsenseapps.feeder.util.DEEP_LINK_BASE_URI
 import io.mockk.MockKAnnotations
 import io.mockk.impl.annotations.MockK
@@ -22,7 +21,7 @@ class FeedDestinationTest {
     }
 
     @Test
-    fun feedDeepLinkParsesIdAndTag() {
+    fun feedDeepLinkParsesFeedIdAndFolderId() {
         val route = deepLinkToRoute(Uri.parse("$DEEP_LINK_BASE_URI/feed?feedId=6&folderId=3"))
         assertEquals(FeedRoute(feedId = 6L, folderId = 3L), route)
     }
@@ -35,7 +34,7 @@ class FeedDestinationTest {
 
     @Test
     fun feedDeepLinkRejectsWrongHost() {
-        val route = deepLinkToRoute(Uri.parse("https://example.com/feed?id=6"))
+        val route = deepLinkToRoute(Uri.parse("https://example.com/feed?feedId=6"))
         assertNull(route)
     }
 

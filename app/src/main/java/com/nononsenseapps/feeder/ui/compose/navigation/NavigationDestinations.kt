@@ -160,10 +160,7 @@ object AddFeedDestination {
                 navigator.goBack()
             },
             onNavigateToEditFoldersScreen = { folderId ->
-                EditFoldersDestination.navigate(
-                    navController,
-                    folderId,
-                )
+                EditFoldersDestination.navigate(navigator, folderId = folderId)
             },
             createFeedScreenViewModel = createFeedScreenViewModel,
         ) { feedId ->
@@ -202,10 +199,7 @@ object EditFeedDestination {
                 navigator.goBack()
             },
             onNavigateToEditFoldersScreen = { folderId ->
-                EditFoldersDestination.navigate(
-                    navController,
-                    folderId,
-                )
+                EditFoldersDestination.navigate(navigator, folderId = folderId)
             },
             navigateFromEditFolders = navigateFromEditFolders,
             editFeedScreenViewModel = editFeedScreenViewModel,
@@ -213,9 +207,8 @@ object EditFeedDestination {
             if (!navigateFromEditFolders) {
                 FeedDestination.navigate(navigator, feedId = feedId)
             } else {
-                navController.popBackStack()
+                navigator.goBack()
             }
-
         }
     }
 }
@@ -366,7 +359,11 @@ object EditFoldersDestination {
         route: EditFoldersRoute,
         navigator: Navigator,
     ) {
-        val editFoldersScreenViewModel: EditFoldersViewModel = routeAwareViewModel()
+        val editFoldersScreenViewModel: EditFoldersViewModel =
+            routeAwareViewModel(
+                "folderId" to route.folderId,
+                key = "folder:${route.folderId}",
+            )
 
         EditFoldersScreen(
             onNavigateUp = {
@@ -375,11 +372,7 @@ object EditFoldersDestination {
                 }
             },
             onNavigateToFeed = { feedId ->
-                EditFeedDestination.navigate(
-                    navController,
-                    feedId,
-                    navigateFromEditFolders = true,
-                )
+                EditFeedDestination.navigate(navigator, feedId = feedId, navigateFromEditFolders = true)
             },
             viewModel = editFoldersScreenViewModel,
         )
@@ -406,9 +399,9 @@ fun deepLinkToRoute(uri: Uri): NavKey? {
     if (uri.scheme != base.scheme || uri.host != base.host) return null
     return when {
         uri.path == "/feed" -> {
-            val id = uri.getQueryParameter("id")?.toLongOrNull() ?: ID_UNSET
-            val tag = uri.getQueryParameter("tag") ?: ""
-            FeedRoute(id = id, tag = tag)
+            val feedId = uri.getQueryParameter("feedId")?.toLongOrNull() ?: ID_UNSET
+            val folderId = uri.getQueryParameter("folderId")?.toLongOrNull() ?: ID_UNSET
+            FeedRoute(feedId = feedId, folderId = folderId)
         }
         uri.path?.startsWith("/article/") == true -> {
             val id = uri.lastPathSegment?.toLongOrNull() ?: return null

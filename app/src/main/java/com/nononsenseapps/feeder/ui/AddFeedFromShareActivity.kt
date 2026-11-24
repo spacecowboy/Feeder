@@ -9,11 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.nononsenseapps.feeder.base.DIAwareComponentActivity
-import com.nononsenseapps.feeder.base.diAwareViewModel
-import com.nononsenseapps.feeder.ui.compose.editfeed.CreateFeedScreen
-import com.nononsenseapps.feeder.ui.compose.folder.EditFoldersScreen
 import com.nononsenseapps.feeder.ui.compose.navigation.AddFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.AddFeedRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.EditFoldersDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.EditFoldersRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedRoute

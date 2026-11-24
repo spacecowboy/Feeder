@@ -17,7 +17,7 @@ class EditFeedDestinationTest {
 
     @Test
     fun editFeedNavigate() {
-        EditFeedDestination.navigate(navigator, 99L, true)
-        verify { navigator.navigate(EditFeedRoute(feedId = 99L, true)) }
+        EditFeedDestination.navigate(navigator, 99L, navigateFromEditFolders = true)
+        verify { navigator.navigate(EditFeedRoute(feedId = 99L, navigateFromEditFolders = true)) }
     }
 }

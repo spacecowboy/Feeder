@@ -1,18 +1,14 @@
 package com.nononsenseapps.feeder.ui.compose.navigation
 
-import androidx.navigation.NavController
 import io.mockk.MockKAnnotations
 import io.mockk.impl.annotations.MockK
 import io.mockk.verify
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
-import kotlin.test.assertEquals
 
-@Ignore
 class EditFoldersDestinationTest {
     @MockK
-    private lateinit var navController: NavController
+    private lateinit var navigator: Navigator
 
     @Before
     fun setup() {
@@ -20,33 +16,14 @@ class EditFoldersDestinationTest {
     }
 
     @Test
-    fun editFoldersHasCorrectRoute() {
-        assertEquals(
-            "folder/{folderId}",
-            EditFoldersDestination.route,
-        )
-    }
-
-    @Test
     fun editFoldersNavigateDefaults() {
-        EditFoldersDestination.navigate(
-            navController,
-        )
-
-        verify {
-            navController.navigate("folder/0")
-        }
+        EditFoldersDestination.navigate(navigator)
+        verify { navigator.navigate(EditFoldersRoute()) }
     }
 
     @Test
     fun editFoldersNavigateFolder() {
-        EditFoldersDestination.navigate(
-            navController,
-            2L,
-        )
-
-        verify {
-            navController.navigate("folder/2")
-        }
+        EditFoldersDestination.navigate(navigator, folderId = 2L)
+        verify { navigator.navigate(EditFoldersRoute(folderId = 2L)) }
     }
 }

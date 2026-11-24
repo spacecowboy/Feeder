@@ -41,6 +41,7 @@ class Navigator(
                 is SettingsRoute,
                 is TextSettingsRoute,
                 is SyncScreenRoute,
+                is EditFoldersRoute,
                 -> listOf(state.startRoute, route)
 
                 else -> listOf(state.startRoute, route)
