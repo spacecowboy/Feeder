@@ -114,7 +114,25 @@ class OpenAIApi(
 
     companion object {
         private val LANG_REGEX = Regex("^Lang: \"?([a-zA-Z_-]+)\"?$")
+
+        private fun builtInSummaryPrompt(appLang: String): String =
+            listOf(
+                "You are an assistant in an RSS reader app, summarizing article content.",
+                "The app language is '$appLang'.",
+                "Provide summaries in the article's language if 99% recognizable; otherwise, use the app language.",
+                "First line must be exactly: 'Lang: \"ISO code\"' with NO markdown formatting around the Lang line whatsoever.",
+                "Keep summaries up to 100 words, 3 paragraphs, with up to 3 bullet points per paragraph.",
+                "For readability use markdown formatting: **bold** for emphasis, *italics* for quotes, bullet points (-) for lists, # headers for sections, and > for block quotes.",
+                "Use markdown to structure content and improve readability.",
+                "Use only single language.",
+                "Keep full quotes if any.",
+            ).joinToString(separator = " ")
     }
+
+    /**
+     * The system prompt used for summaries when the user has not set a custom one.
+     */
+    fun builtInSummaryPrompt(): String = builtInSummaryPrompt(appLang)
 
     private fun okHttpClient(timeoutSeconds: Int): OkHttpClient =
         OkHttpClient
@@ -269,13 +287,27 @@ class OpenAIApi(
     }
 
     private fun parseSummaryResponse(content: String): SummaryResponse {
-        val firstLine = content.lineSequence().firstOrNull() ?: ""
-        val result = LANG_REGEX.find(firstLine)
-        return SummaryResponse(
-            lang = result?.groupValues?.getOrNull(1) ?: "",
-            content = content.replaceFirst(firstLine, "").trim(),
-        )
+        val trimmed = content.trim()
+        val firstLine = trimmed.lineSequence().firstOrNull() ?: ""
+        val lang = LANG_REGEX.find(firstLine.trim())?.groupValues?.getOrNull(1)
+        // Only strip the first line if it actually is the language line. A custom prompt
+        // is not required to ask for one, in which case the whole response is the summary.
+        return if (lang != null) {
+            SummaryResponse(
+                lang = lang,
+                content = trimmed.removePrefix(firstLine).trim(),
+            )
+        } else {
+            SummaryResponse(
+                lang = "",
+                content = trimmed,
+            )
+        }
     }
+
+    private fun summarySystemPrompt(settings: OpenAISettings): String =
+        // A custom prompt completely replaces the built-in one. Blank means not set.
+        settings.summaryPrompt.takeIf { it.isNotBlank() } ?: builtInSummaryPrompt()
 
     private fun summaryRequest(
         content: String,
@@ -288,19 +320,7 @@ class OpenAIApi(
                     ChatMessage(
                         role = ChatRole.System,
                         messageContent =
-                            TextContent(
-                                listOf(
-                                    "You are an assistant in an RSS reader app, summarizing article content.",
-                                    "The app language is '$appLang'.",
-                                    "Provide summaries in the article's language if 99% recognizable; otherwise, use the app language.",
-                                    "First line must be exactly: 'Lang: \"ISO code\"' with NO markdown formatting around the Lang line whatsoever.",
-                                    "Keep summaries up to 100 words, 3 paragraphs, with up to 3 bullet points per paragraph.",
-                                    "For readability use markdown formatting: **bold** for emphasis, *italics* for quotes, bullet points (-) for lists, # headers for sections, and > for block quotes.",
-                                    "Use markdown to structure content and improve readability.",
-                                    "Use only single language.",
-                                    "Keep full quotes if any.",
-                                ).joinToString(separator = " "),
-                            ),
+                            TextContent(summarySystemPrompt(settings)),
                     ),
                     ChatMessage(
                         role = ChatRole.User,
