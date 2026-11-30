@@ -2,8 +2,8 @@
 # Compose compiler is highly coupled to Kotlin version
 # See https://developer.android.com/jetpack/androidx/releases/compose-kotlin#pre-release_kotlin_compatibility
 kotlin = "2.4.21"
-ksp = "2.3.13"
-kotlinxSerialization = "1.12.0"
+ksp = "2.3.14"
+kotlinxSerialization = "1.13.0"
 androidPlugin = "9.5.1"
 # And SDK version is highly coupled to androidPlugin too
 compileSdk = "37"
