@@ -386,4 +386,13 @@
     <string name="justify_article_text">Justificar texto del artículo</string>
     <string name="justify_article_text_description">Alinea los párrafos del artículo tanto al borde izquierdo como al derecho</string>
     <string name="article_filter_rules">Reglas de filtrado de artículos</string>
+    <string name="read_aloud_preparing">Preparando audio…</string>
+    <string name="go_to_spoken_text">Ir al texto hablado</string>
+    <string name="read_aloud_estimated_time">%1$d%% · ~%2$s</string>
+    <string name="skip_back_10">Retroceder 10 segundos</string>
+    <string name="skip_forward_10">Avanzar 10 segundos</string>
+    <string name="trust_all_certificates">Confiar en todos los certificados</string>
+    <string name="trust_all_certificates_desc">Saltarse la verificación SSL para esta fuente</string>
+    <string name="block_rules">Reglas de bloqueo</string>
+    <string name="block_rules_desc">Los artículos coincidentes nunca serán descargados. Al contrario que en la lista de bloqueos, esta acción no se puede deshacer: eliminar una regla no traerá de vuelta los artículos que ya se habían saltado.</string>
 </resources>
