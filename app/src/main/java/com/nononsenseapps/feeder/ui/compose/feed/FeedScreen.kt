@@ -104,7 +104,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
@@ -178,7 +177,7 @@ private const val LOG_TAG = "FEEDER_FEEDSCREEN"
 )
 @Composable
 fun FeedScreen(
-    navController: NavController,
+    navigator: com.nononsenseapps.feeder.ui.compose.navigation.Navigator,
     viewModel: FeedViewModel,
     navDrawerListState: LazyListState,
 ) {
@@ -288,7 +287,7 @@ fun FeedScreen(
             viewModel.toggleTagExpansion(tag)
         },
         onDrawerItemSelect = { feedId, tag ->
-            FeedDestination.navigate(navController, feedId = feedId, tag = tag)
+            FeedDestination.navigate(navigator, feedId = feedId, tag = tag)
         },
         focusRequester = focusNavDrawer,
         drawerState = drawerState,
@@ -324,7 +323,7 @@ fun FeedScreen(
             readAloudProgress = readAloudProgress,
             ttsOnSeekTo = viewModel::ttsSeekTo,
             ttsOnGoToSpokenText = {
-                viewModel.ttsFocusSpokenText()?.let { ArticleDestination.navigate(navController, it) }
+                viewModel.ttsFocusSpokenText()?.let { ArticleDestination.navigate(navigator, it) }
             },
             podcastOnPlay = viewModel::podcastPlay,
             podcastOnPause = viewModel::podcastPause,
@@ -332,9 +331,9 @@ fun FeedScreen(
             podcastOnSeekBack = { viewModel.podcastSeekBy(-10_000) },
             podcastOnSeekForward = { viewModel.podcastSeekBy(10_000) },
             podcastOnSeekTo = viewModel::podcastSeekTo,
-            onAddFeed = { SearchFeedDestination.navigate(navController) },
+            onAddFeed = { SearchFeedDestination.navigate(navigator) },
             onEditFeed = { feedId ->
-                EditFeedDestination.navigate(navController, feedId)
+                EditFeedDestination.navigate(navigator, feedId)
             },
             onShowEditDialog = {
                 viewModel.setShowEditDialog(true)
@@ -361,7 +360,7 @@ fun FeedScreen(
                 viewModel.setShowRenameTagDialog(false)
             },
             onSettings = {
-                SettingsDestination.navigate(navController)
+                SettingsDestination.navigate(navigator)
             },
             onImport = {
                 try {
@@ -472,7 +471,7 @@ fun FeedScreen(
                         activityLauncher.openLinkInCustomTab(articleLink, toolbarColor)
                     },
                     navigateToArticle = {
-                        ArticleDestination.navigate(navController, itemId)
+                        ArticleDestination.navigate(navigator, itemId)
                     },
                 )
             },
@@ -480,7 +479,7 @@ fun FeedScreen(
                 viewModel.openArticleInReader(
                     itemId = itemId,
                     navigateToArticle = {
-                        ArticleDestination.navigate(navController, itemId)
+                        ArticleDestination.navigate(navigator, itemId)
                     },
                 )
             },

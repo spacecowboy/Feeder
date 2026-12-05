@@ -5,16 +5,20 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
+import androidx.compose.runtime.remember
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
 import com.nononsenseapps.feeder.base.DIAwareComponentActivity
-import com.nononsenseapps.feeder.base.diAwareViewModel
-import com.nononsenseapps.feeder.ui.compose.editfeed.CreateFeedScreen
 import com.nononsenseapps.feeder.ui.compose.navigation.AddFeedDestination
-import com.nononsenseapps.feeder.ui.compose.searchfeed.SearchFeedScreen
+import com.nononsenseapps.feeder.ui.compose.navigation.AddFeedRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
+import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.navPopTransitionSpec
+import com.nononsenseapps.feeder.ui.compose.navigation.navPredictivePopTransitionSpec
+import com.nononsenseapps.feeder.ui.compose.navigation.navTransitionSpec
+import com.nononsenseapps.feeder.ui.compose.navigation.rememberNavigationState
+import com.nononsenseapps.feeder.ui.compose.navigation.toEntries
 import com.nononsenseapps.feeder.ui.compose.utils.withAllProviders
 
 /**
@@ -31,50 +35,32 @@ class AddFeedFromShareActivity : DIAwareComponentActivity() {
 
         setContent {
             withAllProviders {
-                val navController = rememberNavController()
-                NavHost(navController, startDestination = "search") {
-                    composable(
-                        "search",
-                        enterTransition = { fadeIn() },
-                        exitTransition = { fadeOut() },
-                        popEnterTransition = { fadeIn() },
-                        popExitTransition = { fadeOut() },
-                    ) { backStackEntry ->
-                        SearchFeedScreen(
-                            onNavigateUp = {
-                                onNavigateUpFromIntentActivities()
-                            },
-                            searchFeedViewModel = backStackEntry.diAwareViewModel(),
-                            {
-                                AddFeedDestination.navigate(
-                                    navController,
-                                    feedUrl = it.url,
-                                    feedTitle = it.title,
-                                    feedImage = it.feedImage,
-                                )
-                            },
-                            initialFeedUrl = initialFeedUrl,
-                        )
-                    }
-                    composable(
-                        route = AddFeedDestination.route,
-                        arguments = AddFeedDestination.arguments,
-                        deepLinks = AddFeedDestination.deepLinks,
-                        enterTransition = { fadeIn() },
-                        exitTransition = { fadeOut() },
-                        popEnterTransition = { fadeIn() },
-                        popExitTransition = { fadeOut() },
-                    ) { backStackEntry ->
-                        CreateFeedScreen(
-                            onNavigateUp = {
-                                navController.popBackStack()
-                            },
-                            createFeedScreenViewModel = backStackEntry.diAwareViewModel(),
-                        ) {
-                            finish()
+                val navigationState = rememberNavigationState(startRoute = SearchFeedRoute(feedUrl = initialFeedUrl))
+                val navigator = remember(navigationState) { Navigator(navigationState) }
+                val provider =
+                    entryProvider {
+                        entry<SearchFeedRoute> { route ->
+                            SearchFeedDestination.Render(route = route, navigator = navigator)
+                        }
+                        entry<AddFeedRoute> { route ->
+                            AddFeedDestination.Render(
+                                route = route,
+                                navigator = navigator,
+                                onFeedCreate = { finish() },
+                            )
                         }
                     }
-                }
+                NavDisplay(
+                    entries = navigationState.toEntries(provider),
+                    onBack = {
+                        if (!navigator.goBack()) {
+                            onNavigateUpFromIntentActivities()
+                        }
+                    },
+                    transitionSpec = navTransitionSpec(),
+                    popTransitionSpec = navPopTransitionSpec(),
+                    predictivePopTransitionSpec = navPredictivePopTransitionSpec(),
+                )
             }
         }
     }
