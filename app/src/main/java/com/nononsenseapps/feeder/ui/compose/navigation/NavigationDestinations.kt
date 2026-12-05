@@ -342,22 +342,28 @@ fun navPredictivePopTransitionSpec(): androidx.compose.animation.AnimatedContent
 fun deepLinkToRoute(uri: Uri): NavKey? {
     val base = Uri.parse(DEEP_LINK_BASE_URI)
     if (uri.scheme != base.scheme || uri.host != base.host) return null
-    return when (uri.path) {
-        "/feed" -> {
+    return when {
+        uri.path == "/feed" -> {
             val id = uri.getQueryParameter("id")?.toLongOrNull() ?: ID_UNSET
             val tag = uri.getQueryParameter("tag") ?: ""
             FeedRoute(id = id, tag = tag)
         }
-        "/article" -> {
+        uri.path?.startsWith("/article/") == true -> {
             val id = uri.lastPathSegment?.toLongOrNull() ?: return null
             ArticleRoute(itemId = id)
         }
-        "/sync/join" -> {
+        uri.path == "/article" -> {
+            val id = uri.getQueryParameter("id")?.toLongOrNull() ?: return null
+            ArticleRoute(itemId = id)
+        }
+        uri.path == "/sync/join" -> {
             SyncScreenRoute(
                 syncCode = uri.getQueryParameter("sync_code") ?: "",
                 secretKey = uri.getQueryParameter("key") ?: "",
             )
         }
+        uri.path == "/font/add" -> TextSettingsRoute
+        uri.path == "/settings" -> SettingsRoute
         else -> null
     }
 }
