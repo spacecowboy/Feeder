@@ -8,6 +8,7 @@ import io.mockk.verify
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ArticleDestinationTest {
     @MockK
@@ -22,6 +23,12 @@ class ArticleDestinationTest {
     fun articleDeepLinkParsesItemId() {
         val route = deepLinkToRoute(Uri.parse("$DEEP_LINK_BASE_URI/article/55"))
         assertEquals(ArticleRoute(itemId = 55L), route)
+    }
+
+    @Test
+    fun unknownDeepLinkReturnsNull() {
+        val route = deepLinkToRoute(Uri.parse("$DEEP_LINK_BASE_URI/unknown"))
+        assertNull(route)
     }
 
     @Test
