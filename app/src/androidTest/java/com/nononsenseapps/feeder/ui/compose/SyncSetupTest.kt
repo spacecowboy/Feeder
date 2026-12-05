@@ -1,12 +1,18 @@
 package com.nononsenseapps.feeder.ui.compose
 
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.rememberNavController
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
 import com.nononsenseapps.feeder.ui.MainActivity
-import com.nononsenseapps.feeder.ui.MainActivityViewModel
+import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.navPopTransitionSpec
+import com.nononsenseapps.feeder.ui.compose.navigation.navPredictivePopTransitionSpec
+import com.nononsenseapps.feeder.ui.compose.navigation.navTransitionSpec
+import com.nononsenseapps.feeder.ui.compose.navigation.rememberNavigationState
+import com.nononsenseapps.feeder.ui.compose.navigation.toEntries
 import com.nononsenseapps.feeder.ui.compose.theme.FeederTheme
 import com.nononsenseapps.feeder.ui.robots.feedScreen
 import org.junit.Before
@@ -14,7 +20,6 @@ import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.kodein.di.compose.withDI
-import org.kodein.di.instance
 
 @Ignore
 class SyncSetupTest : BaseComposeTest {
@@ -25,15 +30,24 @@ class SyncSetupTest : BaseComposeTest {
     fun setup() {
         composeTestRule.setContent {
             composeTestRule.activity.apply {
-                val mainActivityViewModel: MainActivityViewModel by di.instance(arg = this)
                 FeederTheme {
                     withDI {
-                        val navController = rememberNavController()
-                        val navDrawerListState = rememberLazyListState()
+                        val navigationState = rememberNavigationState(startRoute = SyncScreenRoute())
+                        val navigator = remember(navigationState) { Navigator(navigationState) }
+                        val provider =
+                            entryProvider<androidx.navigation3.runtime.NavKey> {
+                                entry<SyncScreenRoute> { route ->
+                                    SyncScreenDestination.Render(route = route, navigator = navigator)
+                                }
+                            }
 
-                        NavHost(navController, startDestination = SyncScreenDestination.route) {
-                            SyncScreenDestination.register(this, navController, navDrawerListState, mainActivityViewModel)
-                        }
+                        NavDisplay(
+                            entries = navigationState.toEntries(provider),
+                            onBack = { navigator.goBack() },
+                            transitionSpec = navTransitionSpec(),
+                            popTransitionSpec = navPopTransitionSpec(),
+                            predictivePopTransitionSpec = navPredictivePopTransitionSpec(),
+                        )
                     }
                 }
             }
