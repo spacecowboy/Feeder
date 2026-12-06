@@ -143,6 +143,7 @@ import com.nononsenseapps.feeder.ui.compose.navdrawer.ScreenWithNavDrawer
 import com.nononsenseapps.feeder.ui.compose.navigation.ArticleDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.EditFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.FeedDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SettingsDestination
 import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshIndicator
@@ -177,7 +178,7 @@ private const val LOG_TAG = "FEEDER_FEEDSCREEN"
 )
 @Composable
 fun FeedScreen(
-    navigator: com.nononsenseapps.feeder.ui.compose.navigation.Navigator,
+    navigator: Navigator,
     viewModel: FeedViewModel,
     navDrawerListState: LazyListState,
 ) {
