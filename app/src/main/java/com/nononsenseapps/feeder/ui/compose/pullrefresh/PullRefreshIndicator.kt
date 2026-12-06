@@ -372,11 +372,9 @@ private class IndicatorMotion {
                 launch {
                     while (isActive) {
                         rotation.animateTo(
-                            targetValue = angle + 360f,
+                            targetValue = rotation.value + 360f,
                             animationSpec = tween(durationMillis = 1400, easing = LinearEasing),
                         )
-                        angle += 360f
-                        if (angle > 3600f) angle %= 360f
                     }
                 }
 
