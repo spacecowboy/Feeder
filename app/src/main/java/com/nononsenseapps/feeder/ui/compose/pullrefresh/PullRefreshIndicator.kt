@@ -136,7 +136,7 @@ private fun Modifier.drawIndicatorBehind(
                 PullRefreshPhase.Refreshing ->
                     drawSpin(
                         center = center,
-                        shapeRadius = size.minDimension * (38.dp / 48.dp) / 2f,
+                        shapeRadius = size.minDimension * (38.dp / 48.dp),
                         motion = motion,
                         shapePath = shapePath,
                         cubic = cubic,
