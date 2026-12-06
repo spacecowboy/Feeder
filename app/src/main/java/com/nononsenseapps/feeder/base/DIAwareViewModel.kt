@@ -8,7 +8,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavBackStackEntry
 import androidx.savedstate.SavedStateRegistryOwner
 import org.kodein.di.DI
 import org.kodein.di.DIAware
@@ -99,17 +98,6 @@ class DIAwareSavedStateViewModelFactory(
 @Composable
 inline fun <reified T : DIAwareViewModel> SavedStateRegistryOwner.diAwareViewModel(key: String? = null): T {
     val factory = DIAwareSavedStateViewModelFactory(LocalDI.current, this)
-
-    return viewModel(
-        modelClass = T::class.java,
-        key = key,
-        factory = factory,
-    )
-}
-
-@Composable
-inline fun <reified T : DIAwareViewModel> NavBackStackEntry.diAwareViewModel(key: String? = null): T {
-    val factory = DIAwareSavedStateViewModelFactory(LocalDI.current, this, arguments)
 
     return viewModel(
         modelClass = T::class.java,

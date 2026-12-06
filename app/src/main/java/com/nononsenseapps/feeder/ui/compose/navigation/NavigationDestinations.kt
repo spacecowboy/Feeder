@@ -1,26 +1,14 @@
 package com.nononsenseapps.feeder.ui.compose.navigation
 
 import android.net.Uri
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.navigation.NamedNavArgument
-import androidx.navigation.NavArgumentBuilder
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavController
-import androidx.navigation.NavDeepLink
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavType
-import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
-import androidx.navigation.navDeepLink
-import com.nononsenseapps.feeder.base.diAwareViewModel
+import androidx.navigation3.runtime.NavKey
 import com.nononsenseapps.feeder.db.room.ID_UNSET
 import com.nononsenseapps.feeder.ui.MainActivityViewModel
 import com.nononsenseapps.feeder.ui.NavigationDeepLinkViewModel
@@ -38,386 +26,219 @@ import com.nononsenseapps.feeder.ui.compose.sync.SyncScreen
 import com.nononsenseapps.feeder.ui.compose.sync.SyncScreenViewModel
 import com.nononsenseapps.feeder.util.DEEP_LINK_BASE_URI
 import com.nononsenseapps.feeder.util.logDebug
+import kotlinx.serialization.Serializable
 
 private const val LOG_TAG = "FEEDER_NAV"
 
-sealed class NavigationDestination(
-    protected val path: String,
-    protected val navArguments: List<NavigationArgument>,
-    val deepLinks: List<NavDeepLink>,
-    private val enterTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition?)? = {
-        fadeIn()
-    },
-    private val exitTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition?)? = {
-        fadeOut()
-    },
-    private val popEnterTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition?)? = {
-        fadeIn()
-    },
-    private val popExitTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition?)? = {
-        fadeOut()
-    },
-) {
-    val arguments: List<NamedNavArgument> = navArguments.map { it.namedNavArgument }
+@Serializable
+data class SearchFeedRoute(
+    val feedUrl: String? = null,
+) : NavKey
 
-    val route: String
+@Serializable
+data object TextSettingsRoute : NavKey
 
-    init {
-        val completePath =
-            (
-                listOf(path) +
-                    navArguments
-                        .asSequence()
-                        .filterIsInstance<PathParamArgument>()
-                        .map { "{${it.name}}" }
-                        .toList()
-            ).joinToString(separator = "/")
+@Serializable
+data class AddFeedRoute(
+    val feedUrl: String,
+    val feedTitle: String = "",
+    val feedImage: String = "",
+) : NavKey
 
-        val queryParams =
-            navArguments
-                .asSequence()
-                .filterIsInstance<QueryParamArgument>()
-                .map { "${it.name}={${it.name}}" }
-                .joinToString(prefix = "?", separator = "&")
+@Serializable
+data class EditFeedRoute(
+    val feedId: Long,
+) : NavKey
 
-        route =
-            if (queryParams == "?") {
-                completePath
-            } else {
-                completePath + queryParams
-            }
-    }
+@Serializable
+data object SettingsRoute : NavKey
 
-    fun register(
-        navGraphBuilder: NavGraphBuilder,
-        navController: NavController,
-        navDrawerListState: LazyListState,
-        mainActivityViewModel: MainActivityViewModel,
-    ) {
-        navGraphBuilder.composable(
-            route = route,
-            arguments = arguments,
-            deepLinks = deepLinks,
-            enterTransition = enterTransition,
-            exitTransition = exitTransition,
-            popEnterTransition = popEnterTransition,
-            popExitTransition = popExitTransition,
-        ) { backStackEntry ->
-            RegisterScreen(
-                navController = navController,
-                backStackEntry = backStackEntry,
-                navDrawerListState = navDrawerListState,
-                mainActivityViewModel = mainActivityViewModel,
-            )
-        }
-    }
+@Serializable
+data class FeedRoute(
+    val id: Long = ID_UNSET,
+    val tag: String = "",
+) : NavKey
 
-    @Composable
-    protected abstract fun RegisterScreen(
-        navController: NavController,
-        backStackEntry: NavBackStackEntry,
-        navDrawerListState: LazyListState,
-        mainActivityViewModel: MainActivityViewModel,
-    )
-}
+@Serializable
+data class ArticleRoute(
+    val itemId: Long,
+) : NavKey
 
-sealed class NavigationArgument(
-    val name: String,
-    builder: NavArgumentBuilder.() -> Unit,
-) {
-    val namedNavArgument = navArgument(name, builder)
-}
+@Serializable
+data class SyncScreenRoute(
+    val syncCode: String = "",
+    val secretKey: String = "",
+) : NavKey
 
-class QueryParamArgument(
-    name: String,
-    builder: NavArgumentBuilder.() -> Unit,
-) : NavigationArgument(name, builder)
-
-class PathParamArgument(
-    name: String,
-    builder: NavArgumentBuilder.() -> Unit,
-) : NavigationArgument(name, builder)
-
-data object SearchFeedDestination : NavigationDestination(
-    path = "search/feed",
-    navArguments =
-        listOf(
-            QueryParamArgument("feedUrl") {
-                type = NavType.StringType
-                defaultValue = null
-                nullable = true
-            },
-        ),
-    deepLinks = emptyList(),
-) {
+object SearchFeedDestination {
     fun navigate(
-        navController: NavController,
+        navigator: Navigator,
         feedUrl: String? = null,
     ) {
-        val params =
-            queryParams {
-                +("feedUrl" to feedUrl)
-            }
-
-        navController.navigate(path + params) {
-            launchSingleTop = true
-        }
+        navigator.navigate(SearchFeedRoute(feedUrl = feedUrl))
     }
 
     @Composable
-    override fun RegisterScreen(
-        navController: NavController,
-        backStackEntry: NavBackStackEntry,
-        navDrawerListState: LazyListState,
-        mainActivityViewModel: MainActivityViewModel,
+    fun Render(
+        route: SearchFeedRoute,
+        navigator: Navigator,
     ) {
         SearchFeedScreen(
             onNavigateUp = {
-                navController.popBackStack()
+                navigator.goBack()
             },
-            searchFeedViewModel = backStackEntry.diAwareViewModel(),
+            searchFeedViewModel = routeAwareViewModel(),
             {
                 AddFeedDestination.navigate(
-                    navController,
+                    navigator = navigator,
                     feedUrl = it.url,
                     feedTitle = it.title,
                     feedImage = it.feedImage,
                 )
             },
-            initialFeedUrl = backStackEntry.arguments?.getString("feedUrl"),
+            initialFeedUrl = route.feedUrl,
         )
     }
 }
 
-data object TextSettingsDestination : NavigationDestination(
-    path = "font/add",
-    navArguments = emptyList(),
-    deepLinks = emptyList(),
-) {
-    fun navigate(navController: NavController) {
-        navController.navigate(path) {
-            launchSingleTop = true
-        }
+object TextSettingsDestination {
+    fun navigate(navigator: Navigator) {
+        navigator.navigate(TextSettingsRoute)
     }
 
     @Composable
-    override fun RegisterScreen(
-        navController: NavController,
-        backStackEntry: NavBackStackEntry,
-        navDrawerListState: LazyListState,
-        mainActivityViewModel: MainActivityViewModel,
-    ) {
-        val textSettingsViewModel: TextSettingsViewModel = backStackEntry.diAwareViewModel()
-
+    fun Render(navigator: Navigator) {
+        val textSettingsViewModel: TextSettingsViewModel = routeAwareViewModel()
         TextSettingsScreen(
             onNavigateUp = {
-                navController.popBackStack()
+                navigator.goBack()
             },
             textSettingsViewModel = textSettingsViewModel,
         )
     }
 }
 
-data object AddFeedDestination : NavigationDestination(
-    path = "add/feed",
-    navArguments =
-        listOf(
-            PathParamArgument("feedUrl") {
-                type = NavType.StringType
-            },
-            QueryParamArgument("feedTitle") {
-                type = NavType.StringType
-                defaultValue = ""
-            },
-            QueryParamArgument("feedImage") {
-                type = NavType.StringType
-                defaultValue = ""
-            },
-        ),
-    deepLinks = emptyList(),
-) {
+object AddFeedDestination {
     fun navigate(
-        navController: NavController,
+        navigator: Navigator,
         feedUrl: String,
         feedTitle: String = "",
         feedImage: String = "",
     ) {
-        val params =
-            queryParams {
-                +("feedTitle" to feedTitle)
-                +("feedImage" to feedImage)
-            }
-
-        navController.navigate("$path/${Uri.encode(feedUrl)}$params") {
-            launchSingleTop = true
-        }
+        navigator.navigate(
+            AddFeedRoute(
+                feedUrl = feedUrl,
+                feedTitle = feedTitle,
+                feedImage = feedImage,
+            ),
+        )
     }
 
     @Composable
-    override fun RegisterScreen(
-        navController: NavController,
-        backStackEntry: NavBackStackEntry,
-        navDrawerListState: LazyListState,
-        mainActivityViewModel: MainActivityViewModel,
+    fun Render(
+        route: AddFeedRoute,
+        navigator: Navigator,
+        onFeedCreate: ((Long) -> Unit)? = null,
     ) {
-        val createFeedScreenViewModel: CreateFeedScreenViewModel = backStackEntry.diAwareViewModel()
-
+        val createFeedScreenViewModel: CreateFeedScreenViewModel =
+            routeAwareViewModel(
+                "feedUrl" to route.feedUrl,
+                "feedTitle" to route.feedTitle,
+                "feedImage" to route.feedImage,
+                key = "addFeed:${route.feedUrl}",
+            )
         CreateFeedScreen(
             onNavigateUp = {
-                navController.popBackStack()
+                navigator.goBack()
             },
             createFeedScreenViewModel = createFeedScreenViewModel,
         ) { feedId ->
-            FeedDestination.navigate(navController, feedId = feedId)
+            if (onFeedCreate != null) {
+                onFeedCreate(feedId)
+            } else {
+                FeedDestination.navigate(navigator, feedId = feedId)
+            }
         }
     }
 }
 
-data object EditFeedDestination : NavigationDestination(
-    path = "edit/feed",
-    navArguments =
-        listOf(
-            PathParamArgument("feedId") {
-                type = NavType.LongType
-            },
-        ),
-    deepLinks = emptyList(),
-) {
+object EditFeedDestination {
     fun navigate(
-        navController: NavController,
+        navigator: Navigator,
         feedId: Long,
     ) {
-        navController.navigate("$path/$feedId") {
-            launchSingleTop = true
-        }
+        navigator.navigate(EditFeedRoute(feedId = feedId))
     }
 
     @Composable
-    override fun RegisterScreen(
-        navController: NavController,
-        backStackEntry: NavBackStackEntry,
-        navDrawerListState: LazyListState,
-        mainActivityViewModel: MainActivityViewModel,
+    fun Render(
+        route: EditFeedRoute,
+        navigator: Navigator,
     ) {
-        val editFeedScreenViewModel: EditFeedScreenViewModel = backStackEntry.diAwareViewModel()
+        val editFeedScreenViewModel: EditFeedScreenViewModel =
+            routeAwareViewModel(
+                "feedId" to route.feedId,
+                key = "editFeed:${route.feedId}",
+            )
         EditFeedScreen(
             onNavigateUp = {
-                navController.popBackStack()
+                navigator.goBack()
             },
             editFeedScreenViewModel = editFeedScreenViewModel,
         ) { feedId ->
-            FeedDestination.navigate(navController, feedId = feedId)
+            FeedDestination.navigate(navigator, feedId = feedId)
         }
     }
 }
 
-data object SettingsDestination : NavigationDestination(
-    path = "settings",
-    navArguments = emptyList(),
-    deepLinks = emptyList(),
-) {
-    fun navigate(navController: NavController) {
-        navController.navigate(path) {
-            launchSingleTop = true
-        }
+object SettingsDestination {
+    fun navigate(navigator: Navigator) {
+        navigator.navigate(SettingsRoute)
     }
 
     @Composable
-    override fun RegisterScreen(
-        navController: NavController,
-        backStackEntry: NavBackStackEntry,
-        navDrawerListState: LazyListState,
-        mainActivityViewModel: MainActivityViewModel,
-    ) {
+    fun Render(navigator: Navigator) {
         SettingsScreen(
             onNavigateUp = {
-                if (!navController.popBackStack()) {
-                    FeedDestination.navigate(navController)
+                if (!navigator.goBack()) {
+                    FeedDestination.navigate(navigator)
                 }
             },
             onNavigateToSyncScreen = {
                 SyncScreenDestination.navigate(
-                    navController = navController,
+                    navigator = navigator,
                     syncCode = "",
                     secretKey = "",
                 )
             },
             onNavigateToTextSettingsScreen = {
-                TextSettingsDestination.navigate(navController)
+                TextSettingsDestination.navigate(navigator)
             },
-            settingsViewModel = backStackEntry.diAwareViewModel(),
+            settingsViewModel = routeAwareViewModel(),
         )
     }
 }
 
-data object FeedDestination : NavigationDestination(
-    path = "feed",
-    navArguments =
-        listOf(
-            QueryParamArgument("id") {
-                type = NavType.LongType
-                defaultValue = ID_UNSET
-            },
-            QueryParamArgument("tag") {
-                type = NavType.StringType
-                defaultValue = ""
-            },
-        ),
-    deepLinks =
-        listOf(
-            navDeepLink {
-                uriPattern = "$DEEP_LINK_BASE_URI/feed?id={id}&tag={tag}"
-            },
-        ),
-) {
+object FeedDestination {
     fun navigate(
-        navController: NavController,
+        navigator: Navigator,
         feedId: Long = ID_UNSET,
         tag: String = "",
     ) {
-        val params =
-            queryParams {
-                if (feedId != ID_UNSET) {
-                    +("id" to "$feedId")
-                }
-                +("tag" to tag)
-            }
-
-        logDebug(LOG_TAG, "Navigate to $path$params. Current: ${navController.currentDestination?.route}")
-
-        navController.navigate("$path$params") {
-            // Pop up to the start destination of the graph to
-            // avoid building up a large stack of destinations
-            // on the back stack as users select items
-            popUpTo(navController.graph.id) {
-                inclusive = true
-            }
-            // Avoid multiple copies of the same destination when
-            // re-selecting the same item
-            launchSingleTop = true
-        }
+        logDebug(LOG_TAG, "Navigate to feed id=$feedId tag=$tag")
+        navigator.navigate(FeedRoute(id = feedId, tag = tag))
     }
 
     @Composable
-    override fun RegisterScreen(
-        navController: NavController,
-        backStackEntry: NavBackStackEntry,
+    fun Render(
+        route: FeedRoute,
+        navigator: Navigator,
         navDrawerListState: LazyListState,
-        mainActivityViewModel: MainActivityViewModel,
     ) {
-        val feedId =
-            remember {
-                backStackEntry.arguments?.getLong("id")
-                    ?: ID_UNSET
-            }
-        val tag =
-            remember {
-                backStackEntry.arguments?.getString("tag")
-                    ?: ""
-            }
+        val feedId = remember(route) { route.id }
+        val tag = remember(route) { route.tag }
 
-        val navigationDeepLinkViewModel: NavigationDeepLinkViewModel =
-            backStackEntry.diAwareViewModel()
+        val navigationDeepLinkViewModel: NavigationDeepLinkViewModel = routeAwareViewModel()
 
         LaunchedEffect(feedId, tag) {
             logDebug(LOG_TAG, "FeedDestinationScreen setCurrent: $feedId, $tag")
@@ -426,52 +247,30 @@ data object FeedDestination : NavigationDestination(
             }
         }
         FeedScreen(
-            navController = navController,
-            viewModel = backStackEntry.diAwareViewModel(),
+            navigator = navigator,
+            viewModel = routeAwareViewModel(),
             navDrawerListState = navDrawerListState,
         )
     }
 }
 
-data object ArticleDestination : NavigationDestination(
-    path = "reader",
-    navArguments =
-        listOf(
-            PathParamArgument("itemId") {
-                type = NavType.LongType
-            },
-        ),
-    deepLinks =
-        listOf(
-            navDeepLink {
-                uriPattern = "$DEEP_LINK_BASE_URI/article/{itemId}"
-            },
-        ),
-) {
+object ArticleDestination {
     fun navigate(
-        navController: NavController,
+        navigator: Navigator,
         itemId: Long,
     ) {
-        navController.navigate("$path/$itemId") {
-            launchSingleTop = true
-        }
+        navigator.navigate(ArticleRoute(itemId = itemId))
     }
 
     @Composable
-    override fun RegisterScreen(
-        navController: NavController,
-        backStackEntry: NavBackStackEntry,
-        navDrawerListState: LazyListState,
+    fun Render(
+        route: ArticleRoute,
+        navigator: Navigator,
         mainActivityViewModel: MainActivityViewModel,
     ) {
-        val itemId =
-            remember {
-                backStackEntry.arguments?.getLong("itemId")
-                    ?: error("Missing mandatory argument: itemId")
-            }
+        val itemId = remember(route) { route.itemId }
 
-        val navigationDeepLinkViewModel: NavigationDeepLinkViewModel =
-            backStackEntry.diAwareViewModel()
+        val navigationDeepLinkViewModel: NavigationDeepLinkViewModel = routeAwareViewModel()
 
         LaunchedEffect(itemId) {
             navigationDeepLinkViewModel.setCurrentArticle(itemId = itemId)
@@ -479,73 +278,45 @@ data object ArticleDestination : NavigationDestination(
 
         ArticleScreen(
             onNavigateUp = {
-                if (!navController.popBackStack()) {
-                    FeedDestination.navigate(navController)
+                if (!navigator.goBack()) {
+                    FeedDestination.navigate(navigator)
                 }
             },
             onNavigateToFeed = { feedId ->
-                FeedDestination.navigate(navController, feedId = feedId)
+                FeedDestination.navigate(navigator, feedId = feedId)
             },
-            viewModel = backStackEntry.diAwareViewModel(),
+            viewModel = routeAwareViewModel("itemId" to itemId, key = "article:$itemId"),
             mainActivityViewModel = mainActivityViewModel,
-            onNavigateToArticle = { ArticleDestination.navigate(navController, it) },
+            onNavigateToArticle = { ArticleDestination.navigate(navigator, it) },
         )
     }
 }
 
-data object SyncScreenDestination : NavigationDestination(
-    path = "sync",
-    navArguments =
-        listOf(
-            QueryParamArgument("syncCode") {
-                type = NavType.StringType
-                defaultValue = ""
-            },
-            QueryParamArgument("secretKey") {
-                type = NavType.StringType
-                defaultValue = ""
-            },
-        ),
-    deepLinks =
-        listOf(
-            navDeepLink {
-                uriPattern = "$DEEP_LINK_BASE_URI/sync/join?sync_code={syncCode}&key={secretKey}"
-            },
-        ),
-) {
+object SyncScreenDestination {
     fun navigate(
-        navController: NavController,
-        syncCode: String,
-        secretKey: String,
+        navigator: Navigator,
+        syncCode: String = "",
+        secretKey: String = "",
     ) {
-        val params =
-            queryParams {
-                if (syncCode.isNotBlank()) {
-                    +("syncCode" to syncCode)
-                }
-                if (secretKey.isNotBlank()) {
-                    +("secretKey" to secretKey)
-                }
-            }
-
-        navController.navigate("$path$params") {
-            launchSingleTop = true
-        }
+        navigator.navigate(SyncScreenRoute(syncCode = syncCode, secretKey = secretKey))
     }
 
     @Composable
-    override fun RegisterScreen(
-        navController: NavController,
-        backStackEntry: NavBackStackEntry,
-        navDrawerListState: LazyListState,
-        mainActivityViewModel: MainActivityViewModel,
+    fun Render(
+        route: SyncScreenRoute,
+        navigator: Navigator,
     ) {
-        val syncRemoteViewModel = backStackEntry.diAwareViewModel<SyncScreenViewModel>()
+        val syncRemoteViewModel: SyncScreenViewModel =
+            routeAwareViewModel(
+                "syncCode" to route.syncCode,
+                "secretKey" to route.secretKey,
+                key = "sync:${route.syncCode}:${route.secretKey}",
+            )
 
         SyncScreen(
             onNavigateUp = {
-                if (!navController.popBackStack()) {
-                    SettingsDestination.navigate(navController)
+                if (!navigator.goBack()) {
+                    SettingsDestination.navigate(navigator)
                 }
             },
             viewModel = syncRemoteViewModel,
@@ -553,30 +324,46 @@ data object SyncScreenDestination : NavigationDestination(
     }
 }
 
-fun queryParams(block: QueryParamsBuilder.() -> Unit): String = QueryParamsBuilder().apply { block() }.toString()
-
-class QueryParamsBuilder {
-    private val sb = StringBuilder()
-
-    operator fun Pair<String, String?>.unaryPlus() {
-        appendIfNotEmpty(first, second)
+fun navTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.() -> androidx.compose.animation.ContentTransform =
+    {
+        fadeIn() togetherWith fadeOut()
     }
 
-    private fun appendIfNotEmpty(
-        name: String,
-        value: String?,
-    ) {
-        if (value?.isNotEmpty() != true) {
-            return
-        }
-
-        when {
-            sb.isEmpty() -> sb.append("?")
-            else -> sb.append("&")
-        }
-
-        sb.append("$name=${Uri.encode(value)}")
+fun navPopTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.() -> androidx.compose.animation.ContentTransform =
+    {
+        fadeIn() togetherWith fadeOut()
     }
 
-    override fun toString(): String = sb.toString()
+fun navPredictivePopTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.(Int) -> androidx.compose.animation.ContentTransform =
+    {
+        fadeIn() togetherWith fadeOut()
+    }
+
+fun deepLinkToRoute(uri: Uri): NavKey? {
+    val base = Uri.parse(DEEP_LINK_BASE_URI)
+    if (uri.scheme != base.scheme || uri.host != base.host) return null
+    return when {
+        uri.path == "/feed" -> {
+            val id = uri.getQueryParameter("id")?.toLongOrNull() ?: ID_UNSET
+            val tag = uri.getQueryParameter("tag") ?: ""
+            FeedRoute(id = id, tag = tag)
+        }
+        uri.path?.startsWith("/article/") == true -> {
+            val id = uri.lastPathSegment?.toLongOrNull() ?: return null
+            ArticleRoute(itemId = id)
+        }
+        uri.path == "/article" -> {
+            val id = uri.getQueryParameter("id")?.toLongOrNull() ?: return null
+            ArticleRoute(itemId = id)
+        }
+        uri.path == "/sync/join" -> {
+            SyncScreenRoute(
+                syncCode = uri.getQueryParameter("sync_code") ?: "",
+                secretKey = uri.getQueryParameter("key") ?: "",
+            )
+        }
+        uri.path == "/font/add" -> TextSettingsRoute
+        uri.path == "/settings" -> SettingsRoute
+        else -> null
+    }
 }

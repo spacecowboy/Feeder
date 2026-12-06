@@ -14,13 +14,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.rememberNavController
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
 import com.nononsenseapps.feeder.archmodel.Repository
 import com.nononsenseapps.feeder.background.runOnceRssSync
 import com.nononsenseapps.feeder.background.runOnceSyncChainGetUpdates
@@ -28,13 +29,28 @@ import com.nononsenseapps.feeder.background.schedulePeriodicOrphanedFilesCleanup
 import com.nononsenseapps.feeder.base.DIAwareComponentActivity
 import com.nononsenseapps.feeder.notifications.NotificationsWorker
 import com.nononsenseapps.feeder.ui.compose.navigation.AddFeedDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.AddFeedRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.ArticleDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.ArticleRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.EditFeedDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.EditFeedRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.FeedDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.FeedRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.SettingsDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.TextSettingsDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.TextSettingsRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.deepLinkToRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.navPopTransitionSpec
+import com.nononsenseapps.feeder.ui.compose.navigation.navPredictivePopTransitionSpec
+import com.nononsenseapps.feeder.ui.compose.navigation.navTransitionSpec
+import com.nononsenseapps.feeder.ui.compose.navigation.rememberNavigationState
+import com.nononsenseapps.feeder.ui.compose.navigation.toEntries
 import com.nononsenseapps.feeder.ui.compose.utils.withAllProviders
 import com.nononsenseapps.feeder.util.isLanLocalAddress
 import com.nononsenseapps.feeder.util.resolvesToLanLocalAddress
@@ -159,29 +175,59 @@ class MainActivity : DIAwareComponentActivity() {
 
     @Composable
     fun AppContent() {
-        val navController = rememberNavController()
         val navDrawerListState = rememberLazyListState()
-
-        NavHost(navController, startDestination = FeedDestination.route) {
-            FeedDestination.register(this, navController, navDrawerListState, mainActivityViewModel)
-            ArticleDestination.register(this, navController, navDrawerListState, mainActivityViewModel)
-            // Feed editing
-            EditFeedDestination.register(this, navController, navDrawerListState, mainActivityViewModel)
-            SearchFeedDestination.register(this, navController, navDrawerListState, mainActivityViewModel)
-            AddFeedDestination.register(this, navController, navDrawerListState, mainActivityViewModel)
-            // Settings
-            SettingsDestination.register(this, navController, navDrawerListState, mainActivityViewModel)
-            // Sync settings
-            SyncScreenDestination.register(this, navController, navDrawerListState, mainActivityViewModel)
-            // Add Fonts
-            TextSettingsDestination.register(this, navController, navDrawerListState, mainActivityViewModel)
+        val initialRoute = remember { intent?.data?.let(::deepLinkToRoute) ?: FeedRoute() }
+        val navigationState = rememberNavigationState(startRoute = FeedRoute())
+        val navigator = remember(navigationState) { Navigator(navigationState) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            if (initialRoute != FeedRoute()) {
+                navigator.navigateToDeepLink(initialRoute)
+            }
         }
+        val provider =
+            entryProvider {
+                entry<FeedRoute> { route ->
+                    FeedDestination.Render(route = route, navigator = navigator, navDrawerListState = navDrawerListState)
+                }
+                entry<ArticleRoute> { route ->
+                    ArticleDestination.Render(route = route, navigator = navigator, mainActivityViewModel = mainActivityViewModel)
+                }
+                entry<EditFeedRoute> { route ->
+                    EditFeedDestination.Render(route = route, navigator = navigator)
+                }
+                entry<SearchFeedRoute> { route ->
+                    SearchFeedDestination.Render(route = route, navigator = navigator)
+                }
+                entry<AddFeedRoute> { route ->
+                    AddFeedDestination.Render(route = route, navigator = navigator)
+                }
+                entry<SettingsRoute> {
+                    SettingsDestination.Render(navigator = navigator)
+                }
+                entry<SyncScreenRoute> { route ->
+                    SyncScreenDestination.Render(route = route, navigator = navigator)
+                }
+                entry<TextSettingsRoute> {
+                    TextSettingsDestination.Render(navigator = navigator)
+                }
+            }
 
-        DisposableEffect(navController) {
+        NavDisplay(
+            entries = navigationState.toEntries(provider),
+            onBack = { navigator.goBack() },
+            transitionSpec = navTransitionSpec(),
+            popTransitionSpec = navPopTransitionSpec(),
+            predictivePopTransitionSpec = navPredictivePopTransitionSpec(),
+        )
+
+        DisposableEffect(navigator) {
             val listener =
                 Consumer<Intent> { intent ->
-                    if (!navController.handleDeepLink(intent)) {
-                        Log.e(LOG_TAG, "NavController rejected intent: $intent")
+                    val route = intent.data?.let(::deepLinkToRoute)
+                    if (route != null) {
+                        navigator.navigateToDeepLink(route)
+                    } else {
+                        Log.e(LOG_TAG, "Nav rejected intent: $intent")
                     }
                 }
             addOnNewIntentListener(listener)

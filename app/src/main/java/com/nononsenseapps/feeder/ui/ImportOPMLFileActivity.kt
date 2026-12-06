@@ -4,12 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.core.net.toUri
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import com.nononsenseapps.feeder.base.DIAwareComponentActivity
 import com.nononsenseapps.feeder.db.room.ID_ALL_FEEDS
 import com.nononsenseapps.feeder.ui.compose.ompl.OpmlImportScreen
@@ -31,43 +26,29 @@ class ImportOPMLFileActivity : DIAwareComponentActivity() {
 
         setContent {
             withAllProviders {
-                val navController = rememberNavController()
-                NavHost(navController, startDestination = "import") {
-                    composable(
-                        "import",
-                        enterTransition = { fadeIn() },
-                        exitTransition = { fadeOut() },
-                        popEnterTransition = { fadeIn() },
-                        popExitTransition = { fadeOut() },
-                    ) {
-                        OpmlImportScreen(
-                            onNavigateUp = {
-                                onNavigateUpFromIntentActivities()
-                            },
-                            uri = uri,
-                            onDismiss = {
-                                finish()
-                            },
-                            {
-                                val deepLinkUri =
-                                    "$DEEP_LINK_BASE_URI/feed?id=$ID_ALL_FEEDS"
-
-                                val intent =
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        deepLinkUri.toUri(),
-                                        this@ImportOPMLFileActivity,
-                                        MainActivity::class.java,
-                                    ).apply {
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    }
-
-                                startActivity(intent)
-                                finish()
-                            },
-                        )
-                    }
-                }
+                OpmlImportScreen(
+                    onNavigateUp = {
+                        onNavigateUpFromIntentActivities()
+                    },
+                    uri = uri,
+                    onDismiss = {
+                        finish()
+                    },
+                    onOk = {
+                        val deepLinkUri = "$DEEP_LINK_BASE_URI/feed?id=$ID_ALL_FEEDS"
+                        val intent =
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                deepLinkUri.toUri(),
+                                this@ImportOPMLFileActivity,
+                                MainActivity::class.java,
+                            ).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                        startActivity(intent)
+                        finish()
+                    },
+                )
             }
         }
     }
