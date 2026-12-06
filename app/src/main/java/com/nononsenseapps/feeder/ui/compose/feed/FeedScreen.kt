@@ -112,6 +112,7 @@ import com.nononsenseapps.feeder.ApplicationCoroutineScope
 import com.nononsenseapps.feeder.R
 import com.nononsenseapps.feeder.archmodel.FeedItemStyle
 import com.nononsenseapps.feeder.archmodel.FeedType
+import com.nononsenseapps.feeder.archmodel.SyncOutcome
 import com.nononsenseapps.feeder.db.room.FeedItemCursor
 import com.nononsenseapps.feeder.db.room.ID_SAVED_ARTICLES
 import com.nononsenseapps.feeder.db.room.ID_UNSET
@@ -148,6 +149,7 @@ import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SettingsDestination
 import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshBox
 import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshIndicator
+import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshOutcome
 import com.nononsenseapps.feeder.ui.compose.readaloud.HideableTTSPlayer
 import com.nononsenseapps.feeder.ui.compose.theme.LocalDimens
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
@@ -1171,6 +1173,13 @@ fun FeedScreen(
             (manuallyTriggeredRefresh || viewState.currentlySyncing)
         }
 
+    val pullRefreshOutcome =
+        when (viewState.lastSyncOutcome) {
+            SyncOutcome.Success -> PullRefreshOutcome.Success
+            SyncOutcome.Failure -> PullRefreshOutcome.Failure
+            null -> null
+        }
+
     LaunchedEffect(viewState.currentlySyncing) {
         if (manuallyTriggeredRefresh && viewState.currentlySyncing) {
             // A sync has happened so can safely set this to false now
@@ -1318,6 +1327,7 @@ fun FeedScreen(
                     manuallyTriggeredRefresh = true
                     onRefreshVisible()
                 },
+                outcome = pullRefreshOutcome,
                 listState = pullRefreshListState,
                 gridState = pullRefreshGridState,
                 modifier = Modifier.fillMaxSize(),

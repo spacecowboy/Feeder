@@ -897,6 +897,12 @@ class Repository(
         sessionStore.setSyncWorkerRunning(running)
     }
 
+    val lastSyncOutcome: StateFlow<SyncOutcome?> = sessionStore.lastSyncOutcome
+
+    fun setLastSyncOutcome(outcome: SyncOutcome?) {
+        sessionStore.setLastSyncOutcome(outcome)
+    }
+
     val isSyncChainConfigured: Boolean
         get() = syncClient.isConfigured
 

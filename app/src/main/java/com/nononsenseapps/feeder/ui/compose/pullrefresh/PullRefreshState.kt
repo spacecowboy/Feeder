@@ -312,6 +312,11 @@ class PullRefreshState internal constructor(
                     return@launch
                 }
 
+                // The caller's outcome can arrive a frame or two after `refreshing` drops when the
+                // two values come from different flows. Give it a brief window before hiding
+                // without a result glyph.
+                if (pendingOutcome == null) delay(OutcomeGrace)
+
                 pendingOutcome?.let { result ->
                     outcome = result
                     phase = PullRefreshPhase.Result
@@ -415,6 +420,10 @@ private val HideSpec =
 
 private val MinRefreshDuration = 700.milliseconds
 private val ResultHoldDuration = 650.milliseconds
+
+// How long to wait for the caller's outcome after `refreshing` turns false. Usually the outcome
+// is already there; this only covers delivery across separate flows.
+private val OutcomeGrace = 150.milliseconds
 
 // The caller is expected to answer promptly. Five seconds matches the fallback Feeder already
 // uses for a refresh that never turns into a sync (no feeds, an error, or a no-op).

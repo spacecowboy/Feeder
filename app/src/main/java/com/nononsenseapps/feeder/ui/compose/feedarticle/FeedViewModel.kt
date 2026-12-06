@@ -13,6 +13,7 @@ import com.nononsenseapps.feeder.archmodel.OpenAISettings
 import com.nononsenseapps.feeder.archmodel.Repository
 import com.nononsenseapps.feeder.archmodel.ScreenTitle
 import com.nononsenseapps.feeder.archmodel.SwipeAsRead
+import com.nononsenseapps.feeder.archmodel.SyncOutcome
 import com.nononsenseapps.feeder.archmodel.ThemeOptions
 import com.nononsenseapps.feeder.background.runOnceRssSync
 import com.nononsenseapps.feeder.base.DIAwareViewModel
@@ -499,6 +500,7 @@ class FeedViewModel(
             renameTagDialogVisible,
             podcastPlayerStateHolder.playerState,
             repository.forceSingleColumn,
+            repository.lastSyncOutcome,
         ) { params: Array<Any?> ->
             val haveVisibleFeedItems = (params[7] as Int) > 0
             val currentFeedOrTag = params[13] as FeedOrTag
@@ -542,6 +544,7 @@ class FeedViewModel(
                 isOpenDrawerOnFab = params[27] as Boolean,
                 translationModelDownloadProgress = params[28] as BergamotModelDownloadProgress?,
                 forceSingleColumn = params[31] as Boolean,
+                lastSyncOutcome = params[32] as SyncOutcome?,
             )
         }.stateIn(
             viewModelScope,
@@ -698,6 +701,7 @@ data class FeedState(
     override val isOpenDrawerOnFab: Boolean = false,
     override val translationModelDownloadProgress: BergamotModelDownloadProgress? = null,
     override val forceSingleColumn: Boolean = false,
+    override val lastSyncOutcome: SyncOutcome? = null,
 ) : FeedScreenViewState
 
 @Immutable
@@ -733,6 +737,7 @@ interface FeedScreenViewState {
     val isOpenDrawerOnFab: Boolean
     val translationModelDownloadProgress: BergamotModelDownloadProgress?
     val forceSingleColumn: Boolean
+    val lastSyncOutcome: SyncOutcome?
 }
 
 private data class FeedCardTranslationConfig(
