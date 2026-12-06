@@ -181,7 +181,7 @@ class MainActivity : DIAwareComponentActivity() {
         val navigator = remember(navigationState) { Navigator(navigationState) }
         androidx.compose.runtime.LaunchedEffect(Unit) {
             if (initialRoute != FeedRoute()) {
-                navigator.navigate(initialRoute)
+                navigator.navigateToDeepLink(initialRoute)
             }
         }
         val provider =
@@ -225,7 +225,7 @@ class MainActivity : DIAwareComponentActivity() {
                 Consumer<Intent> { intent ->
                     val route = intent.data?.let(::deepLinkToRoute)
                     if (route != null) {
-                        navigator.navigate(route)
+                        navigator.navigateToDeepLink(route)
                     } else {
                         Log.e(LOG_TAG, "Nav rejected intent: $intent")
                     }

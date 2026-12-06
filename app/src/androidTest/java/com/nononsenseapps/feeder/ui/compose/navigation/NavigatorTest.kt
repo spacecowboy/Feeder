@@ -71,4 +71,15 @@ class NavigatorTest {
 
         assertEquals(listOf(FeedRoute(), SettingsRoute), navigator.state.backStack.toList())
     }
+
+    @Test
+    fun navigateToDeepLinkResetsToPredictableStack() {
+        composeTestRule.runOnUiThread {
+            navigator.navigate(SettingsRoute)
+            navigator.navigateToDeepLink(ArticleRoute(itemId = 42L))
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf(FeedRoute(), ArticleRoute(itemId = 42L)), navigator.state.backStack.toList())
+    }
 }

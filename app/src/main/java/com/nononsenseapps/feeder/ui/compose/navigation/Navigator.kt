@@ -26,6 +26,34 @@ class Navigator(
         state.backStack.add(route)
     }
 
+    /**
+     * Deep links should open on a predictable stack. This prevents external launches from landing on
+     * top of unrelated existing screens (e.g. Settings -> home -> widget article deep link).
+     */
+    fun navigateToDeepLink(route: NavKey) {
+        val targetStack =
+            when (route) {
+                is FeedRoute -> listOf(route)
+                is ArticleRoute,
+                is SearchFeedRoute,
+                is AddFeedRoute,
+                is EditFeedRoute,
+                is SettingsRoute,
+                is TextSettingsRoute,
+                is SyncScreenRoute,
+                -> listOf(state.startRoute, route)
+
+                else -> listOf(state.startRoute, route)
+            }
+
+        if (state.backStack.toList() == targetStack) {
+            return
+        }
+
+        state.backStack.clear()
+        state.backStack.addAll(targetStack)
+    }
+
     fun goBack(): Boolean {
         if (state.backStack.size <= 1) {
             return false
