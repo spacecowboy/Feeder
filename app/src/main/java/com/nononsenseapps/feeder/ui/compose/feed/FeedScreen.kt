@@ -1334,8 +1334,8 @@ fun FeedScreen(
                 indicator = { state ->
                     PullRefreshIndicator(
                         state = state,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         successColor = MaterialTheme.colorScheme.primary,
                         failureColor = MaterialTheme.colorScheme.error,
                         contentDescription = stringResource(id = R.string.syncing),

@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
  * The pull-to-refresh indicator: a white disc with a soft shadow that morphs between gears while
  * refreshing and settles into a result glyph afterwards.
  *
- * Everything that changes per frame (rotation, morph, hub size, glyph progress) is an
+ * Everything that changes per frame (rotation, morph, glyph progress) is an
  * [Animatable] owned by [IndicatorMotion]. Their values are only read inside a draw lambda, so
  * dragging and spinning invalidate the draw phase and never recompose.
  */
@@ -136,7 +136,7 @@ private fun Modifier.drawIndicatorBehind(
                 PullRefreshPhase.Refreshing ->
                     drawSpin(
                         center = center,
-                        shapeRadius = shapeRadius,
+                        shapeRadius = size.minDimension * (38.dp / 48.dp) / 2f,
                         motion = motion,
                         shapePath = shapePath,
                         cubic = cubic,
@@ -211,15 +211,11 @@ private fun DrawScope.drawSpin(
     shapePath.rewind()
     morph.toPath(progress = motion.morph.value, path = shapePath, cubic = cubic)
 
-    val hub = HUB_RADIUS * motion.hub.value
-    if (hub > 0f) {
-        shapePath.addOval(Rect(-hub, -hub, hub, hub))
-    }
-
     matrix.reset()
     matrix.translate(center.x, center.y)
     matrix.rotateZ(motion.rotation.value)
     matrix.scale(shapeRadius, shapeRadius)
+    matrix.translate(-0.5f, -0.5f) // Handles shapes that are normalized to 0.5, 0.5
     shapePath.transform(matrix)
 
     drawPath(path = shapePath, color = color)
@@ -244,12 +240,6 @@ private fun DrawScope.drawResult(
 
     shapePath.rewind()
     morph.toPath(progress = motion.settle.value, path = shapePath, cubic = cubic)
-
-    // The hub shrinks away as the result glyph appears, so the check/cross has a solid face.
-    val hub = HUB_RADIUS * (1f - motion.settle.value)
-    if (hub > 0.01f) {
-        shapePath.addOval(Rect(-hub, -hub, hub, hub))
-    }
 
     matrix.reset()
     matrix.translate(center.x, center.y)
@@ -342,7 +332,6 @@ private class IndicatorMotion {
     val rotation = Animatable(0f)
     val morph = Animatable(0f)
     val settle = Animatable(0f)
-    val hub = Animatable(1f)
 
     var spinIndex by mutableIntStateOf(0)
         private set
@@ -354,7 +343,6 @@ private class IndicatorMotion {
         rotation.snapTo(0f)
         morph.snapTo(0f)
         settle.snapTo(0f)
-        hub.snapTo(1f)
         spinIndex = 0
         resultFromIndex = 0
     }
@@ -362,7 +350,6 @@ private class IndicatorMotion {
     suspend fun spin(state: PullRefreshState) =
         coroutineScope {
             reset()
-            hub.snapTo(1f)
 
             val startAngle = (state.position / state.refreshingOffsetPx).coerceIn(0f, 1f) * 180f
             rotation.snapTo(startAngle)
@@ -405,12 +392,6 @@ private class IndicatorMotion {
                     animationSpec = tween(durationMillis = 400, easing = FastOutLinearInEasing),
                 )
             }
-            launch {
-                hub.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 280),
-                )
-            }
 
             settle.snapTo(0f)
             settle.animateTo(
@@ -421,6 +402,3 @@ private class IndicatorMotion {
 }
 
 private val IndicatorSize = 48.dp
-
-/** Hub radius in unit shape coordinates (the shapes themselves have radius 1). */
-private const val HUB_RADIUS = 0.30f

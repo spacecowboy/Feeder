@@ -2,6 +2,7 @@ package com.nononsenseapps.feeder.ui.compose.pullrefresh
 
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
+import androidx.compose.material3.MaterialShapes
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
@@ -10,6 +11,7 @@ import androidx.graphics.shapes.rectangle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import androidx.graphics.shapes.TransformResult
 
 /**
  * The gear family used by [PullRefreshIndicator].
@@ -29,6 +31,11 @@ internal object PullRefreshShapes {
 //        )
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     val spin: List<RoundedPolygon> =
+//        listOf(
+//            MaterialShapes.Heart.transformed { x, y ->
+//                TransformResult((x - 0.5f) * 2f, (y - 0.5f) * 2f)
+//            }
+//        )
         IndeterminateIndicatorPolygons
 
     /** Cached morphs between consecutive spin shapes (the last one loops back to the first). */
