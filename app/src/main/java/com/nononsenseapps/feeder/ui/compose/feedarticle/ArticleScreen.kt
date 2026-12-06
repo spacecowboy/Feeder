@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.DateFormat
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -115,7 +114,6 @@ fun ArticleScreen(
     modifier: Modifier = Modifier,
     onNavigateToArticle: (Long) -> Unit = {},
 ) {
-    BackHandler(onBack = onNavigateUp)
     val di = LocalDI.current
     val activityLauncher: ActivityLauncher by di.instance()
 
