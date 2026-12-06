@@ -1,8 +1,12 @@
 package com.nononsenseapps.feeder.ui.compose.pullrefresh
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.circle
+import androidx.graphics.shapes.rectangle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -16,13 +20,16 @@ import kotlin.math.sin
  */
 internal object PullRefreshShapes {
     /** The shapes the indicator morphs through while refreshing, in order. */
+//    val spin: List<RoundedPolygon> =
+//        listOf(
+//            cog(teeth = 6),
+//            cog(teeth = 8),
+//            cog(teeth = 10),
+//            pill(),
+//        )
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     val spin: List<RoundedPolygon> =
-        listOf(
-            cog(teeth = 6),
-            cog(teeth = 8),
-            cog(teeth = 10),
-            pill(),
-        )
+        IndeterminateIndicatorPolygons
 
     /** Cached morphs between consecutive spin shapes (the last one loops back to the first). */
     val spinMorphs: List<Morph> =
@@ -32,19 +39,10 @@ internal object PullRefreshShapes {
 
     /** A rounded hexagon, read as a hex nut once the check mark appears. */
     val success: RoundedPolygon =
-        RoundedPolygon(
-            numVertices = 6,
-            radius = 1f,
-            rounding = CornerRounding(radius = 0.1f),
-        )
+        RoundedPolygon.circle()
 
-    /** A plain disc for failures. A generic shape reads as "error" better than a clever one. */
     val failure: RoundedPolygon =
-        RoundedPolygon(
-            numVertices = 16,
-            radius = 1f,
-            rounding = CornerRounding(radius = 0.2f),
-        )
+        RoundedPolygon.rectangle(rounding = CornerRounding(radius = 0.2f))
 
     private val resultMorphs: Map<Pair<Int, PullRefreshOutcome>, Morph> =
         buildMap {
