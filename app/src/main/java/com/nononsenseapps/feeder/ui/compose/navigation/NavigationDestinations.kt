@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavKey
+import com.nononsenseapps.feeder.db.room.ID_ALL_FEEDS
 import com.nononsenseapps.feeder.db.room.ID_UNSET
 import com.nononsenseapps.feeder.ui.MainActivityViewModel
 import com.nononsenseapps.feeder.ui.NavigationDeepLinkViewModel
@@ -242,7 +243,10 @@ object FeedDestination {
 
         LaunchedEffect(feedId, tag) {
             logDebug(LOG_TAG, "FeedDestinationScreen setCurrent: $feedId, $tag")
-            if (feedId != ID_UNSET || tag.isNotBlank()) {
+            if (feedId > ID_UNSET && !navigationDeepLinkViewModel.feedExists(feedId)) {
+                logDebug(LOG_TAG, "Deleted feed $feedId, falling back to all feeds")
+                navigationDeepLinkViewModel.setCurrentFeedAndTag(feedId = ID_ALL_FEEDS, tag = "")
+            } else if (feedId != ID_UNSET || tag.isNotBlank()) {
                 navigationDeepLinkViewModel.setCurrentFeedAndTag(feedId = feedId, tag = tag)
             }
         }

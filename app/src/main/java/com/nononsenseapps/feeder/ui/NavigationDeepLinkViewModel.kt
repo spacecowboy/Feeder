@@ -12,6 +12,8 @@ class NavigationDeepLinkViewModel(
 ) : DIAwareViewModel(di) {
     private val repository: Repository by instance()
 
+    suspend fun feedExists(feedId: Long): Boolean = repository.getFeed(feedId) != null
+
     fun setCurrentFeedAndTag(
         feedId: Long,
         tag: String,
