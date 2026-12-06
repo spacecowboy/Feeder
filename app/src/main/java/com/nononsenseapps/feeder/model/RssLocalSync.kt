@@ -3,6 +3,7 @@ package com.nononsenseapps.feeder.model
 import android.app.Application
 import android.util.Log
 import com.nononsenseapps.feeder.archmodel.Repository
+import com.nononsenseapps.feeder.archmodel.SyncOutcome
 import com.nononsenseapps.feeder.background.runOnceFullTextSync
 import com.nononsenseapps.feeder.blob.blobFile
 import com.nononsenseapps.feeder.blob.blobFullFile
@@ -73,20 +74,28 @@ class RssLocalSync(
         logDebug(LOG_TAG, "${Thread.currentThread().name}: Taking sync mutex")
         return syncMutex.withLock {
             withContext(singleThreadedSync) {
+                var succeeded = false
                 try {
                     repository.setSyncWorkerRunning(true)
 
-                    syncFeeds(
-                        feedId = feedId,
-                        feedTag = feedTag,
-                        maxFeedItemCount = repository.maximumCountPerFeed.value,
-                        forceNetwork = forceNetwork,
-                        minFeedAgeMinutes = minFeedAgeMinutes,
-                        debugReallyForceNetwork = debugReallyForceNetwork,
-                    )
+                    succeeded =
+                        syncFeeds(
+                            feedId = feedId,
+                            feedTag = feedTag,
+                            maxFeedItemCount = repository.maximumCountPerFeed.value,
+                            forceNetwork = forceNetwork,
+                            minFeedAgeMinutes = minFeedAgeMinutes,
+                            debugReallyForceNetwork = debugReallyForceNetwork,
+                        )
                 } finally {
+                    // Publish the outcome before clearing the running flag. Observers combine
+                    // both, and must never see a finished refresh without its result.
+                    repository.setLastSyncOutcome(
+                        if (succeeded) SyncOutcome.Success else SyncOutcome.Failure,
+                    )
                     repository.setSyncWorkerRunning(false)
                 }
+                succeeded
             }
         }
     }
