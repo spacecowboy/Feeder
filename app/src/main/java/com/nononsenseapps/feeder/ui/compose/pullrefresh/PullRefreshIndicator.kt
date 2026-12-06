@@ -1,404 +1,165 @@
 package com.nononsenseapps.feeder.ui.compose.pullrefresh
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicatorDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.center
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.Morph
-import androidx.graphics.shapes.MutableCubic
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
- * The pull-to-refresh indicator: a white disc with a soft shadow that morphs between gears while
- * refreshing and settles into a result glyph afterwards.
- *
- * Everything that changes per frame (rotation, morph, glyph progress) is an
- * [Animatable] owned by [IndicatorMotion]. Their values are only read inside a draw lambda, so
- * dragging and spinning invalidate the draw phase and never recompose.
+ * Pull-to-refresh indicator backed by Material 3's [ContainedLoadingIndicator],
+ * transitioning into a success or failure badge on completion.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PullRefreshIndicator(
     state: PullRefreshState,
     modifier: Modifier = Modifier,
-    containerColor: Color = Color.White,
-    contentColor: Color = Color.Black,
-    successColor: Color = Color(0xFF2E7D32),
-    failureColor: Color = Color(0xFFC62828),
+    containerColor: Color = LoadingIndicatorDefaults.containedContainerColor,
+    contentColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
+    successColor: Color = MaterialTheme.colorScheme.tertiary,
+    onSuccessColor: Color = MaterialTheme.colorScheme.onTertiary,
+    failureColor: Color = MaterialTheme.colorScheme.error,
+    onFailureColor: Color = MaterialTheme.colorScheme.onError,
     contentDescription: String? = null,
 ) {
-    val motion = remember { IndicatorMotion() }
-
-    LaunchedEffect(state, motion) {
-        snapshotFlow { state.phase }.collectLatest { phase ->
-            when (phase) {
-                PullRefreshPhase.Idle -> motion.reset()
-                PullRefreshPhase.Refreshing -> motion.spin(state)
-                PullRefreshPhase.Result -> motion.settle(state)
-            }
-        }
-    }
-
-    val shapePath = remember { Path().apply { fillType = PathFillType.EvenOdd } }
-    val glyphPath = remember { Path() }
-    val cubic = remember { MutableCubic() }
-    val matrix = remember { Matrix() }
+    val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
 
     Box(
+        contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .size(IndicatorSize)
+                .size(LoadingIndicatorDefaults.ContainerWidth)
                 .let { base ->
                     if (contentDescription == null) {
                         base
                     } else {
                         base.semantics { this.contentDescription = contentDescription }
                     }
-                }.drawIndicatorBehind(
-                    state = state,
-                    motion = motion,
-                    shapePath = shapePath,
-                    glyphPath = glyphPath,
-                    cubic = cubic,
-                    matrix = matrix,
-                    containerColor = containerColor,
-                    contentColor = contentColor,
-                    successColor = successColor,
-                    failureColor = failureColor,
-                ),
-    )
-}
-
-private fun Modifier.drawIndicatorBehind(
-    state: PullRefreshState,
-    motion: IndicatorMotion,
-    shapePath: Path,
-    glyphPath: Path,
-    cubic: MutableCubic,
-    matrix: Matrix,
-    containerColor: Color,
-    contentColor: Color,
-    successColor: Color,
-    failureColor: Color,
-): Modifier =
-    this.then(
-        Modifier.drawBehind {
-            val center = this.center
-            val circleRadius = size.minDimension / 2f
-            val shapeRadius = size.minDimension * 0.31f
-            val pullProgress = (state.position / state.refreshingOffsetPx).coerceIn(0f, 1f)
-            val phase = state.phase
-
-            drawIndicatorShadow(center = center, circleRadius = circleRadius)
-            drawCircle(color = containerColor, radius = circleRadius, center = center)
-
+                },
+    ) {
+        AnimatedContent(
+            targetState = state.phase,
+            transitionSpec = {
+                (scaleIn(animationSpec = spatialSpec, initialScale = 0.8f) + fadeIn(effectsSpec))
+                    .togetherWith(
+                        scaleOut(animationSpec = spatialSpec, targetScale = 0.8f) + fadeOut(effectsSpec),
+                    )
+            },
+            label = "PullRefreshPhaseTransition",
+        ) { phase ->
             when (phase) {
                 PullRefreshPhase.Idle ->
-                    drawWasher(
-                        center = center,
-                        shapeRadius = shapeRadius,
-                        progress = pullProgress,
-                        color = contentColor,
+                    ContainedLoadingIndicator(
+                        progress = { (state.position / state.refreshingOffsetPx).coerceIn(0f, 1f) },
+                        containerColor = containerColor,
+                        indicatorColor = contentColor,
                     )
 
                 PullRefreshPhase.Refreshing ->
-                    drawSpin(
-                        center = center,
-                        shapeRadius = size.minDimension * (38.dp / 48.dp),
-                        motion = motion,
-                        shapePath = shapePath,
-                        cubic = cubic,
-                        matrix = matrix,
-                        color = contentColor,
+                    ContainedLoadingIndicator(
+                        containerColor = containerColor,
+                        indicatorColor = contentColor,
                     )
 
                 PullRefreshPhase.Result ->
-                    drawResult(
-                        center = center,
-                        shapeRadius = shapeRadius,
-                        motion = motion,
+                    ResultBadge(
                         outcome = state.outcome,
-                        shapePath = shapePath,
-                        glyphPath = glyphPath,
-                        cubic = cubic,
-                        matrix = matrix,
-                        glyphColor = containerColor,
                         successColor = successColor,
+                        onSuccessColor = onSuccessColor,
                         failureColor = failureColor,
+                        onFailureColor = onFailureColor,
                     )
             }
-        },
-    )
-
-private fun DrawScope.drawIndicatorShadow(
-    center: Offset,
-    circleRadius: Float,
-) {
-    val extent = circleRadius * 0.35f
-    val offsetY = circleRadius * 0.10f
-    val radius = circleRadius + extent
-
-    drawOval(
-        brush =
-            Brush.radialGradient(
-                colors = listOf(Color.Black.copy(alpha = 0.18f), Color.Transparent),
-                center = center + Offset(0f, offsetY),
-                radius = radius,
-            ),
-        topLeft = Offset(center.x - radius, center.y - radius + offsetY),
-        size = Size(radius * 2f, radius * 2f),
-    )
+        }
+    }
 }
 
-private fun DrawScope.drawWasher(
-    center: Offset,
-    shapeRadius: Float,
-    progress: Float,
-    color: Color,
-) {
-    val radius = shapeRadius * (0.4f + 0.6f * progress)
-    val stroke = (radius * 0.38f).coerceAtLeast(1f)
-    drawCircle(
-        color = color,
-        radius = (radius - stroke / 2f).coerceAtLeast(0.5f),
-        center = center,
-        style = Stroke(width = stroke),
-    )
-}
-
-private fun DrawScope.drawSpin(
-    center: Offset,
-    shapeRadius: Float,
-    motion: IndicatorMotion,
-    shapePath: Path,
-    cubic: MutableCubic,
-    matrix: Matrix,
-    color: Color,
-) {
-    val morph = PullRefreshShapes.spinMorphs[motion.spinIndex]
-    shapePath.rewind()
-    morph.toPath(progress = motion.morph.value, path = shapePath, cubic = cubic)
-
-    matrix.reset()
-    matrix.translate(center.x, center.y)
-    matrix.rotateZ(motion.rotation.value)
-    matrix.scale(shapeRadius, shapeRadius)
-    matrix.translate(-0.5f, -0.5f) // Handles shapes that are normalized to 0.5, 0.5
-    shapePath.transform(matrix)
-
-    drawPath(path = shapePath, color = color)
-}
-
-private fun DrawScope.drawResult(
-    center: Offset,
-    shapeRadius: Float,
-    motion: IndicatorMotion,
+@Composable
+private fun ResultBadge(
     outcome: PullRefreshOutcome?,
-    shapePath: Path,
-    glyphPath: Path,
-    cubic: MutableCubic,
-    matrix: Matrix,
-    glyphColor: Color,
     successColor: Color,
+    onSuccessColor: Color,
     failureColor: Color,
+    onFailureColor: Color,
+    modifier: Modifier = Modifier,
 ) {
     if (outcome == null) return
     val success = outcome == PullRefreshOutcome.Success
-    val morph = PullRefreshShapes.resultMorph(motion.resultFromIndex, outcome)
+    val badgeColor = if (success) successColor else failureColor
+    val glyphColor = if (success) onSuccessColor else onFailureColor
 
-    shapePath.rewind()
-    morph.toPath(progress = motion.settle.value, path = shapePath, cubic = cubic)
+    val glyphProgress = remember { Animatable(0f) }
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
-    matrix.reset()
-    matrix.translate(center.x, center.y)
-    matrix.rotateZ(motion.rotation.value)
-    matrix.scale(shapeRadius, shapeRadius)
-    shapePath.transform(matrix)
-
-    drawPath(
-        path = shapePath,
-        color = if (success) successColor else failureColor,
-    )
-
-    val glyphProgress = ((motion.settle.value - 0.35f) / 0.65f).coerceIn(0f, 1f)
-    if (glyphProgress > 0f) {
-        drawGlyph(
-            center = center,
-            shapeRadius = shapeRadius,
-            success = success,
-            color = glyphColor,
-            alpha = glyphProgress,
-            glyphPath = glyphPath,
-        )
-    }
-}
-
-private fun DrawScope.drawGlyph(
-    center: Offset,
-    shapeRadius: Float,
-    success: Boolean,
-    color: Color,
-    alpha: Float,
-    glyphPath: Path,
-) {
-    val r = shapeRadius * 0.5f
-    glyphPath.reset()
-
-    if (success) {
-        glyphPath.moveTo(center.x - r * 0.7f, center.y)
-        glyphPath.lineTo(center.x - r * 0.15f, center.y + r * 0.55f)
-        glyphPath.lineTo(center.x + r * 0.8f, center.y - r * 0.55f)
-    } else {
-        glyphPath.moveTo(center.x - r * 0.4f, center.y - r * 0.4f)
-        glyphPath.lineTo(center.x + r * 0.4f, center.y + r * 0.4f)
-        glyphPath.moveTo(center.x + r * 0.4f, center.y - r * 0.4f)
-        glyphPath.lineTo(center.x - r * 0.4f, center.y + r * 0.4f)
+    LaunchedEffect(outcome) {
+        glyphProgress.snapTo(0f)
+        glyphProgress.animateTo(targetValue = 1f, animationSpec = effectsSpec)
     }
 
-    drawPath(
-        path = glyphPath,
-        color = color,
-        alpha = alpha,
-        style =
-            Stroke(
-                width = shapeRadius * 0.16f,
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round,
-            ),
-    )
-}
+    val glyphPath = remember { Path() }
 
-/**
- * Writes a morph into [path] using a reused [MutableCubic], so spinning does not allocate a new
- * cubic list on every frame.
- */
-private fun Morph.toPath(
-    progress: Float,
-    path: Path,
-    cubic: MutableCubic,
-) {
-    var first = true
-    forEachCubic(progress, cubic) { segment ->
-        if (first) {
-            path.moveTo(segment.anchor0X, segment.anchor0Y)
-            first = false
-        }
-        path.cubicTo(
-            segment.control0X,
-            segment.control0Y,
-            segment.control1X,
-            segment.control1Y,
-            segment.anchor1X,
-            segment.anchor1Y,
-        )
-    }
-    path.close()
-}
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        shape = CircleShape,
+        color = badgeColor,
+        shadowElevation = 3.dp,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val activeRadius = (size.minDimension * ACTIVE_TO_CONTAINER_RATIO) / 2f
+            val r = activeRadius * 0.45f
+            glyphPath.reset()
 
-@Stable
-private class IndicatorMotion {
-    val rotation = Animatable(0f)
-    val morph = Animatable(0f)
-    val settle = Animatable(0f)
-
-    var spinIndex by mutableIntStateOf(0)
-        private set
-
-    var resultFromIndex by mutableIntStateOf(0)
-        private set
-
-    suspend fun reset() {
-        rotation.snapTo(0f)
-        morph.snapTo(0f)
-        settle.snapTo(0f)
-        spinIndex = 0
-        resultFromIndex = 0
-    }
-
-    suspend fun spin(state: PullRefreshState) =
-        coroutineScope {
-            reset()
-
-            val startAngle = (state.position / state.refreshingOffsetPx).coerceIn(0f, 1f) * 180f
-            rotation.snapTo(startAngle)
-
-            var angle = startAngle
-            val rotateJob =
-                launch {
-                    while (isActive) {
-                        rotation.animateTo(
-                            targetValue = rotation.value + 360f,
-                            animationSpec = tween(durationMillis = 1400, easing = LinearEasing),
-                        )
-                    }
-                }
-
-            try {
-                while (isActive) {
-                    morph.snapTo(0f)
-                    morph.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(dampingRatio = 0.6f, stiffness = 220f),
-                    )
-                    spinIndex = (spinIndex + 1) % PullRefreshShapes.spin.size
-                }
-            } finally {
-                rotateJob.cancel()
-            }
-        }
-
-    suspend fun settle(state: PullRefreshState) =
-        coroutineScope {
-            val outcome = state.outcome ?: return@coroutineScope
-            resultFromIndex = spinIndex
-
-            // Stop the rotation on a multiple of 30 degrees instead of wherever the spin was.
-            val target = (rotation.value / 30f).roundToInt() * 30f
-            launch {
-                rotation.animateTo(
-                    targetValue = target,
-                    animationSpec = tween(durationMillis = 400, easing = FastOutLinearInEasing),
-                )
+            if (success) {
+                glyphPath.moveTo(center.x - r * 0.7f, center.y)
+                glyphPath.lineTo(center.x - r * 0.15f, center.y + r * 0.55f)
+                glyphPath.lineTo(center.x + r * 0.8f, center.y - r * 0.55f)
+            } else {
+                glyphPath.moveTo(center.x - r * 0.4f, center.y - r * 0.4f)
+                glyphPath.lineTo(center.x + r * 0.4f, center.y + r * 0.4f)
+                glyphPath.moveTo(center.x + r * 0.4f, center.y - r * 0.4f)
+                glyphPath.lineTo(center.x - r * 0.4f, center.y + r * 0.4f)
             }
 
-            settle.snapTo(0f)
-            settle.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = 260f),
+            drawPath(
+                path = glyphPath,
+                color = glyphColor,
+                alpha = glyphProgress.value,
+                style =
+                    Stroke(
+                        width = activeRadius * 0.15f,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    ),
             )
         }
+    }
 }
 
-private val IndicatorSize = 48.dp
+private const val ACTIVE_TO_CONTAINER_RATIO = 38f / 48f

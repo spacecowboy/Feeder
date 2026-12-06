@@ -38,7 +38,7 @@ import kotlin.math.max
  * @param listState The `LazyColumn` underneath, used for anchoring and insertion correction.
  * @param gridState The `LazyVerticalStaggeredGrid` underneath.
  * @param indicatorAnchorKey Key of the item the indicator should emerge from.
- * @param indicator The indicator itself. Composed once; all per-frame state is draw-only.
+ * @param indicator The indicator itself, defaulting to Material 3's [PullRefreshIndicator].
  * @param content The scrollable content.
  */
 @Composable
@@ -137,9 +137,9 @@ private fun PullRefreshOverlay(
 
                         translationY = y
                         alpha = ((y + size.height - edge) / shadow).coerceIn(0f, 1f)
-                        // Per-draw alpha instead of an offscreen buffer: the shadow extends past
-                        // the 48 dp bounds and would otherwise be cut into a square.
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                        // Standard offscreen compositing prevents layered surfaces/shapes inside
+                        // ContainedLoadingIndicator from bleeding through each other during fade.
+                        compositingStrategy = CompositingStrategy.Auto
                     },
         ) {
             indicator(state)
@@ -243,4 +243,4 @@ private class LazyStaggeredGridPullRefreshScrollState(
 
 private val IndicatorGap = 8.dp
 private val IndicatorTopInset = 0.dp
-private val IndicatorShadowExtent = 12.dp
+private val IndicatorShadowExtent = 6.dp
