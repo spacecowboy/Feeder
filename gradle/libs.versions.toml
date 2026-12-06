@@ -7,6 +7,7 @@ kotlinxSerialization = "1.12.0"
 androidPlugin = "9.5.1"
 # And SDK version is highly coupled to androidPlugin too
 compileSdk = "37"
+compileSdkMinor = "1"
 # BEGIN These should be upgraded in unison. See https://square.github.io/okhttp/changelogs/changelog_4x/
 okhttp = "5.5.1"
 okio = "3.18.2"
