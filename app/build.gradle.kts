@@ -258,7 +258,6 @@ dependencies {
     // Dependencies
     implementation(libs.bundles.android)
     implementation(libs.bundles.compose)
-    implementation(libs.graphics.shapes)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.bundles.jvm)
     implementation(libs.bundles.okhttp.android)
