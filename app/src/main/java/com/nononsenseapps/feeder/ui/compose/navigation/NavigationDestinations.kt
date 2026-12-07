@@ -229,8 +229,14 @@ object Settings2Destination {
     }
 
     @Composable
-    fun Render() {
-        Settings2Screen()
+    fun Render(navigator: Navigator) {
+        Settings2Screen(
+            onNavigateUp = {
+                if (!navigator.goBack()) {
+                    FeedDestination.navigate(navigator)
+                }
+            },
+        )
     }
 }
 

@@ -207,7 +207,7 @@ class MainActivity : DIAwareComponentActivity() {
                     SettingsDestination.Render(navigator = navigator)
                 }
                 entry<Settings2Route> {
-                    Settings2Destination.Render()
+                    Settings2Destination.Render(navigator = navigator)
                 }
                 entry<SyncScreenRoute> { route ->
                     SyncScreenDestination.Render(route = route, navigator = navigator)

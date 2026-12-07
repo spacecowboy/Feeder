@@ -4,9 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -30,12 +36,17 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -57,6 +68,7 @@ import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsSection
 import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionsPane
+import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -81,43 +93,86 @@ private const val TWO_PANE_MIN_WIDTH_DP = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_
  * exact 50/50 split.
  */
 @Composable
-fun Settings2Screen(modifier: Modifier = Modifier) {
+fun Settings2Screen(
+    onNavigateUp: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val backStack = rememberNavBackStack(SettingsPocListRoute)
     val isTwoPane = isTwoPaneLayout()
     val sceneStrategy = remember(isTwoPane) { SettingsPocSceneStrategy<NavKey>(isTwoPane = isTwoPane) }
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
-    NavDisplay(
-        backStack = backStack,
-        modifier = modifier,
-        onBack = { backStack.removeLastOrNull() },
-        sceneStrategies = listOf(sceneStrategy),
-        entryProvider =
-            entryProvider {
-                entry<SettingsPocListRoute>(
-                    metadata = settingsPocListPaneMetadata(),
-                ) {
-                    SettingsSectionsPane(
-                        selectedSectionId = (backStack.lastOrNull() as? SettingsPocDetailRoute)?.section(),
-                        onSectionSelected = { backStack.openSettingsSection(it) },
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(16.dp),
-                    )
-                }
-                entry<SettingsPocDetailRoute>(
-                    metadata = settingsPocDetailPaneMetadata(),
-                ) { route ->
-                    SettingsSectionDetailPane(
-                        sectionId = route.section(),
-                        // Side-by-side detail has no back affordance; the single-pane variant does.
-                        showBack = !isTwoPaneLayout(),
-                        onBack = { backStack.removeLastOrNull() },
-                    )
-                }
-            },
-    )
+    // Wide mode should open with a useful default detail visible.
+    LaunchedEffect(isTwoPane) {
+        if (isTwoPane && backStack.lastOrNull() !is SettingsPocDetailRoute) {
+            backStack.openSettingsSection(SettingsSectionId.Appearance)
+        }
+    }
+
+    fun navigateBack() {
+        val canPopDetail = backStack.lastOrNull() is SettingsPocDetailRoute && !isTwoPane
+        if (canPopDetail) {
+            backStack.removeLastOrNull()
+        } else {
+            onNavigateUp()
+        }
+    }
+
+    Scaffold(
+        modifier =
+            modifier
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)),
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            SensibleTopAppBar(
+                scrollBehavior = scrollBehavior,
+                title = stringResource(id = R.string.title_activity_settings),
+                navigationIcon = {
+                    IconButton(onClick = ::navigateBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.go_back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Surface(modifier = Modifier.fillMaxSize()) {
+            NavDisplay(
+                backStack = backStack,
+                modifier = Modifier.padding(padding),
+                onBack = ::navigateBack,
+                sceneStrategies = listOf(sceneStrategy),
+                entryProvider =
+                    entryProvider {
+                        entry<SettingsPocListRoute>(
+                            metadata = settingsPocListPaneMetadata(),
+                        ) {
+                            SettingsSectionsPane(
+                                selectedSectionId = (backStack.lastOrNull() as? SettingsPocDetailRoute)?.section(),
+                                onSectionSelected = { backStack.openSettingsSection(it) },
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(16.dp),
+                            )
+                        }
+                        entry<SettingsPocDetailRoute>(
+                            metadata = settingsPocDetailPaneMetadata(),
+                        ) { route ->
+                            SettingsSectionDetailPane(
+                                sectionId = route.section(),
+                                showBack = false,
+                                onBack = ::navigateBack,
+                            )
+                        }
+                    },
+            )
+        }
+    }
 }
 
 @Composable

@@ -146,7 +146,7 @@ import com.nononsenseapps.feeder.ui.compose.navigation.EditFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.FeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
-import com.nononsenseapps.feeder.ui.compose.navigation.SettingsDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.Settings2Destination
 import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshBox
 import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshIndicator
 import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshOutcome
@@ -362,7 +362,7 @@ fun FeedScreen(
                 viewModel.setShowRenameTagDialog(false)
             },
             onSettings = {
-                SettingsDestination.navigate(navigator)
+                Settings2Destination.navigate(navigator)
             },
             onImport = {
                 try {
