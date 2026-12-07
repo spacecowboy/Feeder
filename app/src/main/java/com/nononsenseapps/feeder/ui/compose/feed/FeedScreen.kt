@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -71,6 +72,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -112,7 +115,6 @@ import com.nononsenseapps.feeder.ApplicationCoroutineScope
 import com.nononsenseapps.feeder.R
 import com.nononsenseapps.feeder.archmodel.FeedItemStyle
 import com.nononsenseapps.feeder.archmodel.FeedType
-import com.nononsenseapps.feeder.archmodel.SyncOutcome
 import com.nononsenseapps.feeder.db.room.FeedItemCursor
 import com.nononsenseapps.feeder.db.room.ID_SAVED_ARTICLES
 import com.nononsenseapps.feeder.db.room.ID_UNSET
@@ -147,9 +149,6 @@ import com.nononsenseapps.feeder.ui.compose.navigation.FeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SettingsDestination
-import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshBox
-import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshIndicator
-import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshOutcome
 import com.nononsenseapps.feeder.ui.compose.readaloud.HideableTTSPlayer
 import com.nononsenseapps.feeder.ui.compose.theme.LocalDimens
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
@@ -596,16 +595,9 @@ fun FeedScreen(
         }
     }
 
-    // Only the scroll state actually being displayed participates in pull refresh.
-    val isCompact = isCompactDevice()
-    val pullRefreshListState = if (isCompact) feedListState else null
-    val pullRefreshGridState = if (isCompact) null else feedGridState
-
     FeedScreen(
         modifier = modifier,
         viewState = viewState,
-        pullRefreshListState = pullRefreshListState,
-        pullRefreshGridState = pullRefreshGridState,
         onRefreshVisible = onRefreshVisible,
         onOpenNavDrawer = {
             coroutineScope.launch {
@@ -698,7 +690,9 @@ fun FeedScreen(
                     ) {
                         Box {
                             IconButton(
-                                onClick = { onShowFilterMenu(true) },
+                                onClick = {
+                                    onShowFilterMenu(true)
+                                },
                             ) {
                                 Icon(
                                     Icons.Default.FilterList,
@@ -1131,6 +1125,7 @@ fun FeedScreen(
 
 @OptIn(
     ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
 )
 @Composable
 fun FeedScreen(
@@ -1161,8 +1156,6 @@ fun FeedScreen(
     readAloudProgress: StateFlow<ReadAloudProgress>? = null,
     ttsOnSeekTo: (Long) -> Unit = {},
     ttsOnGoToSpokenText: () -> Unit = {},
-    pullRefreshListState: LazyListState? = null,
-    pullRefreshGridState: LazyStaggeredGridState? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     var manuallyTriggeredRefresh by rememberSaveable {
@@ -1171,13 +1164,6 @@ fun FeedScreen(
     val isRefreshing =
         remember(manuallyTriggeredRefresh, viewState.currentlySyncing) {
             (manuallyTriggeredRefresh || viewState.currentlySyncing)
-        }
-
-    val pullRefreshOutcome =
-        when (viewState.lastSyncOutcome) {
-            SyncOutcome.Success -> PullRefreshOutcome.Success
-            SyncOutcome.Failure -> PullRefreshOutcome.Failure
-            null -> null
         }
 
     LaunchedEffect(viewState.currentlySyncing) {
@@ -1321,28 +1307,16 @@ fun FeedScreen(
                 Modifier
                     .padding(padding),
         ) {
-            PullRefreshBox(
+            PullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = {
                     manuallyTriggeredRefresh = true
                     onRefreshVisible()
                 },
-                outcome = pullRefreshOutcome,
-                listState = pullRefreshListState,
-                gridState = pullRefreshGridState,
+                state = rememberPullToRefreshState(),
                 modifier = Modifier.fillMaxSize(),
-                indicator = { state ->
-                    PullRefreshIndicator(
-                        state = state,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        successColor = MaterialTheme.colorScheme.primary,
-                        failureColor = MaterialTheme.colorScheme.error,
-                        contentDescription = stringResource(id = R.string.syncing),
-                    )
-                },
-            ) {
-                content(Modifier)
+            ) { pullRefreshModifier ->
+                content(pullRefreshModifier)
             }
 
             viewState.translationModelDownloadProgress?.let { progress ->
@@ -1419,7 +1393,7 @@ fun FeedListContent(
     val coroutineScope = rememberCoroutineScope()
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
 
-    Box(modifier = modifier) {
+    Box {
         AnimatedVisibility(
             enter = fadeIn(),
             exit = fadeOut(),
@@ -1474,7 +1448,7 @@ fun FeedListContent(
                             }.asPaddingValues()
                     },
                 modifier =
-                    Modifier
+                    modifier
                         .fillMaxSize()
                         .safeSemantics {
                             testTag = "feed_list"
@@ -1699,7 +1673,7 @@ fun FeedGridContent(
     val coroutineScope = rememberCoroutineScope()
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
 
-    Box(modifier = modifier) {
+    Box {
         AnimatedVisibility(
             enter = fadeIn(),
             exit = fadeOut(),
@@ -1748,7 +1722,7 @@ fun FeedGridContent(
                     },
                 verticalItemSpacing = LocalDimens.current.gutter,
                 horizontalArrangement = arrangement,
-                modifier = Modifier.fillMaxSize(),
+                modifier = modifier.fillMaxSize(),
             ) {
                 items(
                     count = pagedFeedItems.itemCount,
