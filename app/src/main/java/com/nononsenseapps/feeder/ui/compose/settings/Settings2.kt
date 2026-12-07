@@ -392,6 +392,7 @@ private fun SettingsSectionId.detailItems(): List<SectionItem> =
                     title = "Swipe to mark as read",
                     value = true,
                 ),
+                // TODO rest of article list items here
             )
 
         SettingsSectionId.Reader -> TODO()
