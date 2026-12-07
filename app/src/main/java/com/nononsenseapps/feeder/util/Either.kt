@@ -124,8 +124,8 @@ sealed class Either<out A, out B> {
         ifRight: (right: B) -> C,
     ): C {
         contract {
-            callsInPlace(ifLeft, InvocationKind.AT_MOST_ONCE)
-            callsInPlace(ifRight, InvocationKind.AT_MOST_ONCE)
+            callsInPlace(ifLeft, InvocationKind.UNKNOWN)
+            callsInPlace(ifRight, InvocationKind.UNKNOWN)
         }
         return when (this) {
             is Right -> ifRight(value)
@@ -167,7 +167,7 @@ sealed class Either<out A, out B> {
      */
     inline fun <C> map(f: (right: B) -> C): Either<A, C> {
         contract {
-            callsInPlace(f, InvocationKind.AT_MOST_ONCE)
+            callsInPlace(f, InvocationKind.UNKNOWN)
         }
         return flatMap { Right(f(it)) }
     }
@@ -189,7 +189,7 @@ sealed class Either<out A, out B> {
      */
     inline fun <C> mapLeft(f: (A) -> C): Either<C, B> {
         contract {
-            callsInPlace(f, InvocationKind.AT_MOST_ONCE)
+            callsInPlace(f, InvocationKind.UNKNOWN)
         }
         return fold({ Left(f(it)) }, { Right(it) })
     }
@@ -211,7 +211,7 @@ sealed class Either<out A, out B> {
      */
     inline fun onRight(action: (right: B) -> Unit): Either<A, B> {
         contract {
-            callsInPlace(action, InvocationKind.AT_MOST_ONCE)
+            callsInPlace(action, InvocationKind.UNKNOWN)
         }
         return also { if (it.isRight()) action(it.value) }
     }
@@ -233,7 +233,7 @@ sealed class Either<out A, out B> {
      */
     inline fun onLeft(action: (left: A) -> Unit): Either<A, B> {
         contract {
-            callsInPlace(action, InvocationKind.AT_MOST_ONCE)
+            callsInPlace(action, InvocationKind.UNKNOWN)
         }
         return also { if (it.isLeft()) action(it.value) }
     }
@@ -309,8 +309,8 @@ sealed class Either<out A, out B> {
             block: () -> A,
         ): Either<E, A> {
             contract {
-                callsInPlace(onCatch, InvocationKind.AT_MOST_ONCE)
-                callsInPlace(block, InvocationKind.AT_MOST_ONCE)
+                callsInPlace(onCatch, InvocationKind.UNKNOWN)
+                callsInPlace(block, InvocationKind.UNKNOWN)
             }
             return try {
                 Right(block())
@@ -329,7 +329,7 @@ sealed class Either<out A, out B> {
  * @param f The function to bind across [Either.Right].
  */
 inline fun <A, B, C> Either<A, B>.flatMap(f: (right: B) -> Either<A, C>): Either<A, C> {
-    contract { callsInPlace(f, InvocationKind.AT_MOST_ONCE) }
+    contract { callsInPlace(f, InvocationKind.UNKNOWN) }
     return when (this) {
         is Either.Right -> f(this.value)
         is Either.Left -> this
@@ -355,7 +355,7 @@ fun <A, B> Either<A, Either<A, B>>.flatten(): Either<A, B> = flatMap(::identity)
  * <!--- TEST lines.isEmpty() -->
  */
 inline infix fun <A, B> Either<A, B>.getOrElse(default: (A) -> B): B {
-    contract { callsInPlace(default, InvocationKind.AT_MOST_ONCE) }
+    contract { callsInPlace(default, InvocationKind.UNKNOWN) }
     return fold(default, ::identity)
 }
 

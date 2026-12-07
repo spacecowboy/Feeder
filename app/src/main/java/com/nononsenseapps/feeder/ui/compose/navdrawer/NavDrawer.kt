@@ -536,7 +536,7 @@ private fun Feed(
                         model =
                             ImageRequest
                                 .Builder(LocalContext.current)
-                                .data(imageUrl.toString())
+                                .data(imageUrl)
                                 .listener(
                                     onError = { a, b ->
                                         logDebug("FEEDER_DRAWER", "error ${a.data}", b.throwable)

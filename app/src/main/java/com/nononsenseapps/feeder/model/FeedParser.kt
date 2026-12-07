@@ -130,8 +130,8 @@ class FeedParser(
         val feeds =
             doc
                 .getElementsByAttributeValue("rel", "alternate")
-                ?.filter { it.hasAttr("href") && it.hasAttr("type") }
-                ?.filter {
+                .filter { it.hasAttr("href") && it.hasAttr("type") }
+                .filter {
                     val t = it.attr("type").lowercase(Locale.getDefault())
                     when {
                         t.contains("application/atom") -> true
@@ -140,7 +140,7 @@ class FeedParser(
                         t == "application/json" -> true
                         else -> false
                     }
-                }?.filter {
+                }.filter {
                     val l = it.attr("href").lowercase(Locale.getDefault())
                     try {
                         if (baseUrl != null) {
@@ -152,7 +152,7 @@ class FeedParser(
                     } catch (_: MalformedURLException) {
                         false
                     }
-                }?.mapNotNull { e ->
+                }.mapNotNull { e ->
                     when {
                         baseUrl != null -> {
                             try {
@@ -177,7 +177,7 @@ class FeedParser(
                                 )
                             }
                     }
-                } ?: emptyList()
+                }
 
         return when {
             feeds.isNotEmpty() -> feeds
@@ -194,10 +194,9 @@ class FeedParser(
         val channelId: String? =
             doc
                 .body()
-                ?.getElementsByAttribute(YOUTUBE_CHANNEL_ID_ATTR)
-                ?.firstOrNull()
+                .getElementsByAttribute(YOUTUBE_CHANNEL_ID_ATTR)
+                .firstOrNull()
                 ?.attr(YOUTUBE_CHANNEL_ID_ATTR)
-
         return when (channelId) {
             null -> emptyList()
             else ->
@@ -232,13 +231,13 @@ class FeedParser(
             }
 
     internal fun parseFeedResponse(response: Response): Either<FeedParserError, ParsedFeed> =
-        response.body?.use {
+        response.body.use {
             // OkHttp string method handles BOM and Content-Type header in request
             parseFeedResponse(
                 response.request.url.toUrl(),
                 it,
             )
-        } ?: Either.Left(NoBody(url = response.request.url.toString()))
+        }
 
     private fun parseFeedBytes(
         url: URL,
@@ -477,12 +476,12 @@ suspend fun OkHttpClient.curl(
     trustAllCertificates: Boolean = false,
 ): Either<FeedParserError, String> =
     curlAndOnResponse(url, trustAllCertificates = trustAllCertificates) {
-        val contentType = it.body?.contentType()
+        val contentType = it.body.contentType()
         when (contentType?.type) {
             "text" -> {
                 when (contentType.subtype) {
                     "plain", "html" -> {
-                        it.body?.let { body ->
+                        it.body.let { body ->
                             Either.catching(
                                 onCatch = { throwable ->
                                     FetchError(
@@ -493,11 +492,7 @@ suspend fun OkHttpClient.curl(
                             ) {
                                 body.string()
                             }
-                        } ?: Either.Left(
-                            NoBody(
-                                url = url.toString(),
-                            ),
-                        )
+                        }
                     }
 
                     else ->

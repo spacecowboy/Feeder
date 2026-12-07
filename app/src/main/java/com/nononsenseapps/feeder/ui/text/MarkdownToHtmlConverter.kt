@@ -8,6 +8,7 @@ import org.intellij.markdown.parser.MarkdownParser
  * Converts Markdown text to HTML for display in the app.
  * This is used primarily for rendering AI-generated summaries that contain Markdown formatting.
  */
+@Suppress("DEPRECATION")
 class MarkdownToHtmlConverter {
     private val flavour = CommonMarkFlavourDescriptor()
     private val parser = MarkdownParser(flavour)

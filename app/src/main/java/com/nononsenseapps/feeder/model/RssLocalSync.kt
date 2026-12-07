@@ -277,12 +277,12 @@ class RssLocalSync(
             }.flatMap { response ->
                 response.use {
                     if (response.isSuccessful) {
-                        response.body?.let { responseBody ->
+                        response.body.let { responseBody ->
                             feedParser.parseFeedResponse(
                                 response.request.url.toUrl(),
                                 responseBody,
                             )
-                        } ?: NoBody(url = url.toString()).left()
+                        }
                     } else {
                         response.retryAfterSeconds?.let { retryAfterSeconds ->
                             logDebug(LOG_TAG, "$url, Retry after: $retryAfterSeconds")
@@ -411,7 +411,7 @@ class RssLocalSync(
                                     Log.i(LOG_TAG, "Duplicate story ignored: [${item.title}] [${feed.title}]")
                                     null
                                 }
-                            } ?: emptyList()
+                            }
 
                     val existingItemsById = existingItems.values.associateBy { it.id }
                     // Repeated entries can target the same row; retain their original last-write order.

@@ -15,7 +15,9 @@ import androidx.compose.material.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +46,10 @@ fun SliderWithLabel(
     Column(
         modifier = modifier,
     ) {
+        val sliderState = rememberSliderState(value = value, steps = steps, trackRange = valueRange)
+        LaunchedEffect(value) {
+            if (sliderState.value != value) sliderState.value = value
+        }
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -66,10 +72,8 @@ fun SliderWithLabel(
         }
 
         Slider(
-            value = value,
+            state = sliderState,
             onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -88,6 +92,10 @@ fun SliderWithEndLabels(
     Column(
         modifier = modifier,
     ) {
+        val sliderState = rememberSliderState(value = value, steps = steps, trackRange = valueRange)
+        LaunchedEffect(value) {
+            if (sliderState.value != value) sliderState.value = value
+        }
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom,
@@ -98,10 +106,8 @@ fun SliderWithEndLabels(
         }
 
         Slider(
-            value = value,
+            state = sliderState,
             onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
             modifier = Modifier.fillMaxWidth(),
         )
     }
