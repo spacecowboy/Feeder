@@ -19,6 +19,7 @@ import com.nononsenseapps.feeder.ui.compose.editfeed.EditFeedScreenViewModel
 import com.nononsenseapps.feeder.ui.compose.feed.FeedScreen
 import com.nononsenseapps.feeder.ui.compose.feedarticle.ArticleScreen
 import com.nononsenseapps.feeder.ui.compose.searchfeed.SearchFeedScreen
+import com.nononsenseapps.feeder.ui.compose.settings.Settings2Screen
 import com.nononsenseapps.feeder.ui.compose.settings.SettingsScreen
 import com.nononsenseapps.feeder.ui.compose.settings.TextSettingsScreen
 import com.nononsenseapps.feeder.ui.compose.settings.TextSettingsViewModel
@@ -52,6 +53,9 @@ data class EditFeedRoute(
 
 @Serializable
 data object SettingsRoute : NavKey
+
+@Serializable
+data object Settings2Route : NavKey
 
 @Serializable
 data class FeedRoute(
@@ -219,6 +223,17 @@ object SettingsDestination {
     }
 }
 
+object Settings2Destination {
+    fun navigate(navigator: Navigator) {
+        navigator.navigate(Settings2Route)
+    }
+
+    @Composable
+    fun Render() {
+        Settings2Screen()
+    }
+}
+
 object FeedDestination {
     fun navigate(
         navigator: Navigator,
@@ -364,6 +379,7 @@ fun deepLinkToRoute(uri: Uri): NavKey? {
         }
         uri.path == "/font/add" -> TextSettingsRoute
         uri.path == "/settings" -> SettingsRoute
+        uri.path == "/settings2" -> Settings2Route
         else -> null
     }
 }

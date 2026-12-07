@@ -39,6 +39,8 @@ import com.nononsenseapps.feeder.ui.compose.navigation.FeedRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.Settings2Destination
+import com.nononsenseapps.feeder.ui.compose.navigation.Settings2Route
 import com.nononsenseapps.feeder.ui.compose.navigation.SettingsDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SettingsRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenDestination
@@ -203,6 +205,9 @@ class MainActivity : DIAwareComponentActivity() {
                 }
                 entry<SettingsRoute> {
                     SettingsDestination.Render(navigator = navigator)
+                }
+                entry<Settings2Route> {
+                    Settings2Destination.Render()
                 }
                 entry<SyncScreenRoute> { route ->
                     SyncScreenDestination.Render(route = route, navigator = navigator)
