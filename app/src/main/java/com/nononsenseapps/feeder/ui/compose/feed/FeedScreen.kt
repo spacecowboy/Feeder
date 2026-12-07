@@ -528,6 +528,7 @@ fun FeedScreen(
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Suppress("DEPRECATION")
 @Composable
 fun FeedScreen(
     viewState: FeedScreenViewState,
@@ -1979,6 +1980,7 @@ private val PLACEHOLDER_ITEM =
     )
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("DEPRECATION")
 @Composable
 fun PlainTooltipBox(
     tooltip: @Composable () -> Unit,

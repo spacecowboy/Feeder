@@ -80,7 +80,7 @@ CI will fail on unformatted code.
 If your change modifies the Room database schema (adding/removing/altering tables or columns), you
 **must** also provide:
 
-1. A migration object `MIGRATION_N_N+1` in `app/src/main/java/com/nononsenseapps/feeder/db/room/AppDatabase.kt`,
+1. A migration object `MigrationFromNToN+1` in `app/src/main/java/com/nononsenseapps/feeder/db/room/AppDatabase.kt`,
    registered in the `Room.databaseBuilder` call.
 2. A migration test in `app/src/androidTest/java/com/nononsenseapps/feeder/db/room/`.
 

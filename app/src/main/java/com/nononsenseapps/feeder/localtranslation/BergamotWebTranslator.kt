@@ -120,6 +120,7 @@ class BergamotWebTranslator(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
+    @Suppress("DEPRECATION")
     private fun ensureWebView() {
         if (webView != null) {
             return

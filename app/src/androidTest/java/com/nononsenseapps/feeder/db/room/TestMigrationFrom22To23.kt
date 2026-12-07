@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom22To23 {
+class TestMigrationFrom22To23 {
     private val dbName = "testDb"
 
     @Rule
@@ -42,7 +42,7 @@ class MigrationFrom22To23 {
             )
         }
 
-        val db = testHelper.runMigrationsAndValidate(dbName, 23, true, MIGRATION_22_23)
+        val db = testHelper.runMigrationsAndValidate(dbName, 23, true, MigrationFrom22To23)
 
         db
             .query(

@@ -95,6 +95,7 @@ class ActivityLauncher(
     /**
      * Returns true if activity was launched, false if no such activity
      */
+    @Suppress("DEPRECATION")
     fun openLinkInCustomTab(
         link: String,
         @ColorInt toolbarColor: Int,

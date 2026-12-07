@@ -105,6 +105,7 @@ fun HideableTTSPlayer(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("DEPRECATION")
 @Composable
 fun TTSPlayer(
     currentlyPlaying: Boolean,

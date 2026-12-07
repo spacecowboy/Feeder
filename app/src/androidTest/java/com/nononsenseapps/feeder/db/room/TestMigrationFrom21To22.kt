@@ -5,14 +5,14 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom13To14 {
+class TestMigrationFrom21To22 {
     private val dbName = "testDb"
 
     @Rule
@@ -26,18 +26,15 @@ class MigrationFrom13To14 {
         )
 
     @Test
-    fun migrate13to14() {
-        var db = testHelper.createDatabase(dbName, 13)
-
-        db.use {
-            db.execSQL(
+    fun migrate() {
+        testHelper.createDatabase(dbName, 21).let { oldDB ->
+            oldDB.execSQL(
                 """
-                INSERT INTO feeds(id, title, url, custom_title, tag, notify, last_sync, response_hash, fulltext_by_default)
-                VALUES(1, 'feed', 'http://url', '', '', 0, 0, 666, 0)
+                INSERT INTO feeds(id, title, url, custom_title, tag, notify, last_sync, response_hash, fulltext_by_default, open_articles_with, alternate_id, currently_syncing, when_modified)
+                VALUES(1, 'feed', 'http://url', '', '', 0, 0, 666, 0, '', 0, 0, 0)
                 """.trimIndent(),
             )
-
-            db.execSQL(
+            oldDB.execSQL(
                 """
                 INSERT INTO feed_items(id, guid, title, plain_title, plain_snippet, unread, notified, feed_id, first_synced_time, primary_sort_time)
                 VALUES(8, 'http://item', 'title', 'ptitle', 'psnippet', 1, 0, 1, 0, 0)
@@ -45,17 +42,17 @@ class MigrationFrom13To14 {
             )
         }
 
-        db = testHelper.runMigrationsAndValidate(dbName, 14, true, MIGRATION_13_14)
+        val db = testHelper.runMigrationsAndValidate(dbName, 22, true, MigrationFrom21To22)
 
         db
             .query(
                 """
-                SELECT open_articles_with FROM feeds
+                SELECT pinned FROM feed_items
                 """.trimIndent(),
             ).use {
                 assert(it.count == 1)
                 assert(it.moveToFirst())
-                assertEquals(0L, it.getLong(0))
+                assertEquals(0, it.getInt(0))
             }
     }
 }

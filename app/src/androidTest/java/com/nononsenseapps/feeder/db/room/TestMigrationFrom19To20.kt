@@ -5,14 +5,14 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertEquals
+import org.junit.Assert
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom8To9 {
+class TestMigrationFrom19To20 {
     private val dbName = "testDb"
 
     @Rule
@@ -26,31 +26,26 @@ class MigrationFrom8To9 {
         )
 
     @Test
-    fun migrate8to9() {
-        var db = testHelper.createDatabase(dbName, 8)
+    fun migrate() {
+        testHelper.createDatabase(dbName, 19).execSQL(
+            """
+            INSERT INTO sync_remote(id, url, sync_chain_id, latest_message_timestamp)
+            VALUES (1, '', '', 0)
+            """.trimIndent(),
+        )
 
-        db.use {
-            db.execSQL(
-                """
-                INSERT INTO feeds(title, url, custom_title, tag, notify, last_sync)
-                VALUES('feed', 'http://url', '', '', 0, 0)
-                """.trimIndent(),
-            )
-        }
-
-        db = testHelper.runMigrationsAndValidate(dbName, 9, true, MIGRATION_8_9)
+        val db = testHelper.runMigrationsAndValidate(dbName, 20, true, MigrationFrom19To20)
 
         db
             .query(
                 """
-                SELECT title, url, response_hash FROM feeds
+                SELECT device_id, device_name FROM sync_remote WHERE id IS 1
                 """.trimIndent(),
             ).use {
                 assert(it.count == 1)
                 assert(it.moveToFirst())
-                assertEquals("feed", it.getString(0))
-                assertEquals("http://url", it.getString(1))
-                assertEquals(0L, it.getLong(2))
+                Assert.assertEquals(ID_UNSET, it.getLong(0))
+                Assert.assertEquals("", it.getString(1))
             }
     }
 }

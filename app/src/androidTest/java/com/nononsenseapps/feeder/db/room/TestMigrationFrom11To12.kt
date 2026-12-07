@@ -5,14 +5,14 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom21To22 {
+class TestMigrationFrom11To12 {
     private val dbName = "testDb"
 
     @Rule
@@ -26,33 +26,36 @@ class MigrationFrom21To22 {
         )
 
     @Test
-    fun migrate() {
-        testHelper.createDatabase(dbName, 21).let { oldDB ->
-            oldDB.execSQL(
+    fun migrate11to12() {
+        var db = testHelper.createDatabase(dbName, 11)
+
+        db.use {
+            db.execSQL(
                 """
-                INSERT INTO feeds(id, title, url, custom_title, tag, notify, last_sync, response_hash, fulltext_by_default, open_articles_with, alternate_id, currently_syncing, when_modified)
-                VALUES(1, 'feed', 'http://url', '', '', 0, 0, 666, 0, '', 0, 0, 0)
+                INSERT INTO feeds(id, title, url, custom_title, tag, notify, last_sync, response_hash)
+                VALUES(1, 'feed', 'http://url', '', '', 0, 0, 666)
                 """.trimIndent(),
             )
-            oldDB.execSQL(
+
+            db.execSQL(
                 """
-                INSERT INTO feed_items(id, guid, title, plain_title, plain_snippet, unread, notified, feed_id, first_synced_time, primary_sort_time)
-                VALUES(8, 'http://item', 'title', 'ptitle', 'psnippet', 1, 0, 1, 0, 0)
+                INSERT INTO feed_items(id, guid, title, plain_title, plain_snippet, unread, notified, feed_id, first_synced_time)
+                VALUES(8, 'http://item', 'title', 'ptitle', 'psnippet', 1, 0, 1, 0)
                 """.trimIndent(),
             )
         }
 
-        val db = testHelper.runMigrationsAndValidate(dbName, 22, true, MIGRATION_21_22)
+        db = testHelper.runMigrationsAndValidate(dbName, 12, true, MigrationFrom11To12)
 
         db
             .query(
                 """
-                SELECT pinned FROM feed_items
+                SELECT primary_sort_time FROM feed_items
                 """.trimIndent(),
             ).use {
                 assert(it.count == 1)
                 assert(it.moveToFirst())
-                assertEquals(0, it.getInt(0))
+                assertEquals(0L, it.getLong(0))
             }
     }
 }

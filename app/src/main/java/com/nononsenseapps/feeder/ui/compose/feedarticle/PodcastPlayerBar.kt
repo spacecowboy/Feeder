@@ -70,6 +70,7 @@ fun HideablePodcastPlayer(
     }
 }
 
+@Suppress("DEPRECATION")
 @Composable
 fun PodcastPlayerBar(
     viewState: PodcastPlayerState,

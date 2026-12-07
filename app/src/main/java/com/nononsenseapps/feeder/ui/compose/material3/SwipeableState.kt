@@ -862,7 +862,7 @@ internal val <T> SwipeableState<T>.PreUpPostDownNestedScrollConnection: NestedSc
                 source: NestedScrollSource,
             ): Offset {
                 val delta = available.toFloat()
-                return if (delta < 0 && source == NestedScrollSource.Drag) {
+                return if (delta < 0 && source == NestedScrollSource.UserInput) {
                     performDrag(delta).toOffset()
                 } else {
                     Offset.Zero
@@ -874,7 +874,7 @@ internal val <T> SwipeableState<T>.PreUpPostDownNestedScrollConnection: NestedSc
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset =
-                if (source == NestedScrollSource.Drag) {
+                if (source == NestedScrollSource.UserInput) {
                     performDrag(available.toFloat()).toOffset()
                 } else {
                     Offset.Zero

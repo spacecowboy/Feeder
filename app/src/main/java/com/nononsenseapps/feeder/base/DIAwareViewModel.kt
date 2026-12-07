@@ -67,6 +67,7 @@ inline fun <reified T : DIAwareViewModel> DI.Builder.bindWithComposableViewModel
         }
 }
 
+@Suppress("DEPRECATION")
 class DIAwareSavedStateViewModelFactory(
     override val di: DI,
     val owner: SavedStateRegistryOwner,

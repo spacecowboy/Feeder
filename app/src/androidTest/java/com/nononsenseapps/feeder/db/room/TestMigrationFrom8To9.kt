@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom12To13 {
+class TestMigrationFrom8To9 {
     private val dbName = "testDb"
 
     @Rule
@@ -26,36 +26,31 @@ class MigrationFrom12To13 {
         )
 
     @Test
-    fun migrate12to13() {
-        var db = testHelper.createDatabase(dbName, 12)
+    fun migrate8to9() {
+        var db = testHelper.createDatabase(dbName, 8)
 
         db.use {
             db.execSQL(
                 """
-                INSERT INTO feeds(id, title, url, custom_title, tag, notify, last_sync, response_hash)
-                VALUES(1, 'feed', 'http://url', '', '', 0, 0, 666)
-                """.trimIndent(),
-            )
-
-            db.execSQL(
-                """
-                INSERT INTO feed_items(id, guid, title, plain_title, plain_snippet, unread, notified, feed_id, first_synced_time, primary_sort_time)
-                VALUES(8, 'http://item', 'title', 'ptitle', 'psnippet', 1, 0, 1, 0, 0)
+                INSERT INTO feeds(title, url, custom_title, tag, notify, last_sync)
+                VALUES('feed', 'http://url', '', '', 0, 0)
                 """.trimIndent(),
             )
         }
 
-        db = testHelper.runMigrationsAndValidate(dbName, 13, true, MIGRATION_12_13)
+        db = testHelper.runMigrationsAndValidate(dbName, 9, true, MigrationFrom8To9)
 
         db
             .query(
                 """
-                SELECT fulltext_by_default FROM feeds
+                SELECT title, url, response_hash FROM feeds
                 """.trimIndent(),
             ).use {
                 assert(it.count == 1)
                 assert(it.moveToFirst())
-                assertEquals(0L, it.getLong(0))
+                assertEquals("feed", it.getString(0))
+                assertEquals("http://url", it.getString(1))
+                assertEquals(0L, it.getLong(2))
             }
     }
 }
