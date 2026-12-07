@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DevicesOther
 import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Notifications
@@ -66,6 +67,8 @@ import androidx.window.core.layout.WindowSizeClass
 import com.nononsenseapps.feeder.R
 import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsSection
 import com.nononsenseapps.feeder.ui.compose.components.SectionItem
+import com.nononsenseapps.feeder.ui.compose.components.SectionItem.*
+import com.nononsenseapps.feeder.ui.compose.components.SectionItemClick
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionsPane
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
@@ -105,7 +108,7 @@ fun Settings2Screen(
     // Wide mode should open with a useful default detail visible.
     LaunchedEffect(isTwoPane) {
         if (isTwoPane && backStack.lastOrNull() !is SettingsPocDetailRoute) {
-            backStack.openSettingsSection(SettingsSectionId.Appearance)
+            backStack.openSettingsSection(SettingsSectionId.Theme)
         }
     }
 
@@ -152,7 +155,12 @@ fun Settings2Screen(
                         ) {
                             SettingsSectionsPane(
                                 selectedSectionId = (backStack.lastOrNull() as? SettingsPocDetailRoute)?.section(),
-                                onSectionSelected = { backStack.openSettingsSection(it) },
+                                onItemClick = { clickedValue ->
+                                    when (clickedValue) {
+                                        is SectionItemClick.SubSectionClicked -> backStack.openSettingsSection(clickedValue.sectionId)
+                                        is SectionItemClick.SwitchItemClicked -> TODO()
+                                    }
+                                },
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
@@ -165,6 +173,7 @@ fun Settings2Screen(
                         ) { route ->
                             SettingsSectionDetailPane(
                                 sectionId = route.section(),
+                                onItemClick = {},
                                 showBack = false,
                                 onBack = ::navigateBack,
                             )
@@ -266,6 +275,7 @@ private data class SettingsPocTwoPaneScene<T : Any>(
                     SettingsSectionDetailPane(
                         sectionId = null,
                         showBack = false,
+                        onItemClick = {},
                         onBack = {},
                     )
                 }
@@ -278,6 +288,7 @@ private data class SettingsPocTwoPaneScene<T : Any>(
 private fun SettingsSectionDetailPane(
     sectionId: SettingsSectionId?,
     showBack: Boolean,
+    onItemClick: (SectionItemClick) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -301,12 +312,10 @@ private fun SettingsSectionDetailPane(
                         .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(
-                    text = sectionId.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                )
                 RoundedSettingsSection(
+                    title = sectionId.title,
                     items = sectionId.detailItems(),
+                    onItemClick = onItemClick,
                 )
             }
         }
@@ -334,106 +343,64 @@ private fun SettingsSectionDetailPlaceholder(modifier: Modifier = Modifier) {
 private val SettingsSectionId.title: String
     get() =
         when (this) {
-            SettingsSectionId.Appearance -> "Appearance"
-            SettingsSectionId.SummariesTranslation -> "Summaries & Translation"
-            SettingsSectionId.ContentFilters -> "Content Filters"
             SettingsSectionId.Notifications -> "Notifications"
-            SettingsSectionId.SyncData -> "Sync & Data"
-            SettingsSectionId.ReaderLinks -> "Reader & Links"
             SettingsSectionId.ArticleList -> "Article List"
+            SettingsSectionId.Theme -> "Theme"
+            SettingsSectionId.Reader -> "Reader"
+            SettingsSectionId.Summary -> "Summary API"
+            SettingsSectionId.Translation -> "Translation API"
+            SettingsSectionId.Filters -> "Filters"
+            SettingsSectionId.BackgroundSync -> "Background Sync"
+            SettingsSectionId.StorageMedia -> "Storage & Media"
+            SettingsSectionId.DeviceSync -> "Cross-Device"
+            SettingsSectionId.TextFont -> "Text & Fonts"
         }
 
 private fun SettingsSectionId.detailItems(): List<SectionItem> =
     when (this) {
-        SettingsSectionId.Appearance ->
+        SettingsSectionId.Theme ->
             listOf(
-                SectionItem.MultipleChoiceItem(
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.LightMode,
+                    title = "Theme",
+                    value = "Dark"
+                ),
+                MultipleChoiceItem(
                     icon = Icons.Rounded.DarkMode,
                     title = "Dark theme",
-                    value = "Black",
+                    value = "Black"
                 ),
-                SectionItem.SwitchItem(
+                SwitchItem(
                     icon = Icons.Rounded.Palette,
                     title = "Dynamic theme",
                     value = true,
                 ),
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.TextFormat,
-                    title = "Text & Font",
-                ),
-            )
-        SettingsSectionId.SummariesTranslation ->
-            listOf(
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.Api,
-                    title = "Summary API",
-                ),
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.Translate,
-                    title = "Translation API",
-                ),
-            )
-        SettingsSectionId.ContentFilters ->
-            listOf(
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.FilterAlt,
-                    title = "Filters",
-                ),
-                SectionItem.SwitchItem(
-                    icon = Icons.Rounded.LinkOff,
-                    title = "Apply to links",
-                    value = true,
-                ),
-            )
-        SettingsSectionId.Notifications ->
-            listOf(
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.Notifications,
-                    title = "Notify for new items",
-                ),
-            )
-        SettingsSectionId.SyncData ->
-            listOf(
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.Sync,
-                    title = "Background Sync",
-                ),
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.PermMedia,
-                    title = "Storage & Media",
-                ),
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.DevicesOther,
-                    title = "Cross-Device",
-                ),
-            )
-        SettingsSectionId.ReaderLinks ->
-            listOf(
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.Link,
-                    title = "Open links with",
-                    value = "Custom Tab",
-                ),
-                SectionItem.SubSection(
-                    icon = Icons.AutoMirrored.Rounded.Article,
-                    title = "Reader",
-                ),
             )
         SettingsSectionId.ArticleList ->
             listOf(
-                SectionItem.SubSection(
+                MultipleChoiceItem(
                     icon = Icons.Default.Style,
                     title = "Layout",
                 ),
-                SectionItem.SubSection(
+                MultipleChoiceItem(
                     icon = Icons.AutoMirrored.Rounded.Sort,
                     title = "Sort",
                     value = "Newest first",
                 ),
-                SectionItem.SwitchItem(
+                SwitchItem(
                     icon = Icons.Rounded.Swipe,
                     title = "Swipe to mark as read",
                     value = true,
                 ),
             )
+
+        SettingsSectionId.Reader -> TODO()
+        SettingsSectionId.Summary -> TODO()
+        SettingsSectionId.Translation -> TODO()
+        SettingsSectionId.Filters -> TODO()
+        SettingsSectionId.BackgroundSync -> TODO()
+        SettingsSectionId.StorageMedia -> TODO()
+        SettingsSectionId.DeviceSync -> TODO()
+        SettingsSectionId.TextFont -> TODO()
+        SettingsSectionId.Notifications -> TODO()
     }

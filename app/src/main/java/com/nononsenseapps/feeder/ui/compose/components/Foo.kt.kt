@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
@@ -56,23 +57,19 @@ import com.nononsenseapps.feeder.archmodel.ThemeOptions
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
 
 enum class SettingsSectionId {
-    Appearance, SummariesTranslation, ContentFilters, Notifications, SyncData, ReaderLinks, ArticleList
+    Theme, ArticleList, Reader, TextFont, Summary, Translation, Filters, BackgroundSync, Notifications, StorageMedia, DeviceSync
 }
 
 @Composable
 fun RoundedSettingsSection(
     title: String? = null,
     items: List<SectionItem>,
+    onItemClick: (SectionItemClick) -> Unit,
     description: String? = null,
-    isSelected: Boolean = false,
-    onSectionClick: (() -> Unit)? = null,
-    onItemClick: (SectionItem) -> Unit = {},
-    onCheckedChange: (Boolean) -> Unit = {},
+    selectedSectionId: SettingsSectionId? = null,
 ) {
     Column(
-        modifier = Modifier.then(
-            if (onSectionClick != null) Modifier.clickable(onClick = onSectionClick) else Modifier
-        )
+        modifier = Modifier,
     ) {
         if (title != null) {
             Text(
@@ -90,9 +87,8 @@ fun RoundedSettingsSection(
                 items.forEachIndexed { index, item ->
                     SectionRow(
                         item = item,
-                        isSelected = isSelected,
                         onItemClick = onItemClick,
-                        onCheckedChange = onCheckedChange
+                        selectedSectionId = selectedSectionId,
                     )
                     if (index != items.lastIndex) {
                         HorizontalDivider(
@@ -116,15 +112,28 @@ fun RoundedSettingsSection(
 @Composable
 fun SectionRow(
     item: SectionItem,
-    isSelected: Boolean = false,
-    onItemClick: (SectionItem) -> Unit = {},
-    onCheckedChange: (Boolean) -> Unit = {},
+    selectedSectionId: SettingsSectionId?,
+    onItemClick: (SectionItemClick) -> Unit,
 ) {
+    // TODO use this for sections
+    val isSelected = when (item) {
+        is SectionItem.SubSection -> item.sectionId == selectedSectionId
+        else -> false
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClick = { onItemClick(item) })
+            .clickable(
+                onClick = {
+                    when (item) {
+                        is SectionItem.MultipleChoiceItem -> TODO()
+                        is SectionItem.SubSection -> onItemClick(item.onClick())
+                        is SectionItem.SwitchItem -> onItemClick(item.onClick(!item.value))
+                    }
+                }
+            )
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -139,14 +148,16 @@ fun SectionRow(
 
         when (item) {
             is SectionItem.MultipleChoiceItem -> MultipleChoice(item)
-            is SectionItem.SubSection -> SubSection(item)
-            is SectionItem.SwitchItem -> SwitchItem(item, onCheckedChange)
+            is SectionItem.SubSection -> SubSection(item, isSelected)
+            is SectionItem.SwitchItem -> SwitchItem(item) { value ->
+                onItemClick(item.onClick(value))
+            }
         }
     }
 }
 
 @Composable
-fun RowScope.SubSection(item: SectionItem.SubSection) {
+fun RowScope.SubSection(item: SectionItem.SubSection, isSelected: Boolean) {
     Text(item.title, modifier = Modifier.weight(1f))
     item.value?.let {
         Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
@@ -178,14 +189,21 @@ sealed class SectionItem {
     data class SubSection(
         override val icon: ImageVector?,
         val title: String,
+        val sectionId: SettingsSectionId,
         val value: String? = null,
-    ) : SectionItem()
+    ) : SectionItem() {
+        fun onClick() =
+            SectionItemClick.SubSectionClicked(sectionId)
+    }
 
     data class SwitchItem(
         override val icon: ImageVector?,
         val title: String,
         val value: Boolean,
-    ) : SectionItem()
+    ) : SectionItem() {
+        fun onClick(newValue: Boolean) =
+            SectionItemClick.SwitchItemClicked(newValue)
+    }
 
     data class MultipleChoiceItem(
         override val icon: ImageVector?,
@@ -194,55 +212,81 @@ sealed class SectionItem {
     ) : SectionItem()
 }
 
+sealed class SectionItemClick {
+    data class SubSectionClicked(
+        val sectionId: SettingsSectionId
+    ): SectionItemClick()
+
+    data class SwitchItemClicked(
+        val newValue: Boolean
+    ): SectionItemClick()
+}
+
 @Composable
 fun SettingsSectionsPane(
     selectedSectionId: SettingsSectionId? = null,
-    onSectionSelected: (SettingsSectionId) -> Unit = {},
+    onItemClick: (SectionItemClick) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier,
+    ) {
         RoundedSettingsSection(
             title = "Appearance",
             items = listOf(
                 SectionItem.SubSection(
-                    icon = Icons.Rounded.LightMode,
-                    title = "Theme",
-                    value = "Dark"
-                ),
-                SectionItem.MultipleChoiceItem(
-                    icon = Icons.Rounded.DarkMode,
-                    title = "Dark theme",
-                    value = "Black"
-                ),
-                SectionItem.SwitchItem(
                     icon = Icons.Rounded.Palette,
-                    title = "Dynamic theme",
-                    value = true,
+                    title = "Theme",
+                    sectionId = SettingsSectionId.Theme,
+                ),
+                SectionItem.SubSection(
+                    icon = Icons.AutoMirrored.Rounded.List,
+                    title = "Article list",
+                    sectionId = SettingsSectionId.ArticleList,
+                ),
+                SectionItem.SubSection(
+                    icon = Icons.AutoMirrored.Rounded.Article,
+                    title = "Reader",
+                    sectionId = SettingsSectionId.Reader,
                 ),
                 SectionItem.SubSection(
                     icon = Icons.Rounded.TextFormat,
                     title = "Text & Font",
+                    sectionId = SettingsSectionId.TextFont,
                 ),
             ),
             description = "The app will use a dark theme.",
-            isSelected = selectedSectionId == SettingsSectionId.Appearance,
-            onSectionClick = { onSectionSelected(SettingsSectionId.Appearance) }
+            selectedSectionId = selectedSectionId,
+            onItemClick = onItemClick,
         )
 
         RoundedSettingsSection(
-            title = "Summaries & Translation",
+            title = "Sync & Data",
             items = listOf(
                 SectionItem.SubSection(
-                    icon = Icons.Rounded.Api,
-                    title = "Summary API",
+                    icon = Icons.Rounded.Sync,
+                    title = "Background Sync",
+                    sectionId = SettingsSectionId.BackgroundSync,
                 ),
                 SectionItem.SubSection(
-                    icon = Icons.Rounded.Translate,
-                    title = "Translation API",
+                    icon = Icons.Rounded.Notifications,
+                    title = "Notify for new items",
+                    sectionId = SettingsSectionId.Notifications,
+                ),
+                SectionItem.SubSection(
+                    icon = Icons.Rounded.PermMedia,
+                    title = "Storage & Media",
+                    sectionId = SettingsSectionId.StorageMedia,
+                ),
+                SectionItem.SubSection(
+                    icon = Icons.Rounded.DevicesOther,
+                    title = "Cross-Device",
+                    sectionId = SettingsSectionId.DeviceSync,
                 ),
             ),
-            isSelected = selectedSectionId == SettingsSectionId.SummariesTranslation,
-            onSectionClick = { onSectionSelected(SettingsSectionId.SummariesTranslation) }
+            selectedSectionId = selectedSectionId,
+            onItemClick = onItemClick,
         )
 
         RoundedSettingsSection(
@@ -251,6 +295,7 @@ fun SettingsSectionsPane(
                 SectionItem.SubSection(
                     icon = Icons.Rounded.FilterAlt,
                     title = "Filters",
+                    sectionId = SettingsSectionId.Filters,
                 ),
                 SectionItem.SwitchItem(
                     icon = Icons.AutoMirrored.Rounded.TextSnippet,
@@ -263,99 +308,97 @@ fun SettingsSectionsPane(
                     value = true,
                 ),
             ),
-            isSelected = selectedSectionId == SettingsSectionId.ContentFilters,
-            onSectionClick = { onSectionSelected(SettingsSectionId.ContentFilters) }
+            selectedSectionId = selectedSectionId,
+            onItemClick = onItemClick,
         )
 
         RoundedSettingsSection(
-            title = "Notifications",
+            title = "Summaries & Translation",
             items = listOf(
                 SectionItem.SubSection(
-                    icon = Icons.Rounded.Notifications,
-                    title = "Notify for new items",
+                    icon = Icons.Rounded.Api,
+                    title = "Summary API",
+                    sectionId = SettingsSectionId.Summary,
+                ),
+                SectionItem.SubSection(
+                    icon = Icons.Rounded.Translate,
+                    title = "Translation API",
+                    sectionId = SettingsSectionId.Translation,
                 ),
             ),
-            isSelected = selectedSectionId == SettingsSectionId.Notifications,
-            onSectionClick = { onSectionSelected(SettingsSectionId.Notifications) }
+            selectedSectionId = selectedSectionId,
+            onItemClick = onItemClick,
         )
 
-        RoundedSettingsSection(
-            title = "Sync & Data",
-            items = listOf(
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.Sync,
-                    title = "Background Sync",
-                ),
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.PermMedia,
-                    title = "Storage & Media",
-                ),
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.DevicesOther,
-                    title = "Cross-Device",
-                ),
-            ),
-            isSelected = selectedSectionId == SettingsSectionId.SyncData,
-            onSectionClick = { onSectionSelected(SettingsSectionId.SyncData) }
-        )
+//        RoundedSettingsSection(
+//            title = "Notifications",
+//            items = listOf(
+//                SectionItem.SubSection(
+//                    icon = Icons.Rounded.Notifications,
+//                    title = "Notify for new items",
+//                ),
+//            ),
+//            isSelected = selectedSectionId == SettingsSectionId.Notifications,
+//            onSectionClick = { onSectionSelected(SettingsSectionId.Notifications) }
+//        )
 
-        RoundedSettingsSection(
-            title = "Reader & Links",
-            items = listOf(
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.Link,
-                    title = "Open links with",
-                    value = "Custom Tab"
-                ),
-                SectionItem.SubSection(
-                    icon = Icons.AutoMirrored.Rounded.Article,
-                    title = "Reader",
-                ),
-                SectionItem.SubSection(
-                    icon = Icons.Rounded.Speaker,
-                    title = "Audio & Read Aloud",
-                ),
-            ),
-            isSelected = selectedSectionId == SettingsSectionId.ReaderLinks,
-            onSectionClick = { onSectionSelected(SettingsSectionId.ReaderLinks) }
-        )
-
-        RoundedSettingsSection(
-            title = "Article List",
-            items = listOf(
-                SectionItem.SubSection(
-                    icon = Icons.Default.Style,
-                    title = "Layout",
-                ),
-                SectionItem.SubSection(
-                    icon = Icons.AutoMirrored.Rounded.Sort,
-                    title = "Sort",
-                    value = "Newest first"
-                ),
-                SectionItem.SwitchItem(
-                    icon = Icons.Rounded.Swipe,
-                    title = "Swipe to mark as read",
-                    value = true,
-                ),
-                SectionItem.SwitchItem(
-                    icon = Icons.Rounded.SwipeVertical,
-                    title = "Mark as read on scroll",
-                    value = true,
-                ),
-                SectionItem.SwitchItem(
-                    icon = Icons.Rounded.CheckCircle,
-                    title = "Show FAB",
-                    value = true,
-                ),
-                SectionItem.SwitchItem(
-                    icon = Icons.AutoMirrored.Rounded.ListAlt,
-                    title = "Open drawer on FAB",
-                    value = true,
-                ),
-            ),
-            isSelected = selectedSectionId == SettingsSectionId.ArticleList,
-            onSectionClick = { onSectionSelected(SettingsSectionId.ArticleList) }
-        )
+//        RoundedSettingsSection(
+//            title = "Reader & Links",
+//            items = listOf(
+//                SectionItem.SubSection(
+//                    icon = Icons.Rounded.Link,
+//                    title = "Open links with",
+//                    value = "Custom Tab"
+//                ),
+//                SectionItem.SubSection(
+//                    icon = Icons.AutoMirrored.Rounded.Article,
+//                    title = "Reader",
+//                ),
+//                SectionItem.SubSection(
+//                    icon = Icons.Rounded.Speaker,
+//                    title = "Audio & Read Aloud",
+//                ),
+//            ),
+//            isSelected = selectedSectionId == SettingsSectionId.ReaderLinks,
+//            onSectionClick = { onSectionSelected(SettingsSectionId.ReaderLinks) }
+//        )
+//
+//        RoundedSettingsSection(
+//            title = "Article List",
+//            items = listOf(
+//                SectionItem.SubSection(
+//                    icon = Icons.Default.Style,
+//                    title = "Layout",
+//                ),
+//                SectionItem.SubSection(
+//                    icon = Icons.AutoMirrored.Rounded.Sort,
+//                    title = "Sort",
+//                    value = "Newest first"
+//                ),
+//                SectionItem.SwitchItem(
+//                    icon = Icons.Rounded.Swipe,
+//                    title = "Swipe to mark as read",
+//                    value = true,
+//                ),
+//                SectionItem.SwitchItem(
+//                    icon = Icons.Rounded.SwipeVertical,
+//                    title = "Mark as read on scroll",
+//                    value = true,
+//                ),
+//                SectionItem.SwitchItem(
+//                    icon = Icons.Rounded.CheckCircle,
+//                    title = "Show FAB",
+//                    value = true,
+//                ),
+//                SectionItem.SwitchItem(
+//                    icon = Icons.AutoMirrored.Rounded.ListAlt,
+//                    title = "Open drawer on FAB",
+//                    value = true,
+//                ),
+//            ),
+//            isSelected = selectedSectionId == SettingsSectionId.ArticleList,
+//            onSectionClick = { onSectionSelected(SettingsSectionId.ArticleList) }
+//        )
     }
 }
 
@@ -365,6 +408,7 @@ private fun DevPreview() {
     WithAllPreviewProviders(currentTheme = ThemeOptions.DAY) {
         Surface {
             SettingsSectionsPane(
+                onItemClick = {},
                 modifier = Modifier
                     .width(400.dp)
                     .padding(16.dp)
