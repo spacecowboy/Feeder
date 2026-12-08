@@ -18,6 +18,8 @@ import com.nononsenseapps.feeder.ui.compose.editfeed.EditFeedScreen
 import com.nononsenseapps.feeder.ui.compose.editfeed.EditFeedScreenViewModel
 import com.nononsenseapps.feeder.ui.compose.feed.FeedScreen
 import com.nononsenseapps.feeder.ui.compose.feedarticle.ArticleScreen
+import com.nononsenseapps.feeder.ui.compose.folder.EditFoldersScreen
+import com.nononsenseapps.feeder.ui.compose.folder.EditFoldersViewModel
 import com.nononsenseapps.feeder.ui.compose.searchfeed.SearchFeedScreen
 import com.nononsenseapps.feeder.ui.compose.settings.SettingsScreen
 import com.nononsenseapps.feeder.ui.compose.settings.TextSettingsScreen
@@ -48,6 +50,7 @@ data class AddFeedRoute(
 @Serializable
 data class EditFeedRoute(
     val feedId: Long,
+    val navigateFromEditFolders: Boolean = false,
 ) : NavKey
 
 @Serializable
@@ -55,8 +58,8 @@ data object SettingsRoute : NavKey
 
 @Serializable
 data class FeedRoute(
-    val id: Long = ID_UNSET,
-    val tag: String = "",
+    val feedId: Long = ID_UNSET,
+    val folderId: Long = ID_UNSET,
 ) : NavKey
 
 @Serializable
@@ -68,6 +71,11 @@ data class ArticleRoute(
 data class SyncScreenRoute(
     val syncCode: String = "",
     val secretKey: String = "",
+) : NavKey
+
+@Serializable
+data class EditFoldersRoute(
+    val folderId: Long = ID_UNSET,
 ) : NavKey
 
 object SearchFeedDestination {
@@ -151,6 +159,9 @@ object AddFeedDestination {
             onNavigateUp = {
                 navigator.goBack()
             },
+            onNavigateToEditFoldersScreen = { folderId ->
+                EditFoldersDestination.navigate(navigator, folderId = folderId)
+            },
             createFeedScreenViewModel = createFeedScreenViewModel,
         ) { feedId ->
             if (onFeedCreate != null) {
@@ -166,8 +177,9 @@ object EditFeedDestination {
     fun navigate(
         navigator: Navigator,
         feedId: Long,
+        navigateFromEditFolders: Boolean = false,
     ) {
-        navigator.navigate(EditFeedRoute(feedId = feedId))
+        navigator.navigate(EditFeedRoute(feedId = feedId, navigateFromEditFolders = navigateFromEditFolders))
     }
 
     @Composable
@@ -175,6 +187,8 @@ object EditFeedDestination {
         route: EditFeedRoute,
         navigator: Navigator,
     ) {
+        val navigateFromEditFolders = remember(route) { route.navigateFromEditFolders }
+
         val editFeedScreenViewModel: EditFeedScreenViewModel =
             routeAwareViewModel(
                 "feedId" to route.feedId,
@@ -184,9 +198,17 @@ object EditFeedDestination {
             onNavigateUp = {
                 navigator.goBack()
             },
+            onNavigateToEditFoldersScreen = { folderId ->
+                EditFoldersDestination.navigate(navigator, folderId = folderId)
+            },
+            navigateFromEditFolders = navigateFromEditFolders,
             editFeedScreenViewModel = editFeedScreenViewModel,
         ) { feedId ->
-            FeedDestination.navigate(navigator, feedId = feedId)
+            if (!navigateFromEditFolders) {
+                FeedDestination.navigate(navigator, feedId = feedId)
+            } else {
+                navigator.goBack()
+            }
         }
     }
 }
@@ -223,10 +245,10 @@ object FeedDestination {
     fun navigate(
         navigator: Navigator,
         feedId: Long = ID_UNSET,
-        tag: String = "",
+        folderId: Long = ID_UNSET,
     ) {
-        logDebug(LOG_TAG, "Navigate to feed id=$feedId tag=$tag")
-        navigator.navigate(FeedRoute(id = feedId, tag = tag))
+        logDebug(LOG_TAG, "Navigate to feed feedId=$feedId folderId=$folderId")
+        navigator.navigate(FeedRoute(feedId = feedId, folderId = folderId))
     }
 
     @Composable
@@ -235,15 +257,15 @@ object FeedDestination {
         navigator: Navigator,
         navDrawerListState: LazyListState,
     ) {
-        val feedId = remember(route) { route.id }
-        val tag = remember(route) { route.tag }
+        val feedId = remember(route) { route.feedId }
+        val folderId = remember(route) { route.folderId }
 
         val navigationDeepLinkViewModel: NavigationDeepLinkViewModel = routeAwareViewModel()
 
-        LaunchedEffect(feedId, tag) {
-            logDebug(LOG_TAG, "FeedDestinationScreen setCurrent: $feedId, $tag")
-            if (feedId != ID_UNSET || tag.isNotBlank()) {
-                navigationDeepLinkViewModel.setCurrentFeedAndTag(feedId = feedId, tag = tag)
+        LaunchedEffect(feedId, folderId) {
+            logDebug(LOG_TAG, "FeedDestinationScreen setCurrent: $feedId, $folderId")
+            if (feedId != ID_UNSET || folderId != ID_UNSET) {
+                navigationDeepLinkViewModel.setCurrentFeedAndFolder(feedId = feedId, folderId = folderId)
             }
         }
         FeedScreen(
@@ -324,6 +346,39 @@ object SyncScreenDestination {
     }
 }
 
+object EditFoldersDestination {
+    fun navigate(
+        navigator: Navigator,
+        folderId: Long = ID_UNSET,
+    ) {
+        navigator.navigate(EditFoldersRoute(folderId = folderId))
+    }
+
+    @Composable
+    fun Render(
+        route: EditFoldersRoute,
+        navigator: Navigator,
+    ) {
+        val editFoldersScreenViewModel: EditFoldersViewModel =
+            routeAwareViewModel(
+                "folderId" to route.folderId,
+                key = "folder:${route.folderId}",
+            )
+
+        EditFoldersScreen(
+            onNavigateUp = {
+                if (!navigator.goBack()) {
+                    SettingsDestination.navigate(navigator)
+                }
+            },
+            onNavigateToFeed = { feedId ->
+                EditFeedDestination.navigate(navigator, feedId = feedId, navigateFromEditFolders = true)
+            },
+            viewModel = editFoldersScreenViewModel,
+        )
+    }
+}
+
 fun navTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.() -> androidx.compose.animation.ContentTransform =
     {
         fadeIn() togetherWith fadeOut()
@@ -344,9 +399,9 @@ fun deepLinkToRoute(uri: Uri): NavKey? {
     if (uri.scheme != base.scheme || uri.host != base.host) return null
     return when {
         uri.path == "/feed" -> {
-            val id = uri.getQueryParameter("id")?.toLongOrNull() ?: ID_UNSET
-            val tag = uri.getQueryParameter("tag") ?: ""
-            FeedRoute(id = id, tag = tag)
+            val feedId = uri.getQueryParameter("feedId")?.toLongOrNull() ?: ID_UNSET
+            val folderId = uri.getQueryParameter("folderId")?.toLongOrNull() ?: ID_UNSET
+            FeedRoute(feedId = feedId, folderId = folderId)
         }
         uri.path?.startsWith("/article/") == true -> {
             val id = uri.lastPathSegment?.toLongOrNull() ?: return null

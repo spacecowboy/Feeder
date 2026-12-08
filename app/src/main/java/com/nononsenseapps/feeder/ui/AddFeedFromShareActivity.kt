@@ -11,6 +11,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.nononsenseapps.feeder.base.DIAwareComponentActivity
 import com.nononsenseapps.feeder.ui.compose.navigation.AddFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.AddFeedRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.EditFoldersDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.EditFoldersRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedRoute
@@ -47,6 +49,12 @@ class AddFeedFromShareActivity : DIAwareComponentActivity() {
                                 route = route,
                                 navigator = navigator,
                                 onFeedCreate = { finish() },
+                            )
+                        }
+                        entry<EditFoldersRoute> { route ->
+                            EditFoldersDestination.Render(
+                                route = route,
+                                navigator = navigator,
                             )
                         }
                     }

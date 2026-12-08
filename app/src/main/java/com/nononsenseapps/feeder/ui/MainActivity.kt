@@ -34,6 +34,8 @@ import com.nononsenseapps.feeder.ui.compose.navigation.ArticleDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.ArticleRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.EditFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.EditFeedRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.EditFoldersDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.EditFoldersRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.FeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.FeedRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
@@ -209,6 +211,9 @@ class MainActivity : DIAwareComponentActivity() {
                 }
                 entry<TextSettingsRoute> {
                     TextSettingsDestination.Render(navigator = navigator)
+                }
+                entry<EditFoldersRoute> { route ->
+                    EditFoldersDestination.Render(route = route, navigator = navigator)
                 }
             }
 

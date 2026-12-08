@@ -54,11 +54,11 @@ class NavigatorTest {
         composeTestRule.runOnUiThread {
             navigator.navigate(SettingsRoute)
             navigator.navigate(SearchFeedRoute())
-            navigator.navigate(FeedRoute(id = 1L, tag = "news"))
+            navigator.navigate(FeedRoute(feedId = 1L, folderId = 5L))
         }
         composeTestRule.waitForIdle()
 
-        assertEquals(listOf(FeedRoute(id = 1L, tag = "news")), navigator.state.backStack.toList())
+        assertEquals(listOf(FeedRoute(feedId = 1L, folderId = 5L)), navigator.state.backStack.toList())
     }
 
     @Test
