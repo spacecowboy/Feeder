@@ -19,21 +19,34 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DevicesOther
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PermMedia
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TextFormat
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -158,7 +171,8 @@ fun Settings2Screen(
                                 onItemClick = { clickedValue ->
                                     when (clickedValue) {
                                         is SectionItemClick.SubSectionClicked -> backStack.openSettingsSection(clickedValue.sectionId)
-                                        is SectionItemClick.SwitchItemClicked -> TODO()
+                                        // POC: real setting mutations will be wired from SettingsViewModel later.
+                                        is SectionItemClick.SwitchItemClicked -> Unit
                                     }
                                 },
                                 modifier =
@@ -358,17 +372,18 @@ private val SettingsSectionId.title: String
 
 private fun SettingsSectionId.detailItems(): List<SectionItem> =
     when (this) {
+        // Matches "Theme" + "Dark theme preference" + dynamic theme from Settings.kt
         SettingsSectionId.Theme ->
             listOf(
                 MultipleChoiceItem(
                     icon = Icons.Rounded.LightMode,
                     title = "Theme",
-                    value = "Dark"
+                    value = "Follow system",
                 ),
                 MultipleChoiceItem(
                     icon = Icons.Rounded.DarkMode,
-                    title = "Dark theme",
-                    value = "Black"
+                    title = "Dark theme preference",
+                    value = "Black",
                 ),
                 SwitchItem(
                     icon = Icons.Rounded.Palette,
@@ -376,32 +391,296 @@ private fun SettingsSectionId.detailItems(): List<SectionItem> =
                     value = true,
                 ),
             )
+
+        // Matches "Article list settings" from Settings.kt
         SettingsSectionId.ArticleList ->
             listOf(
-                MultipleChoiceItem(
-                    icon = Icons.Default.Style,
-                    title = "Layout",
-                ),
                 MultipleChoiceItem(
                     icon = Icons.AutoMirrored.Rounded.Sort,
                     title = "Sort",
                     value = "Newest first",
                 ),
                 SwitchItem(
-                    icon = Icons.Rounded.Swipe,
-                    title = "Swipe to mark as read",
+                    icon = Icons.Rounded.CheckCircle,
+                    title = "Show FAB",
                     value = true,
                 ),
-                // TODO rest of article list items here
+                SwitchItem(
+                    icon = Icons.Rounded.Menu,
+                    title = "Open menu on FAB",
+                    value = false,
+                ),
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.Style,
+                    title = "Feed item style",
+                    value = "Card",
+                ),
+                MultipleChoiceItem(
+                    icon = Icons.AutoMirrored.Rounded.TextSnippet,
+                    title = "Max lines",
+                    value = "2",
+                ),
+                SwitchItem(
+                    icon = Icons.AutoMirrored.Rounded.Article,
+                    title = "Show only title",
+                    value = false,
+                ),
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.Swipe,
+                    title = "Swipe to mark as read",
+                    value = "Only from end",
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.Swipe,
+                    title = "Mark as read on scroll",
+                    value = false,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.PermMedia,
+                    title = "Show thumbnails",
+                    value = true,
+                ),
+                SwitchItem(
+                    icon = Icons.AutoMirrored.Rounded.Article,
+                    title = "Show reading time",
+                    value = false,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.Notifications,
+                    title = "Show unread count in title",
+                    value = false,
+                ),
+                SwitchItem(
+                    icon = Icons.AutoMirrored.Rounded.Article,
+                    title = "Place items in a single column at all times",
+                    value = false,
+                ),
             )
 
-        SettingsSectionId.Reader -> TODO()
-        SettingsSectionId.Summary -> TODO()
-        SettingsSectionId.Translation -> TODO()
-        SettingsSectionId.Filters -> TODO()
-        SettingsSectionId.BackgroundSync -> TODO()
-        SettingsSectionId.StorageMedia -> TODO()
-        SettingsSectionId.DeviceSync -> TODO()
-        SettingsSectionId.TextFont -> TODO()
-        SettingsSectionId.Notifications -> TODO()
+        // Matches "Reader settings" from Settings.kt
+        SettingsSectionId.Reader ->
+            listOf(
+                MultipleChoiceItem(
+                    icon = Icons.AutoMirrored.Rounded.Article,
+                    title = "Open item by default with",
+                    value = "Reader",
+                ),
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.OpenInBrowser,
+                    title = "Open links with",
+                    value = "Custom tab",
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.Speaker,
+                    title = "Use in-app audio player",
+                    value = true,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.DevicesOther,
+                    title = "Open web links in adjecent window",
+                    value = false,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.ViewAgenda,
+                    title = "Use paging mode for articles",
+                    value = false,
+                ),
+                // TODO: "Animate page transitions" only shown when paging mode is enabled in Settings.kt
+                SwitchItem(
+                    icon = Icons.Rounded.ViewAgenda,
+                    title = "Animate page transitions",
+                    value = false,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.TextFormat,
+                    title = "Justify article text",
+                    value = false,
+                ),
+            )
+
+        // Matches "Summary and translations" / OpenAI settings from Settings.kt
+        SettingsSectionId.Summary ->
+            listOf(
+                SwitchItem(
+                    icon = Icons.Rounded.Api,
+                    title = "Use AI summaries",
+                    value = false,
+                ),
+                // TODO: summary model/API key/Azure settings are editable text fields in Settings.kt
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.Api,
+                    title = "Summary model",
+                    value = "gpt-4o-mini",
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.Api,
+                    title = "Use Azure OpenAI deployment",
+                    value = false,
+                ),
+            )
+
+        // Matches translation settings from Settings.kt
+        SettingsSectionId.Translation ->
+            listOf(
+                SwitchItem(
+                    icon = Icons.Rounded.Translate,
+                    title = "Use AI translations",
+                    value = false,
+                ),
+                // TODO: translation model/API key/Azure settings are editable text fields in Settings.kt
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.Translate,
+                    title = "Translation model",
+                    value = "gpt-4o-mini",
+                ),
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.Translate,
+                    title = "Preferred translation language",
+                    value = "System default",
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.Translate,
+                    title = "Translate feed cards by default",
+                    value = false,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.Translate,
+                    title = "Translate articles by default",
+                    value = false,
+                ),
+                // TODO: downloaded on-device language model management is a custom list in Settings.kt
+                SwitchItem(
+                    icon = Icons.Rounded.Storage,
+                    title = "Manage downloaded language models",
+                    value = false,
+                ),
+            )
+
+        // Matches "Filter settings" / block list from Settings.kt
+        SettingsSectionId.Filters ->
+            listOf(
+                // TODO: block list is an editable list dialog in Settings.kt
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.FilterAlt,
+                    title = "Filters (block list)",
+                    value = "None",
+                ),
+                SwitchItem(
+                    icon = Icons.AutoMirrored.Rounded.Article,
+                    title = "Apply blocklist to summaries",
+                    value = false,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.LinkOff,
+                    title = "Apply blocklist to links",
+                    value = false,
+                ),
+            )
+
+        // Matches "Synchronization settings" from Settings.kt
+        SettingsSectionId.BackgroundSync ->
+            listOf(
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.Schedule,
+                    title = "Check for updates",
+                    value = "Every 12 hours",
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.Sync,
+                    title = "On start-up",
+                    value = true,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.Wifi,
+                    title = "Only on Wi-Fi",
+                    value = true,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.Sync,
+                    title = "Only when charging",
+                    value = true,
+                ),
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.Storage,
+                    title = "Max items per feed",
+                    value = "100",
+                ),
+                // TODO: battery optimization is an external system intent in Settings.kt
+                SwitchItem(
+                    icon = Icons.Rounded.BugReport,
+                    title = "Battery optimization (system setting)",
+                    value = false,
+                ),
+                // TODO: device sync is a navigation action in Settings.kt
+                SwitchItem(
+                    icon = Icons.Rounded.CloudSync,
+                    title = "Device sync (open sync screen)",
+                    value = false,
+                ),
+            )
+
+        // Matches "Image loading" + media/storage-related toggles from Settings.kt
+        SettingsSectionId.StorageMedia ->
+            listOf(
+                SwitchItem(
+                    icon = Icons.Rounded.Image,
+                    title = "Only load images on Wi-Fi",
+                    value = true,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.PermMedia,
+                    title = "Show thumbnails",
+                    value = true,
+                ),
+                // TODO: no dedicated storage/media section exists in Settings.kt beyond image loading
+                SwitchItem(
+                    icon = Icons.Rounded.Storage,
+                    title = "Media/storage controls (TODO)",
+                    value = false,
+                ),
+            )
+
+        // Matches "Device sync" navigation/action from Settings.kt
+        SettingsSectionId.DeviceSync ->
+            listOf(
+                // TODO: this is an external/navigation action in Settings.kt, not a switch
+                SwitchItem(
+                    icon = Icons.Rounded.CloudSync,
+                    title = "Open device sync screen",
+                    value = false,
+                ),
+            )
+
+        // Matches "Text & Font" / text settings screen from Settings.kt
+        SettingsSectionId.TextFont ->
+            listOf(
+                // TODO: opens dedicated text settings screen in Settings.kt
+                MultipleChoiceItem(
+                    icon = Icons.Rounded.TextFormat,
+                    title = "Text settings / font",
+                    value = "System default",
+                ),
+                // TODO: other font/text options live in the dedicated text settings screen
+                SwitchItem(
+                    icon = Icons.Rounded.TextFormat,
+                    title = "More text/font options (TODO)",
+                    value = false,
+                ),
+            )
+
+        // Matches notifications section in Settings.kt
+        SettingsSectionId.Notifications ->
+            listOf(
+                // TODO: real notifications UI is a feed list dialog gated by POST_NOTIFICATIONS permission
+                SwitchItem(
+                    icon = Icons.Rounded.Notifications,
+                    title = "Notify for new items",
+                    value = false,
+                ),
+                SwitchItem(
+                    icon = Icons.Rounded.Notifications,
+                    title = "Per-feed notification settings (TODO)",
+                    value = false,
+                ),
+            )
     }
