@@ -19,34 +19,49 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.automirrored.rounded.ShortText
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
+import androidx.compose.material.icons.automirrored.rounded.WrapText
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Api
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DevicesOther
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.FormatAlignJustify
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.OpenInBrowser
+import androidx.compose.material.icons.rounded.Pages
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PermMedia
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.Start
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TextFormat
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -400,7 +415,37 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
         SettingsSectionId.ArticleList ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Article list",
+                    title = "Items",
+                    items = listOf(
+                        MultipleChoiceItem(
+                            icon = Icons.Default.Style,
+                            title = "Feed item style",
+                            value = "Card",
+                        ),
+                        MultipleChoiceItem(
+                            icon = Icons.AutoMirrored.Rounded.TextSnippet,
+                            title = "Max lines",
+                            value = "2",
+                        ),
+                        SwitchItem(
+                            icon = Icons.AutoMirrored.Rounded.ShortText,
+                            title = "Show only title",
+                            value = false,
+                        ),
+                        SwitchItem(
+                            icon = Icons.Rounded.PermMedia,
+                            title = "Show thumbnails",
+                            value = true,
+                        ),
+                        SwitchItem(
+                            icon = Icons.Rounded.Timer,
+                            title = "Show reading time",
+                            value = false,
+                        ),
+                    ),
+                ),
+                SettingsDetailGroup(
+                    title = "Feed",
                     items =
                         listOf(
                             MultipleChoiceItem(
@@ -408,62 +453,45 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                                 title = "Sort",
                                 value = "Newest first",
                             ),
+
                             SwitchItem(
-                                icon = Icons.Default.Style,
-                                title = "Show FAB",
-                                value = true,
-                            ),
-                            SwitchItem(
-                                icon = Icons.Default.Style,
-                                title = "Open menu on FAB",
-                                value = false,
-                            ),
-                            MultipleChoiceItem(
-                                icon = Icons.Default.Style,
-                                title = "Feed item style",
-                                value = "Card",
-                            ),
-                            MultipleChoiceItem(
-                                icon = Icons.AutoMirrored.Rounded.Article,
-                                title = "Max lines",
-                                value = "2",
-                            ),
-                            SwitchItem(
-                                icon = Icons.AutoMirrored.Rounded.Article,
-                                title = "Show only title",
-                                value = false,
-                            ),
-                            MultipleChoiceItem(
-                                icon = Icons.Rounded.Swipe,
-                                title = "Swipe to mark as read",
-                                value = "Only from end",
-                            ),
-                            SwitchItem(
-                                icon = Icons.Rounded.Swipe,
-                                title = "Mark as read on scroll",
-                                value = false,
-                            ),
-                            SwitchItem(
-                                icon = Icons.Rounded.PermMedia,
-                                title = "Show thumbnails",
-                                value = true,
-                            ),
-                            SwitchItem(
-                                icon = Icons.AutoMirrored.Rounded.Article,
-                                title = "Show reading time",
-                                value = false,
-                            ),
-                            SwitchItem(
-                                icon = Icons.Rounded.Notifications,
+                                icon = Icons.Rounded.Numbers,
                                 title = "Show unread count in title",
                                 value = false,
                             ),
                             SwitchItem(
-                                icon = Icons.AutoMirrored.Rounded.Article,
+                                icon = Icons.Rounded.ViewColumn,
                                 title = "Place items in a single column at all times",
                                 value = false,
                             ),
                         ),
+                ),
+                SettingsDetailGroup(
+                    title = "Marking as read",
+                    description = "Swiping from anywhere can interfere with other UI elements.",
+                    items = listOf(
+                        MultipleChoiceItem(
+                            icon = Icons.Rounded.Swipe,
+                            title = "Swipe to mark as read",
+                            value = "Only from end",
+                        ),
+                        SwitchItem(
+                            icon = Icons.Rounded.SwipeVertical,
+                            title = "Mark as read on scroll",
+                            value = false,
+                        ),
+
+                        SwitchItem(
+                            icon = Icons.Rounded.CheckCircle,
+                            title = "Show FAB",
+                            value = true,
+                        ),
+                        SwitchItem(
+                            icon = Icons.Rounded.Menu,
+                            title = "Open menu on FAB",
+                            value = false,
+                        ),
+                    )
                 ),
             )
 
@@ -496,30 +524,43 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                     items =
                         listOf(
                             SwitchItem(
-                                icon = Icons.Rounded.ViewAgenda,
+                                icon = Icons.Rounded.Pages,
                                 title = "Use paging mode for articles",
                                 value = false,
                             ),
                             // TODO: "Animate page transitions" only shown when paging mode is enabled in Settings.kt
                             SwitchItem(
-                                icon = Icons.Rounded.ViewAgenda,
+                                icon = Icons.Rounded.Animation,
                                 title = "Animate page transitions",
                                 value = false,
                             ),
                             SwitchItem(
-                                icon = Icons.Rounded.TextFormat,
+                                icon = Icons.Rounded.FormatAlignJustify,
                                 title = "Justify article text",
                                 value = false,
                             ),
                         ),
                 ),
                 SettingsDetailGroup(
-                    title = "Audio",
+                    title = "Audio files",
+                    // TODO stringResource(R.string.use_in_app_audio_player_description)
+                    description = "When disabled, audio links open with your default app instead",
                     items =
                         listOf(
                             SwitchItem(
                                 icon = Icons.Rounded.Speaker,
-                                title = "Use in-app audio player",
+                                title = "Play audio links with built-in player",
+                                value = true,
+                            ),
+                        ),
+                ),
+                SettingsDetailGroup(
+                    title = "Text to speech",
+                    items =
+                        listOf(
+                            SwitchItem(
+                                icon = Icons.Rounded.Language,
+                                title = "Automatically detect article language",
                                 value = true,
                             ),
                         ),
@@ -530,23 +571,13 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
         SettingsSectionId.Summary ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Summary API",
+                    title = "Summarization",
                     items =
                         listOf(
+                            // TODO adapt existing screen and place it here
                             SwitchItem(
                                 icon = Icons.Rounded.Api,
-                                title = "Use AI summaries",
-                                value = false,
-                            ),
-                            // TODO: summary model/API key/Azure settings are editable text fields in Settings.kt
-                            MultipleChoiceItem(
-                                icon = Icons.Rounded.Api,
-                                title = "Summary model",
-                                value = "gpt-4o-mini",
-                            ),
-                            SwitchItem(
-                                icon = Icons.Rounded.Api,
-                                title = "Use Azure OpenAI deployment",
+                                title = "Placeholder",
                                 value = false,
                             ),
                         ),
@@ -557,52 +588,13 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
         SettingsSectionId.Translation ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Translation API",
+                    title = "Translation",
                     items =
                         listOf(
+                            // TODO adapt existing screen and place it here
                             SwitchItem(
-                                icon = Icons.Rounded.Translate,
-                                title = "Use AI translations",
-                                value = false,
-                            ),
-                            // TODO: translation model/API key/Azure settings are editable text fields in Settings.kt
-                            MultipleChoiceItem(
-                                icon = Icons.Rounded.Translate,
-                                title = "Translation model",
-                                value = "gpt-4o-mini",
-                            ),
-                            MultipleChoiceItem(
-                                icon = Icons.Rounded.Translate,
-                                title = "Preferred translation language",
-                                value = "System default",
-                            ),
-                        ),
-                ),
-                SettingsDetailGroup(
-                    title = "Translation defaults",
-                    items =
-                        listOf(
-                            SwitchItem(
-                                icon = Icons.Rounded.Translate,
-                                title = "Translate feed cards by default",
-                                value = false,
-                            ),
-                            SwitchItem(
-                                icon = Icons.Rounded.Translate,
-                                title = "Translate articles by default",
-                                value = false,
-                            ),
-                        ),
-                ),
-                SettingsDetailGroup(
-                    title = "On-device models",
-                    description = "Downloaded language model management is a custom list in the real settings screen.",
-                    items =
-                        listOf(
-                            // TODO: downloaded on-device language model management is a custom list in Settings.kt
-                            SwitchItem(
-                                icon = Icons.Rounded.Storage,
-                                title = "Manage downloaded language models",
+                                icon = Icons.Rounded.Api,
+                                title = "Placeholder",
                                 value = false,
                             ),
                         ),
@@ -613,13 +605,13 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
         SettingsSectionId.Filters ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Filters",
+                    title = "Block list",
                     items =
                         listOf(
                             // TODO: block list is an editable list dialog in Settings.kt
                             MultipleChoiceItem(
                                 icon = Icons.Rounded.FilterAlt,
-                                title = "Filters (block list)",
+                                title = "Filters",
                                 value = "None",
                             ),
                         ),
@@ -630,12 +622,12 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                         listOf(
                             SwitchItem(
                                 icon = Icons.AutoMirrored.Rounded.Article,
-                                title = "Apply blocklist to summaries",
+                                title = "Apply to summaries",
                                 value = false,
                             ),
                             SwitchItem(
-                                icon = Icons.Rounded.LinkOff,
-                                title = "Apply blocklist to links",
+                                icon = Icons.Rounded.Link,
+                                title = "Apply to links",
                                 value = false,
                             ),
                         ),
@@ -655,7 +647,7 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                                 value = "Every 12 hours",
                             ),
                             SwitchItem(
-                                icon = Icons.Rounded.Sync,
+                                icon = Icons.Rounded.Start,
                                 title = "On start-up",
                                 value = true,
                             ),
@@ -665,7 +657,7 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                                 value = true,
                             ),
                             SwitchItem(
-                                icon = Icons.Rounded.Sync,
+                                icon = Icons.Rounded.BatteryChargingFull,
                                 title = "Only when charging",
                                 value = true,
                             ),
@@ -682,7 +674,7 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                             ),
                             // TODO: battery optimization is an external system intent in Settings.kt
                             SwitchItem(
-                                icon = Icons.Rounded.BugReport,
+                                icon = Icons.Rounded.BatterySaver,
                                 title = "Battery optimization (system setting)",
                                 value = false,
                             ),
@@ -731,10 +723,10 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                     title = "Cross-device sync",
                     items =
                         listOf(
-                            // TODO: this is an external/navigation action in Settings.kt, not a switch
+                            // TODO: Use existing navigation or adapt to new structure. Hold-off on implementing
                             SwitchItem(
                                 icon = Icons.Rounded.CloudSync,
-                                title = "Open device sync screen",
+                                title = "Placeholder",
                                 value = false,
                             ),
                         ),
@@ -748,17 +740,10 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                     title = "Text & font",
                     items =
                         listOf(
-                            // TODO: opens dedicated text settings screen in Settings.kt
+                            // TODO: Adapt existing text screen and place it here
                             MultipleChoiceItem(
                                 icon = Icons.Rounded.TextFormat,
-                                title = "Text settings / font",
-                                value = "System default",
-                            ),
-                            // TODO: other font/text options live in the dedicated text settings screen
-                            SwitchItem(
-                                icon = Icons.Rounded.TextFormat,
-                                title = "More text/font options (TODO)",
-                                value = false,
+                                title = "Placeholder",
                             ),
                         ),
                 ),
@@ -773,11 +758,6 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                     items =
                         listOf(
                             // TODO: real notifications UI is a feed list dialog gated by POST_NOTIFICATIONS permission
-                            SwitchItem(
-                                icon = Icons.Rounded.Notifications,
-                                title = "Notify for new items",
-                                value = false,
-                            ),
                             SwitchItem(
                                 icon = Icons.Rounded.Notifications,
                                 title = "Per-feed notification settings (TODO)",

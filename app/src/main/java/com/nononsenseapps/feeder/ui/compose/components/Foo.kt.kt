@@ -271,7 +271,7 @@ fun SettingsSectionsPane(
                 ),
                 SectionItem.SubSection(
                     icon = Icons.Rounded.Notifications,
-                    title = "Notify for new items",
+                    title = "Notifications",
                     sectionId = SettingsSectionId.Notifications,
                 ),
                 SectionItem.SubSection(
@@ -297,32 +297,22 @@ fun SettingsSectionsPane(
                     title = "Filters",
                     sectionId = SettingsSectionId.Filters,
                 ),
-                SectionItem.SwitchItem(
-                    icon = Icons.AutoMirrored.Rounded.TextSnippet,
-                    title = "Apply to summaries",
-                    value = false,
-                ),
-                SectionItem.SwitchItem(
-                    icon = Icons.Rounded.LinkOff,
-                    title = "Apply to links",
-                    value = true,
-                ),
             ),
             selectedSectionId = selectedSectionId,
             onItemClick = onItemClick,
         )
 
         RoundedSettingsSection(
-            title = "Summaries & Translation",
+            title = "A.I. features",
             items = listOf(
                 SectionItem.SubSection(
                     icon = Icons.Rounded.Api,
-                    title = "Summary API",
+                    title = "Summarization",
                     sectionId = SettingsSectionId.Summary,
                 ),
                 SectionItem.SubSection(
                     icon = Icons.Rounded.Translate,
-                    title = "Translation API",
+                    title = "Translation",
                     sectionId = SettingsSectionId.Translation,
                 ),
             ),
