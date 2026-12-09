@@ -1,5 +1,6 @@
 package com.nononsenseapps.feeder.ui.compose.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.ContentAlpha
+import androidx.compose.material.LocalContentAlpha
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.List
@@ -47,14 +50,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Devices.NEXUS_5
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.nononsenseapps.feeder.R
 import com.nononsenseapps.feeder.archmodel.ThemeOptions
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
+import androidx.compose.ui.res.stringResource
 
 enum class SettingsSectionId {
     Theme, ArticleList, Reader, TextFont, Summary, Translation, Filters, BackgroundSync, Notifications, StorageMedia, DeviceSync
@@ -80,21 +86,24 @@ fun RoundedSettingsSection(
         }
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+//            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            color = MaterialTheme.colorScheme.secondaryContainer,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column {
-                items.forEachIndexed { index, item ->
-                    SectionRow(
-                        item = item,
-                        onItemClick = onItemClick,
-                        selectedSectionId = selectedSectionId,
-                    )
-                    if (index != items.lastIndex) {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.surface,
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSecondaryContainer) {
+                Column {
+                    items.forEachIndexed { index, item ->
+                        SectionRow(
+                            item = item,
+                            onItemClick = onItemClick,
+                            selectedSectionId = selectedSectionId,
                         )
+                        if (index != items.lastIndex) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.surface,
+                            )
+                        }
                     }
                 }
             }
@@ -115,31 +124,44 @@ fun SectionRow(
     selectedSectionId: SettingsSectionId?,
     onItemClick: (SectionItemClick) -> Unit,
 ) {
-    // TODO use this for sections
     val isSelected = when (item) {
         is SectionItem.SubSection -> item.sectionId == selectedSectionId
         else -> false
     }
+    val enabled =
+        when (item) {
+            is SectionItem.MultipleChoiceItem -> item.enabled
+            is SectionItem.SubSection -> true
+            is SectionItem.SwitchItem -> item.enabled
+            is SectionItem.ActionItem -> item.enabled
+        }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(
-                onClick = {
-                    when (item) {
-                        is SectionItem.MultipleChoiceItem -> TODO()
-                        is SectionItem.SubSection -> onItemClick(item.onClick())
-                        is SectionItem.SwitchItem -> onItemClick(item.onClick(!item.value))
-                    }
-                }
-            )
-            .padding(horizontal = 16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(
+                    enabled = enabled,
+                    onClick = {
+                        when (item) {
+                            is SectionItem.MultipleChoiceItem -> onItemClick(item.onClick())
+                            is SectionItem.SubSection -> onItemClick(item.onClick())
+                            is SectionItem.SwitchItem -> onItemClick(item.onClick(!item.value))
+                            is SectionItem.ActionItem -> onItemClick(item.onClick())
+                        }
+                    },
+                )
+                .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (item.icon != null) {
             item.icon?.let {
-                Icon(it, contentDescription = null, modifier = Modifier.size(24.dp))
+                Icon(
+                    it,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
                 Spacer(Modifier.width(16.dp))
             }
         } else {
@@ -152,13 +174,16 @@ fun SectionRow(
             is SectionItem.SwitchItem -> SwitchItem(item) { value ->
                 onItemClick(item.onClick(value))
             }
+            is SectionItem.ActionItem -> ActionItemRow(item)
         }
     }
 }
 
 @Composable
 fun RowScope.SubSection(item: SectionItem.SubSection, isSelected: Boolean) {
-    Text(item.title, modifier = Modifier.weight(1f))
+    // TODO keep selected color? Or change whole row?
+    val color = if (isSelected) MaterialTheme.colorScheme.primary else LocalContentColor.current
+    Text(item.title, modifier = Modifier.weight(1f), color = color)
     item.value?.let {
         Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
         Spacer(Modifier.width(8.dp))
@@ -168,7 +193,12 @@ fun RowScope.SubSection(item: SectionItem.SubSection, isSelected: Boolean) {
 
 @Composable
 fun RowScope.MultipleChoice(item: SectionItem.MultipleChoiceItem) {
-    Text(item.title, modifier = Modifier.weight(1f))
+    Column(modifier = Modifier.weight(1f)) {
+        Text(item.title)
+        if (item.description != null) {
+            Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
     item.value?.let {
         Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
         Spacer(Modifier.width(8.dp))
@@ -178,12 +208,73 @@ fun RowScope.MultipleChoice(item: SectionItem.MultipleChoiceItem) {
 
 @Composable
 fun RowScope.SwitchItem(item: SectionItem.SwitchItem, onCheckedChange: (Boolean) -> Unit) {
-    Text(item.title, modifier = Modifier.weight(1f))
-    SwitchExpressive(item.value, onCheckedChange)
+    Column(modifier = Modifier.weight(1f)) {
+        Text(item.title)
+        if (item.description != null) {
+            Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    SwitchExpressive(item.value, onCheckedChange, enabled = item.enabled)
+}
+
+@Composable
+fun RowScope.ActionItemRow(item: SectionItem.ActionItem) {
+    Column(modifier = Modifier.weight(1f)) {
+        Text(item.title)
+        if (item.description != null) {
+            Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    item.value?.let {
+        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+        Spacer(Modifier.width(8.dp))
+    }
+    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+enum class SettingKey {
+    Theme,
+    DarkThemePreference,
+    DynamicTheme,
+    Sort,
+    ShowFab,
+    OpenDrawerOnFab,
+    FeedItemStyle,
+    MaxLines,
+    ShowOnlyTitle,
+    SwipeAsRead,
+    MarkAsReadOnScroll,
+    ShowThumbnails,
+    ShowReadingTime,
+    ShowTitleUnreadCount,
+    ForceSingleColumn,
+    ItemOpener,
+    LinkOpener,
+    OpenAdjacent,
+    UseInAppAudioPlayer,
+    IsPagingMode,
+    IsAnimatedPaging,
+    JustifyText,
+    UseDetectLanguage,
+    SyncFrequency,
+    SyncOnResume,
+    SyncOnlyOnWifi,
+    SyncOnlyWhenCharging,
+    MaxItemsPerFeed,
+    BatteryOptimization,
+    OpenDeviceSync,
+    LoadImageOnlyOnWifi,
+    BlockList,
+    ApplyBlocklistToSummaries,
+    ApplyBlocklistToLinks,
+    OpenTextSettings,
+    Font,
+    TranslateArticlePreviewsByDefault,
+    TranslateArticlesByDefault,
+    PreferredTranslationLanguage,
 }
 
 sealed class SectionItem {
-
     abstract val icon: ImageVector?
 
     data class SubSection(
@@ -192,34 +283,60 @@ sealed class SectionItem {
         val sectionId: SettingsSectionId,
         val value: String? = null,
     ) : SectionItem() {
-        fun onClick() =
-            SectionItemClick.SubSectionClicked(sectionId)
+        fun onClick() = SectionItemClick.SubSectionClicked(sectionId)
     }
 
     data class SwitchItem(
         override val icon: ImageVector?,
         val title: String,
         val value: Boolean,
+        val key: SettingKey? = null,
+        val enabled: Boolean = true,
+        val description: String? = null,
     ) : SectionItem() {
-        fun onClick(newValue: Boolean) =
-            SectionItemClick.SwitchItemClicked(newValue)
+        fun onClick(newValue: Boolean) = SectionItemClick.SwitchItemClicked(key = key, newValue = newValue)
     }
 
     data class MultipleChoiceItem(
         override val icon: ImageVector?,
         val title: String,
         val value: String? = null,
-    ) : SectionItem()
+        val key: SettingKey? = null,
+        val enabled: Boolean = true,
+        val description: String? = null,
+    ) : SectionItem() {
+        fun onClick() = SectionItemClick.ChoiceItemClicked(key = key)
+    }
+
+    data class ActionItem(
+        override val icon: ImageVector?,
+        val title: String,
+        val value: String? = null,
+        val key: SettingKey? = null,
+        val enabled: Boolean = true,
+        val description: String? = null,
+    ) : SectionItem() {
+        fun onClick() = SectionItemClick.ActionItemClicked(key = key)
+    }
 }
 
 sealed class SectionItemClick {
     data class SubSectionClicked(
-        val sectionId: SettingsSectionId
-    ): SectionItemClick()
+        val sectionId: SettingsSectionId,
+    ) : SectionItemClick()
 
     data class SwitchItemClicked(
-        val newValue: Boolean
-    ): SectionItemClick()
+        val key: SettingKey?,
+        val newValue: Boolean,
+    ) : SectionItemClick()
+
+    data class ChoiceItemClicked(
+        val key: SettingKey?,
+    ) : SectionItemClick()
+
+    data class ActionItemClicked(
+        val key: SettingKey?,
+    ) : SectionItemClick()
 }
 
 @Composable
@@ -227,61 +344,62 @@ fun SettingsSectionsPane(
     selectedSectionId: SettingsSectionId? = null,
     onItemClick: (SectionItemClick) -> Unit,
     modifier: Modifier = Modifier,
+    currentTheme: String? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier,
     ) {
         RoundedSettingsSection(
-            title = "Appearance",
+            title = stringResource(R.string.theme),
             items = listOf(
                 SectionItem.SubSection(
                     icon = Icons.Rounded.Palette,
-                    title = "Theme",
+                    title = stringResource(R.string.theme),
                     sectionId = SettingsSectionId.Theme,
+                    value = currentTheme,
                 ),
                 SectionItem.SubSection(
                     icon = Icons.AutoMirrored.Rounded.List,
-                    title = "Article list",
+                    title = stringResource(R.string.article_list_settings),
                     sectionId = SettingsSectionId.ArticleList,
                 ),
                 SectionItem.SubSection(
                     icon = Icons.AutoMirrored.Rounded.Article,
-                    title = "Reader",
+                    title = stringResource(R.string.reader_settings),
                     sectionId = SettingsSectionId.Reader,
                 ),
                 SectionItem.SubSection(
                     icon = Icons.Rounded.TextFormat,
-                    title = "Text & Font",
+                    title = stringResource(R.string.text_settings),
                     sectionId = SettingsSectionId.TextFont,
                 ),
             ),
-            description = "The app will use a dark theme.",
             selectedSectionId = selectedSectionId,
             onItemClick = onItemClick,
         )
 
         RoundedSettingsSection(
-            title = "Sync & Data",
+            title = stringResource(R.string.synchronization),
             items = listOf(
                 SectionItem.SubSection(
                     icon = Icons.Rounded.Sync,
-                    title = "Background Sync",
+                    title = stringResource(R.string.synchronization),
                     sectionId = SettingsSectionId.BackgroundSync,
                 ),
                 SectionItem.SubSection(
                     icon = Icons.Rounded.Notifications,
-                    title = "Notifications",
+                    title = stringResource(R.string.notify_for_new_items),
                     sectionId = SettingsSectionId.Notifications,
                 ),
                 SectionItem.SubSection(
                     icon = Icons.Rounded.PermMedia,
-                    title = "Storage & Media",
+                    title = stringResource(R.string.image_loading),
                     sectionId = SettingsSectionId.StorageMedia,
                 ),
                 SectionItem.SubSection(
                     icon = Icons.Rounded.DevicesOther,
-                    title = "Cross-Device",
+                    title = stringResource(R.string.device_sync),
                     sectionId = SettingsSectionId.DeviceSync,
                 ),
             ),
@@ -290,11 +408,11 @@ fun SettingsSectionsPane(
         )
 
         RoundedSettingsSection(
-            title = "Content Filters",
+            title = stringResource(R.string.block_list),
             items = listOf(
                 SectionItem.SubSection(
                     icon = Icons.Rounded.FilterAlt,
-                    title = "Filters",
+                    title = stringResource(R.string.block_list),
                     sectionId = SettingsSectionId.Filters,
                 ),
             ),
@@ -303,16 +421,16 @@ fun SettingsSectionsPane(
         )
 
         RoundedSettingsSection(
-            title = "A.I. features",
+            title = stringResource(R.string.openai_settings),
             items = listOf(
                 SectionItem.SubSection(
                     icon = Icons.Rounded.Api,
-                    title = "Summarization",
+                    title = stringResource(R.string.summary_api_settings),
                     sectionId = SettingsSectionId.Summary,
                 ),
                 SectionItem.SubSection(
                     icon = Icons.Rounded.Translate,
-                    title = "Translation",
+                    title = stringResource(R.string.translation_api_settings),
                     sectionId = SettingsSectionId.Translation,
                 ),
             ),

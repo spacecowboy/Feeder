@@ -1,5 +1,6 @@
 package com.nononsenseapps.feeder.ui.compose.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -73,15 +75,21 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Devices.NEXUS_5
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -96,15 +104,16 @@ import androidx.navigation3.scene.SceneStrategyScope
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import com.nononsenseapps.feeder.R
+import com.nononsenseapps.feeder.archmodel.ThemeOptions
 import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsSection
 import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.SectionItem.*
 import com.nononsenseapps.feeder.ui.compose.components.SectionItemClick
+import com.nononsenseapps.feeder.ui.compose.components.SettingKey
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionsPane
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
-import com.nononsenseapps.feeder.archmodel.ThemeOptions
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -131,7 +140,57 @@ private const val TWO_PANE_MIN_WIDTH_DP = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_
 @Composable
 fun Settings2Screen(
     onNavigateUp: () -> Unit,
+    onNavigateToSyncScreen: () -> Unit,
+    onNavigateToTextSettingsScreen: () -> Unit,
+    settingsViewModel: SettingsViewModel,
     modifier: Modifier = Modifier,
+) {
+    val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var activeChoice by rememberSaveable { mutableStateOf<SettingKey?>(null) }
+
+    activeChoice?.let { key ->
+        SettingsChoiceDialog(
+            key = key,
+            viewState = viewState,
+            onDismiss = { activeChoice = null },
+            onSelect = { selected: Any ->
+                handleChoiceSelection(key = key, selected = selected, settingsViewModel = settingsViewModel)
+                activeChoice = null
+            },
+        )
+    }
+
+    Settings2ScreenContent(
+        viewState = viewState,
+        onNavigateUp = onNavigateUp,
+        onNavigateToSyncScreen = onNavigateToSyncScreen,
+        onNavigateToTextSettingsScreen = onNavigateToTextSettingsScreen,
+        modifier = modifier,
+        onSettingEvent = { event ->
+            when (event) {
+                is SectionItemClick.SubSectionClicked -> Unit
+                is SectionItemClick.SwitchItemClicked -> handleSwitchSetting(event.key, event.newValue, settingsViewModel)
+                is SectionItemClick.ChoiceItemClicked -> activeChoice = event.key
+                is SectionItemClick.ActionItemClicked -> handleActionSetting(
+                    key = event.key,
+                    onNavigateToSyncScreen = onNavigateToSyncScreen,
+                    onNavigateToTextSettingsScreen = onNavigateToTextSettingsScreen,
+                    context = context,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun Settings2ScreenContent(
+    viewState: SettingsViewState,
+    onNavigateUp: () -> Unit,
+    onNavigateToSyncScreen: () -> Unit,
+    onNavigateToTextSettingsScreen: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSettingEvent: (SectionItemClick) -> Unit = {},
 ) {
     val backStack = rememberNavBackStack(SettingsPocListRoute)
     val isTwoPane = isTwoPaneLayout()
@@ -151,6 +210,16 @@ fun Settings2Screen(
             backStack.removeLastOrNull()
         } else {
             onNavigateUp()
+        }
+    }
+
+    fun handleItemClick(clickedValue: SectionItemClick) {
+        when (clickedValue) {
+            is SectionItemClick.SubSectionClicked -> backStack.openSettingsSection(clickedValue.sectionId)
+            is SectionItemClick.SwitchItemClicked,
+            is SectionItemClick.ChoiceItemClicked,
+            is SectionItemClick.ActionItemClicked,
+            -> onSettingEvent(clickedValue)
         }
     }
 
@@ -188,13 +257,8 @@ fun Settings2Screen(
                         ) {
                             SettingsSectionsPane(
                                 selectedSectionId = (backStack.lastOrNull() as? SettingsPocDetailRoute)?.section(),
-                                onItemClick = { clickedValue ->
-                                    when (clickedValue) {
-                                        is SectionItemClick.SubSectionClicked -> backStack.openSettingsSection(clickedValue.sectionId)
-                                        // POC: real setting mutations will be wired from SettingsViewModel later.
-                                        is SectionItemClick.SwitchItemClicked -> Unit
-                                    }
-                                },
+                                onItemClick = ::handleItemClick,
+                                currentTheme = viewState.currentTheme.asThemeOption().name,
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
@@ -207,7 +271,10 @@ fun Settings2Screen(
                         ) { route ->
                             SettingsSectionDetailPane(
                                 sectionId = route.section(),
-                                onItemClick = {},
+                                viewState = viewState,
+                                onItemClick = ::handleItemClick,
+                                onNavigateToSyncScreen = onNavigateToSyncScreen,
+                                onNavigateToTextSettingsScreen = onNavigateToTextSettingsScreen,
                                 showBack = false,
                                 onBack = ::navigateBack,
                             )
@@ -246,6 +313,163 @@ private fun NavBackStack<NavKey>.openSettingsSection(sectionId: SettingsSectionI
 
 private fun SettingsPocDetailRoute.section(): SettingsSectionId? =
     SettingsSectionId.entries.firstOrNull { it.name == sectionId }
+
+private fun handleSwitchSetting(key: SettingKey?, checked: Boolean, settingsViewModel: SettingsViewModel) {
+    when (key) {
+        SettingKey.DynamicTheme -> settingsViewModel.setUseDynamicTheme(checked)
+        SettingKey.ShowFab -> settingsViewModel.setShowFab(checked)
+        SettingKey.OpenDrawerOnFab -> settingsViewModel.setOpenDrawerOnFab(checked)
+        SettingKey.ShowOnlyTitle -> settingsViewModel.setShowOnlyTitles(checked)
+        SettingKey.MarkAsReadOnScroll -> settingsViewModel.setIsMarkAsReadOnScroll(checked)
+        SettingKey.ShowThumbnails -> settingsViewModel.setShowThumbnails(checked)
+        SettingKey.ShowReadingTime -> settingsViewModel.setShowReadingTime(checked)
+        SettingKey.ShowTitleUnreadCount -> settingsViewModel.setShowTitleUnreadCount(checked)
+        SettingKey.ForceSingleColumn -> settingsViewModel.setForceSingleColumn(checked)
+        SettingKey.OpenAdjacent -> settingsViewModel.setIsOpenAdjacent(checked)
+        SettingKey.UseInAppAudioPlayer -> settingsViewModel.setUseInAppAudioPlayer(checked)
+        SettingKey.IsPagingMode -> settingsViewModel.setIsPagingMode(checked)
+        SettingKey.IsAnimatedPaging -> settingsViewModel.setIsAnimatedPaging(checked)
+        SettingKey.JustifyText -> settingsViewModel.setJustifyText(checked)
+        SettingKey.SyncOnResume -> settingsViewModel.setSyncOnResume(checked)
+        SettingKey.SyncOnlyOnWifi -> settingsViewModel.setSyncOnlyOnWifi(checked)
+        SettingKey.SyncOnlyWhenCharging -> settingsViewModel.setSyncOnlyWhenCharging(checked)
+        SettingKey.LoadImageOnlyOnWifi -> settingsViewModel.setLoadImageOnlyOnWifi(checked)
+        SettingKey.ApplyBlocklistToSummaries -> settingsViewModel.setApplyBlocklistToSummaries(checked)
+        SettingKey.ApplyBlocklistToLinks -> settingsViewModel.setApplyBlocklistToLinks(checked)
+        SettingKey.TranslateArticlePreviewsByDefault -> settingsViewModel.setTranslateArticlePreviewsByDefault(checked)
+        SettingKey.TranslateArticlesByDefault -> settingsViewModel.setTranslateArticlesByDefault(checked)
+        SettingKey.UseDetectLanguage -> settingsViewModel.setUseDetectLanguage(checked)
+        else -> Unit
+    }
+}
+
+private fun handleActionSetting(
+    key: SettingKey?,
+    onNavigateToSyncScreen: () -> Unit,
+    onNavigateToTextSettingsScreen: () -> Unit,
+    context: android.content.Context,
+) {
+    when (key) {
+        SettingKey.OpenTextSettings -> onNavigateToTextSettingsScreen()
+        SettingKey.OpenDeviceSync -> onNavigateToSyncScreen()
+        SettingKey.BatteryOptimization -> {
+            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
+        SettingKey.BlockList -> Unit // TODO: embed blocklist editor dialog
+        else -> Unit
+    }
+}
+
+private fun handleChoiceSelection(
+    key: SettingKey,
+    selected: Any,
+    settingsViewModel: SettingsViewModel,
+) {
+    when (key) {
+        SettingKey.Theme -> settingsViewModel.setCurrentTheme((selected as com.nononsenseapps.feeder.archmodel.ThemeOptions))
+        SettingKey.DarkThemePreference -> settingsViewModel.setPreferredDarkTheme((selected as com.nononsenseapps.feeder.archmodel.DarkThemePreferences))
+        SettingKey.Sort -> settingsViewModel.setCurrentSorting((selected as com.nononsenseapps.feeder.archmodel.SortingOptions))
+        SettingKey.FeedItemStyle -> settingsViewModel.setFeedItemStyle((selected as com.nononsenseapps.feeder.archmodel.FeedItemStyle))
+        SettingKey.MaxLines -> settingsViewModel.setMaxLines(selected as Int)
+        SettingKey.SwipeAsRead -> settingsViewModel.setSwipeAsRead((selected as com.nononsenseapps.feeder.archmodel.SwipeAsRead))
+        SettingKey.ItemOpener -> settingsViewModel.setItemOpener((selected as com.nononsenseapps.feeder.archmodel.ItemOpener))
+        SettingKey.LinkOpener -> settingsViewModel.setLinkOpener((selected as com.nononsenseapps.feeder.archmodel.LinkOpener))
+        SettingKey.SyncFrequency -> settingsViewModel.setSyncFrequency((selected as com.nononsenseapps.feeder.archmodel.SyncFrequency))
+        SettingKey.MaxItemsPerFeed -> settingsViewModel.setMaxCountPerFeed(selected as Int)
+        else -> Unit
+    }
+}
+
+private data class ChoiceOption<T>(
+    val value: T,
+    val label: String,
+)
+
+@Composable
+private fun SettingsChoiceDialog(
+    key: SettingKey,
+    viewState: SettingsViewState,
+    onDismiss: () -> Unit,
+    onSelect: (Any) -> Unit,
+) {
+    val options: List<ChoiceOption<out Any>> =
+        when (key) {
+            SettingKey.Theme ->
+                com.nononsenseapps.feeder.archmodel.ThemeOptions.entries.map { ChoiceOption(it, it.asThemeOption().name) }
+            SettingKey.DarkThemePreference ->
+                com.nononsenseapps.feeder.archmodel.DarkThemePreferences.entries.map { ChoiceOption(it, it.asDarkThemeOption().name) }
+            SettingKey.Sort ->
+                com.nononsenseapps.feeder.archmodel.SortingOptions.entries.map { ChoiceOption(it, it.asSortOption().name) }
+            SettingKey.FeedItemStyle ->
+                com.nononsenseapps.feeder.archmodel.FeedItemStyle.entries.map { ChoiceOption(it, it.asFeedItemStyleOption().name) }
+            SettingKey.MaxLines ->
+                listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10).map { ChoiceOption(it, it.toString()) }
+            SettingKey.SwipeAsRead ->
+                com.nononsenseapps.feeder.archmodel.SwipeAsRead.entries.map { ChoiceOption(it, it.asSwipeAsReadOption().name) }
+            SettingKey.ItemOpener ->
+                listOf(
+                    com.nononsenseapps.feeder.archmodel.ItemOpener.READER,
+                    com.nononsenseapps.feeder.archmodel.ItemOpener.CUSTOM_TAB,
+                    com.nononsenseapps.feeder.archmodel.ItemOpener.DEFAULT_BROWSER,
+                ).map { ChoiceOption(it, it.asItemOpenerOption().name) }
+            SettingKey.LinkOpener ->
+                listOf(
+                    com.nononsenseapps.feeder.archmodel.LinkOpener.CUSTOM_TAB,
+                    com.nononsenseapps.feeder.archmodel.LinkOpener.DEFAULT_BROWSER,
+                ).map { ChoiceOption(it, it.asLinkOpenerOption().name) }
+            SettingKey.SyncFrequency ->
+                com.nononsenseapps.feeder.archmodel.SyncFrequency.entries.map { ChoiceOption(it, it.asSyncFreqOption().name) }
+            SettingKey.MaxItemsPerFeed ->
+                listOf(25, 50, 100, 200, 500, 1000).map { ChoiceOption(it, it.toString()) }
+            else -> emptyList()
+        }
+
+    val selectedValue: Any? =
+        when (key) {
+            SettingKey.Theme -> viewState.currentTheme
+            SettingKey.DarkThemePreference -> viewState.darkThemePreference
+            SettingKey.Sort -> viewState.currentSorting
+            SettingKey.FeedItemStyle -> viewState.feedItemStyle
+            SettingKey.MaxLines -> viewState.maxLines
+            SettingKey.SwipeAsRead -> viewState.swipeAsRead
+            SettingKey.ItemOpener -> viewState.itemOpener
+            SettingKey.LinkOpener -> viewState.linkOpener
+            SettingKey.SyncFrequency -> viewState.syncFrequency
+            SettingKey.MaxItemsPerFeed -> viewState.maximumCountPerFeed
+            else -> null
+        }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(text = stringResource(android.R.string.cancel))
+            }
+        },
+        title = { Text(text = stringResource(R.string.title_activity_settings)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                options.forEach { option ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(option.value) }
+                                .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.RadioButton(
+                            selected = option.value == selectedValue,
+                            onClick = { onSelect(option.value) },
+                        )
+                        Text(text = option.label, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        },
+    )
+}
 
 private class SettingsPocSceneStrategy<T : Any>(
     private val isTwoPane: Boolean,
@@ -308,8 +532,11 @@ private data class SettingsPocTwoPaneScene<T : Any>(
                 } else {
                     SettingsSectionDetailPane(
                         sectionId = null,
+                        viewState = SettingsViewState(),
                         showBack = false,
                         onItemClick = {},
+                        onNavigateToSyncScreen = {},
+                        onNavigateToTextSettingsScreen = {},
                         onBack = {},
                     )
                 }
@@ -327,8 +554,11 @@ private data class SettingsDetailGroup(
 @Composable
 private fun SettingsSectionDetailPane(
     sectionId: SettingsSectionId?,
+    viewState: SettingsViewState,
     showBack: Boolean,
     onItemClick: (SectionItemClick) -> Unit,
+    onNavigateToSyncScreen: () -> Unit,
+    onNavigateToTextSettingsScreen: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -352,7 +582,7 @@ private fun SettingsSectionDetailPane(
                         .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                sectionId.detailGroups().forEach { group ->
+                sectionId.detailGroups(viewState = viewState).forEach { group ->
                     RoundedSettingsSection(
                         title = group.title,
                         description = group.description,
@@ -383,29 +613,33 @@ private fun SettingsSectionDetailPlaceholder(modifier: Modifier = Modifier) {
     }
 }
 
-private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
+@Composable
+private fun SettingsSectionId.detailGroups(viewState: SettingsViewState): List<SettingsDetailGroup> =
     when (this) {
         // Matches "Theme" + "Dark theme preference" + dynamic theme from Settings.kt
         SettingsSectionId.Theme ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Theme",
+                    title = stringResource(R.string.theme),
                     items =
                         listOf(
                             MultipleChoiceItem(
                                 icon = Icons.Rounded.LightMode,
-                                title = "Theme",
-                                value = "Follow system",
+                                title = stringResource(R.string.theme),
+                                value = viewState.currentTheme.asThemeOption().name,
+                                key = SettingKey.Theme,
                             ),
                             MultipleChoiceItem(
                                 icon = Icons.Rounded.DarkMode,
-                                title = "Dark theme preference",
-                                value = "Black",
+                                title = stringResource(R.string.dark_theme_preference),
+                                value = viewState.darkThemePreference.asDarkThemeOption().name,
+                                key = SettingKey.DarkThemePreference,
                             ),
                             SwitchItem(
                                 icon = Icons.Rounded.Palette,
-                                title = "Dynamic theme",
-                                value = true,
+                                title = stringResource(R.string.dynamic_theme_use),
+                                value = viewState.useDynamicTheme,
+                                key = SettingKey.DynamicTheme,
                             ),
                         ),
                 ),
@@ -416,33 +650,39 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
             listOf(
                 SettingsDetailGroup(
                     title = "Items",
-                    items = listOf(
-                        MultipleChoiceItem(
-                            icon = Icons.Default.Style,
-                            title = "Feed item style",
-                            value = "Card",
+                    items =
+                        listOf(
+                            MultipleChoiceItem(
+                                icon = Icons.Default.Style,
+                                title = stringResource(R.string.feed_item_style),
+                                value = viewState.feedItemStyle.asFeedItemStyleOption().name,
+                                key = SettingKey.FeedItemStyle,
+                            ),
+                            MultipleChoiceItem(
+                                icon = Icons.AutoMirrored.Rounded.TextSnippet,
+                                title = stringResource(R.string.max_lines),
+                                value = viewState.maxLines.toString(),
+                                key = SettingKey.MaxLines,
+                            ),
+                            SwitchItem(
+                                icon = Icons.AutoMirrored.Rounded.ShortText,
+                                title = stringResource(R.string.show_only_title),
+                                value = viewState.showOnlyTitle,
+                                key = SettingKey.ShowOnlyTitle,
+                            ),
+                            SwitchItem(
+                                icon = Icons.Rounded.PermMedia,
+                                title = stringResource(R.string.show_thumbnails),
+                                value = viewState.showThumbnails,
+                                key = SettingKey.ShowThumbnails,
+                            ),
+                            SwitchItem(
+                                icon = Icons.Rounded.Timer,
+                                title = stringResource(R.string.show_reading_time),
+                                value = viewState.showReadingTime,
+                                key = SettingKey.ShowReadingTime,
+                            ),
                         ),
-                        MultipleChoiceItem(
-                            icon = Icons.AutoMirrored.Rounded.TextSnippet,
-                            title = "Max lines",
-                            value = "2",
-                        ),
-                        SwitchItem(
-                            icon = Icons.AutoMirrored.Rounded.ShortText,
-                            title = "Show only title",
-                            value = false,
-                        ),
-                        SwitchItem(
-                            icon = Icons.Rounded.PermMedia,
-                            title = "Show thumbnails",
-                            value = true,
-                        ),
-                        SwitchItem(
-                            icon = Icons.Rounded.Timer,
-                            title = "Show reading time",
-                            value = false,
-                        ),
-                    ),
                 ),
                 SettingsDetailGroup(
                     title = "Feed",
@@ -450,48 +690,54 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                         listOf(
                             MultipleChoiceItem(
                                 icon = Icons.AutoMirrored.Rounded.Sort,
-                                title = "Sort",
-                                value = "Newest first",
+                                title = stringResource(R.string.sort),
+                                value = viewState.currentSorting.asSortOption().name,
+                                key = SettingKey.Sort,
                             ),
-
                             SwitchItem(
                                 icon = Icons.Rounded.Numbers,
-                                title = "Show unread count in title",
-                                value = false,
+                                title = stringResource(R.string.show_title_unread_count),
+                                value = viewState.showTitleUnreadCount,
+                                key = SettingKey.ShowTitleUnreadCount,
                             ),
                             SwitchItem(
                                 icon = Icons.Rounded.ViewColumn,
-                                title = "Place items in a single column at all times",
-                                value = false,
+                                title = stringResource(R.string.force_single_column),
+                                value = viewState.forceSingleColumn,
+                                key = SettingKey.ForceSingleColumn,
                             ),
                         ),
                 ),
                 SettingsDetailGroup(
                     title = "Marking as read",
                     description = "Swiping from anywhere can interfere with other UI elements.",
-                    items = listOf(
-                        MultipleChoiceItem(
-                            icon = Icons.Rounded.Swipe,
-                            title = "Swipe to mark as read",
-                            value = "Only from end",
+                    items =
+                        listOf(
+                            MultipleChoiceItem(
+                                icon = Icons.Rounded.Swipe,
+                                title = stringResource(R.string.swipe_to_mark_as_read),
+                                value = viewState.swipeAsRead.asSwipeAsReadOption().name,
+                                key = SettingKey.SwipeAsRead,
+                            ),
+                            SwitchItem(
+                                icon = Icons.Rounded.SwipeVertical,
+                                title = stringResource(R.string.mark_as_read_on_scroll),
+                                value = viewState.isMarkAsReadOnScroll,
+                                key = SettingKey.MarkAsReadOnScroll,
+                            ),
+                            SwitchItem(
+                                icon = Icons.Rounded.CheckCircle,
+                                title = stringResource(R.string.show_fab),
+                                value = viewState.showFab,
+                                key = SettingKey.ShowFab,
+                            ),
+                            SwitchItem(
+                                icon = Icons.Rounded.Menu,
+                                title = stringResource(R.string.open_drawer_on_fab),
+                                value = viewState.isOpenDrawerOnFab,
+                                key = SettingKey.OpenDrawerOnFab,
+                            ),
                         ),
-                        SwitchItem(
-                            icon = Icons.Rounded.SwipeVertical,
-                            title = "Mark as read on scroll",
-                            value = false,
-                        ),
-
-                        SwitchItem(
-                            icon = Icons.Rounded.CheckCircle,
-                            title = "Show FAB",
-                            value = true,
-                        ),
-                        SwitchItem(
-                            icon = Icons.Rounded.Menu,
-                            title = "Open menu on FAB",
-                            value = false,
-                        ),
-                    )
                 ),
             )
 
@@ -504,18 +750,21 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                         listOf(
                             MultipleChoiceItem(
                                 icon = Icons.AutoMirrored.Rounded.Article,
-                                title = "Open item by default with",
-                                value = "Reader",
+                                title = stringResource(R.string.open_item_by_default_with),
+                                value = viewState.itemOpener.asItemOpenerOption().name,
+                                key = SettingKey.ItemOpener,
                             ),
                             MultipleChoiceItem(
                                 icon = Icons.Rounded.OpenInBrowser,
-                                title = "Open links with",
-                                value = "Custom tab",
+                                title = stringResource(R.string.open_links_with),
+                                value = viewState.linkOpener.asLinkOpenerOption().name,
+                                key = SettingKey.LinkOpener,
                             ),
                             SwitchItem(
                                 icon = Icons.Rounded.DevicesOther,
-                                title = "Open web links in adjecent window",
-                                value = false,
+                                title = stringResource(R.string.open_browser_in_split_screen),
+                                value = viewState.isOpenAdjacent,
+                                key = SettingKey.OpenAdjacent,
                             ),
                         ),
                 ),
@@ -525,19 +774,26 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                         listOf(
                             SwitchItem(
                                 icon = Icons.Rounded.Pages,
-                                title = "Use paging mode for articles",
-                                value = false,
+                                title = stringResource(R.string.pref_paging_mode_title),
+                                value = viewState.isPagingMode,
+                                key = SettingKey.IsPagingMode,
+                                description = stringResource(R.string.pref_paging_mode_description),
                             ),
                             // TODO: "Animate page transitions" only shown when paging mode is enabled in Settings.kt
                             SwitchItem(
                                 icon = Icons.Rounded.Animation,
-                                title = "Animate page transitions",
-                                value = false,
+                                title = stringResource(R.string.pref_animated_paging_title),
+                                value = viewState.isAnimatedPaging,
+                                key = SettingKey.IsAnimatedPaging,
+                                description = stringResource(R.string.pref_animated_paging_description),
+                                enabled = viewState.isPagingMode,
                             ),
                             SwitchItem(
                                 icon = Icons.Rounded.FormatAlignJustify,
-                                title = "Justify article text",
-                                value = false,
+                                title = stringResource(R.string.justify_article_text),
+                                value = viewState.justifyText,
+                                key = SettingKey.JustifyText,
+                                description = stringResource(R.string.justify_article_text_description),
                             ),
                         ),
                 ),
@@ -550,7 +806,8 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                             SwitchItem(
                                 icon = Icons.Rounded.Speaker,
                                 title = "Play audio links with built-in player",
-                                value = true,
+                                value = viewState.useInAppAudioPlayer,
+                                key = SettingKey.UseInAppAudioPlayer,
                             ),
                         ),
                 ),
@@ -560,8 +817,9 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                         listOf(
                             SwitchItem(
                                 icon = Icons.Rounded.Language,
-                                title = "Automatically detect article language",
-                                value = true,
+                                title = stringResource(R.string.use_detect_language),
+                                value = viewState.useDetectLanguage,
+                                key = SettingKey.UseDetectLanguage,
                             ),
                         ),
                 ),
@@ -572,15 +830,8 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
             listOf(
                 SettingsDetailGroup(
                     title = "Summarization",
-                    items =
-                        listOf(
-                            // TODO adapt existing screen and place it here
-                            SwitchItem(
-                                icon = Icons.Rounded.Api,
-                                title = "Placeholder",
-                                value = false,
-                            ),
-                        ),
+                    description = "Summary settings use custom UI in Settings.kt; TODO: embed OpenAISection here.",
+                    items = emptyList(),
                 ),
             )
 
@@ -589,13 +840,22 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
             listOf(
                 SettingsDetailGroup(
                     title = "Translation",
+                    description = "Translation settings use custom UI in Settings.kt; TODO: embed TranslationApiSection here.",
                     items =
                         listOf(
-                            // TODO adapt existing screen and place it here
                             SwitchItem(
-                                icon = Icons.Rounded.Api,
-                                title = "Placeholder",
-                                value = false,
+                                icon = Icons.Rounded.Translate,
+                                title = stringResource(R.string.translate_feed_cards_by_default),
+                                value = viewState.translateArticlePreviewsByDefault,
+                                key = SettingKey.TranslateArticlePreviewsByDefault,
+                                enabled = viewState.canTranslate,
+                            ),
+                            SwitchItem(
+                                icon = Icons.Rounded.Translate,
+                                title = stringResource(R.string.translate_articles_by_default),
+                                value = viewState.translateArticlesByDefault,
+                                key = SettingKey.TranslateArticlesByDefault,
+                                enabled = viewState.canTranslate,
                             ),
                         ),
                 ),
@@ -609,10 +869,11 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                     items =
                         listOf(
                             // TODO: block list is an editable list dialog in Settings.kt
-                            MultipleChoiceItem(
+                            ActionItem(
                                 icon = Icons.Rounded.FilterAlt,
-                                title = "Filters",
-                                value = "None",
+                                title = stringResource(R.string.filters),
+                                value = if (viewState.blockList.isEmpty()) "None" else "${viewState.blockList.size}",
+                                key = SettingKey.BlockList,
                             ),
                         ),
                 ),
@@ -623,12 +884,14 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                             SwitchItem(
                                 icon = Icons.AutoMirrored.Rounded.Article,
                                 title = "Apply to summaries",
-                                value = false,
+                                value = viewState.applyBlocklistToSummaries,
+                                key = SettingKey.ApplyBlocklistToSummaries,
                             ),
                             SwitchItem(
                                 icon = Icons.Rounded.Link,
                                 title = "Apply to links",
-                                value = false,
+                                value = viewState.applyBlocklistToLinks,
+                                key = SettingKey.ApplyBlocklistToLinks,
                             ),
                         ),
                 ),
@@ -643,23 +906,27 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                         listOf(
                             MultipleChoiceItem(
                                 icon = Icons.Rounded.Schedule,
-                                title = "Check for updates",
-                                value = "Every 12 hours",
+                                title = stringResource(R.string.check_for_updates),
+                                value = viewState.syncFrequency.asSyncFreqOption().name,
+                                key = SettingKey.SyncFrequency,
                             ),
                             SwitchItem(
                                 icon = Icons.Rounded.Start,
-                                title = "On start-up",
-                                value = true,
+                                title = stringResource(R.string.on_startup),
+                                value = viewState.syncOnResume,
+                                key = SettingKey.SyncOnResume,
                             ),
                             SwitchItem(
                                 icon = Icons.Rounded.Wifi,
-                                title = "Only on Wi-Fi",
-                                value = true,
+                                title = stringResource(R.string.only_on_wifi),
+                                value = viewState.syncOnlyOnWifi,
+                                key = SettingKey.SyncOnlyOnWifi,
                             ),
                             SwitchItem(
                                 icon = Icons.Rounded.BatteryChargingFull,
-                                title = "Only when charging",
-                                value = true,
+                                title = stringResource(R.string.only_when_charging),
+                                value = viewState.syncOnlyWhenCharging,
+                                key = SettingKey.SyncOnlyWhenCharging,
                             ),
                         ),
                 ),
@@ -669,14 +936,20 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                         listOf(
                             MultipleChoiceItem(
                                 icon = Icons.Rounded.Storage,
-                                title = "Max items per feed",
-                                value = "100",
+                                title = stringResource(R.string.max_feed_items),
+                                value = viewState.maximumCountPerFeed.toString(),
+                                key = SettingKey.MaxItemsPerFeed,
                             ),
                             // TODO: battery optimization is an external system intent in Settings.kt
-                            SwitchItem(
+                            ActionItem(
                                 icon = Icons.Rounded.BatterySaver,
-                                title = "Battery optimization (system setting)",
-                                value = false,
+                                title = stringResource(R.string.battery_optimization),
+                                value =
+                                    stringResource(
+                                        if (viewState.batteryOptimizationIgnored) R.string.battery_optimization_disabled
+                                        else R.string.battery_optimization_enabled,
+                                    ),
+                                key = SettingKey.BatteryOptimization,
                             ),
                         ),
                 ),
@@ -691,13 +964,15 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                         listOf(
                             SwitchItem(
                                 icon = Icons.Rounded.Image,
-                                title = "Only load images on Wi-Fi",
-                                value = true,
+                                title = stringResource(R.string.only_on_wifi),
+                                value = viewState.loadImageOnlyOnWifi,
+                                key = SettingKey.LoadImageOnlyOnWifi,
                             ),
                             SwitchItem(
                                 icon = Icons.Rounded.PermMedia,
-                                title = "Show thumbnails",
-                                value = true,
+                                title = stringResource(R.string.show_thumbnails),
+                                value = viewState.showThumbnails,
+                                key = SettingKey.ShowThumbnails,
                             ),
                         ),
                 ),
@@ -724,10 +999,10 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                     items =
                         listOf(
                             // TODO: Use existing navigation or adapt to new structure. Hold-off on implementing
-                            SwitchItem(
+                            ActionItem(
                                 icon = Icons.Rounded.CloudSync,
-                                title = "Placeholder",
-                                value = false,
+                                title = stringResource(R.string.device_sync),
+                                key = SettingKey.OpenDeviceSync,
                             ),
                         ),
                 ),
@@ -741,9 +1016,10 @@ private fun SettingsSectionId.detailGroups(): List<SettingsDetailGroup> =
                     items =
                         listOf(
                             // TODO: Adapt existing text screen and place it here
-                            MultipleChoiceItem(
+                            ActionItem(
                                 icon = Icons.Rounded.TextFormat,
-                                title = "Placeholder",
+                                title = stringResource(R.string.text_settings),
+                                key = SettingKey.OpenTextSettings,
                             ),
                         ),
                 ),
@@ -774,8 +1050,11 @@ private fun SettingsSectionDetailPreview(sectionId: SettingsSectionId) {
         Surface {
             SettingsSectionDetailPane(
                 sectionId = sectionId,
+                viewState = SettingsViewState(),
                 showBack = false,
                 onItemClick = {},
+                onNavigateToSyncScreen = {},
+                onNavigateToTextSettingsScreen = {},
                 onBack = {},
                 modifier =
                     Modifier

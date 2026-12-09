@@ -236,6 +236,17 @@ object Settings2Destination {
                     FeedDestination.navigate(navigator)
                 }
             },
+            onNavigateToSyncScreen = {
+                SyncScreenDestination.navigate(
+                    navigator = navigator,
+                    syncCode = "",
+                    secretKey = "",
+                )
+            },
+            onNavigateToTextSettingsScreen = {
+                TextSettingsDestination.navigate(navigator)
+            },
+            settingsViewModel = routeAwareViewModel(),
         )
     }
 }
