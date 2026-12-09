@@ -3,6 +3,7 @@ package com.nononsenseapps.feeder.ui.compose.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -43,6 +44,8 @@ import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TextFormat
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -51,14 +54,36 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Devices.NEXUS_5
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.nononsenseapps.feeder.R
+import com.nononsenseapps.feeder.archmodel.DarkThemePreferences
+import com.nononsenseapps.feeder.archmodel.FeedItemStyle
+import com.nononsenseapps.feeder.archmodel.ItemOpener
+import com.nononsenseapps.feeder.archmodel.LinkOpener
+import com.nononsenseapps.feeder.archmodel.SortingOptions
+import com.nononsenseapps.feeder.archmodel.SwipeAsRead
+import com.nononsenseapps.feeder.archmodel.SyncFrequency
 import com.nononsenseapps.feeder.archmodel.ThemeOptions
+import com.nononsenseapps.feeder.ui.compose.settings.SettingsViewState
+import com.nononsenseapps.feeder.ui.compose.settings.asDarkThemeOption
+import com.nononsenseapps.feeder.ui.compose.settings.asFeedItemStyleOption
+import com.nononsenseapps.feeder.ui.compose.settings.asItemOpenerOption
+import com.nononsenseapps.feeder.ui.compose.settings.asLinkOpenerOption
+import com.nononsenseapps.feeder.ui.compose.settings.asSortOption
+import com.nononsenseapps.feeder.ui.compose.settings.asSwipeAsReadOption
+import com.nononsenseapps.feeder.ui.compose.settings.asSyncFreqOption
+import com.nononsenseapps.feeder.ui.compose.settings.asThemeOption
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
 import androidx.compose.ui.res.stringResource
 
@@ -73,6 +98,8 @@ fun RoundedSettingsSection(
     onItemClick: (SectionItemClick) -> Unit,
     description: String? = null,
     selectedSectionId: SettingsSectionId? = null,
+    viewState: com.nononsenseapps.feeder.ui.compose.settings.SettingsViewState? = null,
+    onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
 ) {
     Column(
         modifier = Modifier,
@@ -97,6 +124,8 @@ fun RoundedSettingsSection(
                             item = item,
                             onItemClick = onItemClick,
                             selectedSectionId = selectedSectionId,
+                            viewState = viewState,
+                            onChoiceSelected = onChoiceSelected,
                         )
                         if (index != items.lastIndex) {
                             HorizontalDivider(
@@ -123,6 +152,8 @@ fun SectionRow(
     item: SectionItem,
     selectedSectionId: SettingsSectionId?,
     onItemClick: (SectionItemClick) -> Unit,
+    viewState: com.nononsenseapps.feeder.ui.compose.settings.SettingsViewState? = null,
+    onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
 ) {
     val isSelected = when (item) {
         is SectionItem.SubSection -> item.sectionId == selectedSectionId
@@ -136,45 +167,67 @@ fun SectionRow(
             is SectionItem.ActionItem -> item.enabled
         }
 
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(
-                    enabled = enabled,
-                    onClick = {
-                        when (item) {
-                            is SectionItem.MultipleChoiceItem -> onItemClick(item.onClick())
-                            is SectionItem.SubSection -> onItemClick(item.onClick())
-                            is SectionItem.SwitchItem -> onItemClick(item.onClick(!item.value))
-                            is SectionItem.ActionItem -> onItemClick(item.onClick())
-                        }
-                    },
-                )
-                .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (item.icon != null) {
-            item.icon?.let {
-                Icon(
-                    it,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                )
-                Spacer(Modifier.width(16.dp))
+    val menuKey = when (item) {
+        is SectionItem.MultipleChoiceItem -> item.key?.name
+        else -> null
+    }
+    var menuExpanded by rememberSaveable(menuKey, item is SectionItem.MultipleChoiceItem) { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(
+                        enabled = enabled,
+                        onClick = {
+                            when (item) {
+                                is SectionItem.MultipleChoiceItem -> if (item.key != null) menuExpanded = true else onItemClick(item.onClick())
+                                is SectionItem.SubSection -> onItemClick(item.onClick())
+                                is SectionItem.SwitchItem -> onItemClick(item.onClick(!item.value))
+                                is SectionItem.ActionItem -> onItemClick(item.onClick())
+                            }
+                        },
+                    )
+                    .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (item.icon != null) {
+                item.icon?.let {
+                    Icon(
+                        it,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+            } else {
+                Spacer(Modifier.width(32.dp))
             }
-        } else {
-            Spacer(Modifier.width(40.dp))
+
+            when (item) {
+                is SectionItem.MultipleChoiceItem -> MultipleChoice(item)
+                is SectionItem.SubSection -> SubSection(item, isSelected)
+                is SectionItem.SwitchItem -> SwitchItem(item) { value ->
+                    onItemClick(item.onClick(value))
+                }
+                is SectionItem.ActionItem -> ActionItemRow(item)
+            }
         }
 
-        when (item) {
-            is SectionItem.MultipleChoiceItem -> MultipleChoice(item)
-            is SectionItem.SubSection -> SubSection(item, isSelected)
-            is SectionItem.SwitchItem -> SwitchItem(item) { value ->
-                onItemClick(item.onClick(value))
-            }
-            is SectionItem.ActionItem -> ActionItemRow(item)
+        if (viewState != null && item is SectionItem.MultipleChoiceItem && item.key != null) {
+            ChoiceDropdownMenu(
+                expanded = menuExpanded,
+                key = item.key,
+                viewState = viewState,
+                onDismissRequest = { menuExpanded = false },
+                onSelect = { value ->
+                    onChoiceSelected(item.key, value)
+                    menuExpanded = false
+                },
+            )
         }
     }
 }
@@ -193,7 +246,7 @@ fun RowScope.SubSection(item: SectionItem.SubSection, isSelected: Boolean) {
 
 @Composable
 fun RowScope.MultipleChoice(item: SectionItem.MultipleChoiceItem) {
-    Column(modifier = Modifier.weight(1f)) {
+    Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
         Text(item.title)
         if (item.description != null) {
             Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -208,7 +261,7 @@ fun RowScope.MultipleChoice(item: SectionItem.MultipleChoiceItem) {
 
 @Composable
 fun RowScope.SwitchItem(item: SectionItem.SwitchItem, onCheckedChange: (Boolean) -> Unit) {
-    Column(modifier = Modifier.weight(1f)) {
+    Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
         Text(item.title)
         if (item.description != null) {
             Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -219,7 +272,7 @@ fun RowScope.SwitchItem(item: SectionItem.SwitchItem, onCheckedChange: (Boolean)
 
 @Composable
 fun RowScope.ActionItemRow(item: SectionItem.ActionItem) {
-    Column(modifier = Modifier.weight(1f)) {
+    Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
         Text(item.title)
         if (item.description != null) {
             Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -231,6 +284,70 @@ fun RowScope.ActionItemRow(item: SectionItem.ActionItem) {
     }
     Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
+
+private data class ChoiceOption<T : Any>(
+    val value: T,
+    val label: String,
+)
+
+@Composable
+private fun ChoiceDropdownMenu(
+    expanded: Boolean,
+    key: SettingKey,
+    viewState: SettingsViewState,
+    onDismissRequest: () -> Unit,
+    onSelect: (Any) -> Unit,
+) {
+    val options: List<ChoiceOption<out Any>> =
+        when (key) {
+            SettingKey.Theme -> ThemeOptions.entries.map { ChoiceOption(it, it.asThemeOption().name) }
+            SettingKey.DarkThemePreference -> DarkThemePreferences.entries.map { ChoiceOption(it, it.asDarkThemeOption().name) }
+            SettingKey.Sort -> SortingOptions.entries.map { ChoiceOption(it, it.asSortOption().name) }
+            SettingKey.FeedItemStyle -> FeedItemStyle.entries.map { ChoiceOption(it, it.asFeedItemStyleOption().name) }
+            SettingKey.MaxLines -> listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10).map { ChoiceOption(it, it.toString()) }
+            SettingKey.SwipeAsRead -> SwipeAsRead.entries.map { ChoiceOption(it, it.asSwipeAsReadOption().name) }
+            SettingKey.ItemOpener ->
+                listOf(ItemOpener.READER, ItemOpener.CUSTOM_TAB, ItemOpener.DEFAULT_BROWSER)
+                    .map { ChoiceOption(it, it.asItemOpenerOption().name) }
+            SettingKey.LinkOpener ->
+                listOf(LinkOpener.CUSTOM_TAB, LinkOpener.DEFAULT_BROWSER)
+                    .map { ChoiceOption(it, it.asLinkOpenerOption().name) }
+            SettingKey.SyncFrequency -> SyncFrequency.entries.map { ChoiceOption(it, it.asSyncFreqOption().name) }
+            SettingKey.MaxItemsPerFeed -> listOf(25, 50, 100, 200, 500, 1000).map { ChoiceOption(it, it.toString()) }
+            else -> emptyList()
+        }
+
+    val selectedValue: Any? =
+        when (key) {
+            SettingKey.Theme -> viewState.currentTheme
+            SettingKey.DarkThemePreference -> viewState.darkThemePreference
+            SettingKey.Sort -> viewState.currentSorting
+            SettingKey.FeedItemStyle -> viewState.feedItemStyle
+            SettingKey.MaxLines -> viewState.maxLines
+            SettingKey.SwipeAsRead -> viewState.swipeAsRead
+            SettingKey.ItemOpener -> viewState.itemOpener
+            SettingKey.LinkOpener -> viewState.linkOpener
+            SettingKey.SyncFrequency -> viewState.syncFrequency
+            SettingKey.MaxItemsPerFeed -> viewState.maximumCountPerFeed
+            else -> null
+        }
+
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest) {
+        options.forEach { option ->
+            val selected = option.value == selectedValue
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = option.label,
+                        fontWeight = if (selected) FontWeight.SemiBold else null,
+                    )
+                },
+                onClick = { onSelect(option.value) },
+            )
+        }
+    }
+}
+
 
 enum class SettingKey {
     Theme,

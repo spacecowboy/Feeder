@@ -147,19 +147,6 @@ fun Settings2Screen(
 ) {
     val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var activeChoice by rememberSaveable { mutableStateOf<SettingKey?>(null) }
-
-    activeChoice?.let { key ->
-        SettingsChoiceDialog(
-            key = key,
-            viewState = viewState,
-            onDismiss = { activeChoice = null },
-            onSelect = { selected: Any ->
-                handleChoiceSelection(key = key, selected = selected, settingsViewModel = settingsViewModel)
-                activeChoice = null
-            },
-        )
-    }
 
     Settings2ScreenContent(
         viewState = viewState,
@@ -171,7 +158,7 @@ fun Settings2Screen(
             when (event) {
                 is SectionItemClick.SubSectionClicked -> Unit
                 is SectionItemClick.SwitchItemClicked -> handleSwitchSetting(event.key, event.newValue, settingsViewModel)
-                is SectionItemClick.ChoiceItemClicked -> activeChoice = event.key
+                is SectionItemClick.ChoiceItemClicked -> Unit
                 is SectionItemClick.ActionItemClicked -> handleActionSetting(
                     key = event.key,
                     onNavigateToSyncScreen = onNavigateToSyncScreen,
@@ -179,6 +166,9 @@ fun Settings2Screen(
                     context = context,
                 )
             }
+        },
+        onChoiceSelected = { key, selected ->
+            handleChoiceSelection(key = key, selected = selected, settingsViewModel = settingsViewModel)
         },
     )
 }
@@ -191,6 +181,7 @@ private fun Settings2ScreenContent(
     onNavigateToTextSettingsScreen: () -> Unit,
     modifier: Modifier = Modifier,
     onSettingEvent: (SectionItemClick) -> Unit = {},
+    onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
 ) {
     val backStack = rememberNavBackStack(SettingsPocListRoute)
     val isTwoPane = isTwoPaneLayout()
@@ -273,8 +264,7 @@ private fun Settings2ScreenContent(
                                 sectionId = route.section(),
                                 viewState = viewState,
                                 onItemClick = ::handleItemClick,
-                                onNavigateToSyncScreen = onNavigateToSyncScreen,
-                                onNavigateToTextSettingsScreen = onNavigateToTextSettingsScreen,
+                                onChoiceSelected = onChoiceSelected,
                                 showBack = false,
                                 onBack = ::navigateBack,
                             )
@@ -380,97 +370,6 @@ private fun handleChoiceSelection(
     }
 }
 
-private data class ChoiceOption<T>(
-    val value: T,
-    val label: String,
-)
-
-@Composable
-private fun SettingsChoiceDialog(
-    key: SettingKey,
-    viewState: SettingsViewState,
-    onDismiss: () -> Unit,
-    onSelect: (Any) -> Unit,
-) {
-    val options: List<ChoiceOption<out Any>> =
-        when (key) {
-            SettingKey.Theme ->
-                com.nononsenseapps.feeder.archmodel.ThemeOptions.entries.map { ChoiceOption(it, it.asThemeOption().name) }
-            SettingKey.DarkThemePreference ->
-                com.nononsenseapps.feeder.archmodel.DarkThemePreferences.entries.map { ChoiceOption(it, it.asDarkThemeOption().name) }
-            SettingKey.Sort ->
-                com.nononsenseapps.feeder.archmodel.SortingOptions.entries.map { ChoiceOption(it, it.asSortOption().name) }
-            SettingKey.FeedItemStyle ->
-                com.nononsenseapps.feeder.archmodel.FeedItemStyle.entries.map { ChoiceOption(it, it.asFeedItemStyleOption().name) }
-            SettingKey.MaxLines ->
-                listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10).map { ChoiceOption(it, it.toString()) }
-            SettingKey.SwipeAsRead ->
-                com.nononsenseapps.feeder.archmodel.SwipeAsRead.entries.map { ChoiceOption(it, it.asSwipeAsReadOption().name) }
-            SettingKey.ItemOpener ->
-                listOf(
-                    com.nononsenseapps.feeder.archmodel.ItemOpener.READER,
-                    com.nononsenseapps.feeder.archmodel.ItemOpener.CUSTOM_TAB,
-                    com.nononsenseapps.feeder.archmodel.ItemOpener.DEFAULT_BROWSER,
-                ).map { ChoiceOption(it, it.asItemOpenerOption().name) }
-            SettingKey.LinkOpener ->
-                listOf(
-                    com.nononsenseapps.feeder.archmodel.LinkOpener.CUSTOM_TAB,
-                    com.nononsenseapps.feeder.archmodel.LinkOpener.DEFAULT_BROWSER,
-                ).map { ChoiceOption(it, it.asLinkOpenerOption().name) }
-            SettingKey.SyncFrequency ->
-                com.nononsenseapps.feeder.archmodel.SyncFrequency.entries.map { ChoiceOption(it, it.asSyncFreqOption().name) }
-            SettingKey.MaxItemsPerFeed ->
-                listOf(25, 50, 100, 200, 500, 1000).map { ChoiceOption(it, it.toString()) }
-            else -> emptyList()
-        }
-
-    val selectedValue: Any? =
-        when (key) {
-            SettingKey.Theme -> viewState.currentTheme
-            SettingKey.DarkThemePreference -> viewState.darkThemePreference
-            SettingKey.Sort -> viewState.currentSorting
-            SettingKey.FeedItemStyle -> viewState.feedItemStyle
-            SettingKey.MaxLines -> viewState.maxLines
-            SettingKey.SwipeAsRead -> viewState.swipeAsRead
-            SettingKey.ItemOpener -> viewState.itemOpener
-            SettingKey.LinkOpener -> viewState.linkOpener
-            SettingKey.SyncFrequency -> viewState.syncFrequency
-            SettingKey.MaxItemsPerFeed -> viewState.maximumCountPerFeed
-            else -> null
-        }
-
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {},
-        dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text(text = stringResource(android.R.string.cancel))
-            }
-        },
-        title = { Text(text = stringResource(R.string.title_activity_settings)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                options.forEach { option ->
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { onSelect(option.value) }
-                                .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        androidx.compose.material3.RadioButton(
-                            selected = option.value == selectedValue,
-                            onClick = { onSelect(option.value) },
-                        )
-                        Text(text = option.label, modifier = Modifier.padding(start = 8.dp))
-                    }
-                }
-            }
-        },
-    )
-}
-
 private class SettingsPocSceneStrategy<T : Any>(
     private val isTwoPane: Boolean,
 ) : SceneStrategy<T> {
@@ -535,8 +434,7 @@ private data class SettingsPocTwoPaneScene<T : Any>(
                         viewState = SettingsViewState(),
                         showBack = false,
                         onItemClick = {},
-                        onNavigateToSyncScreen = {},
-                        onNavigateToTextSettingsScreen = {},
+                        onChoiceSelected = { _, _ -> },
                         onBack = {},
                     )
                 }
@@ -557,8 +455,7 @@ private fun SettingsSectionDetailPane(
     viewState: SettingsViewState,
     showBack: Boolean,
     onItemClick: (SectionItemClick) -> Unit,
-    onNavigateToSyncScreen: () -> Unit,
-    onNavigateToTextSettingsScreen: () -> Unit,
+    onChoiceSelected: (SettingKey, Any) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -588,6 +485,8 @@ private fun SettingsSectionDetailPane(
                         description = group.description,
                         items = group.items,
                         onItemClick = onItemClick,
+                        onChoiceSelected = onChoiceSelected,
+                        viewState = viewState,
                     )
                 }
             }
@@ -1053,8 +952,7 @@ private fun SettingsSectionDetailPreview(sectionId: SettingsSectionId) {
                 viewState = SettingsViewState(),
                 showBack = false,
                 onItemClick = {},
-                onNavigateToSyncScreen = {},
-                onNavigateToTextSettingsScreen = {},
+                onChoiceSelected = { _, _ -> },
                 onBack = {},
                 modifier =
                     Modifier
