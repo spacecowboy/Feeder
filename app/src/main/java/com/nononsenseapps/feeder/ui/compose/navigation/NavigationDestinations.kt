@@ -243,10 +243,8 @@ object Settings2Destination {
                     secretKey = "",
                 )
             },
-            onNavigateToTextSettingsScreen = {
-                TextSettingsDestination.navigate(navigator)
-            },
             settingsViewModel = routeAwareViewModel(),
+            textSettingsViewModel = routeAwareViewModel(),
         )
     }
 }

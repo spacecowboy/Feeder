@@ -141,18 +141,19 @@ private const val TWO_PANE_MIN_WIDTH_DP = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_
 fun Settings2Screen(
     onNavigateUp: () -> Unit,
     onNavigateToSyncScreen: () -> Unit,
-    onNavigateToTextSettingsScreen: () -> Unit,
     settingsViewModel: SettingsViewModel,
+    textSettingsViewModel: TextSettingsViewModel,
     modifier: Modifier = Modifier,
 ) {
     val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
+    val textSettingsViewState by textSettingsViewModel.viewState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     Settings2ScreenContent(
         viewState = viewState,
+        textSettingsViewState = textSettingsViewState,
         onNavigateUp = onNavigateUp,
         onNavigateToSyncScreen = onNavigateToSyncScreen,
-        onNavigateToTextSettingsScreen = onNavigateToTextSettingsScreen,
         modifier = modifier,
         onSettingEvent = { event ->
             when (event) {
@@ -162,7 +163,6 @@ fun Settings2Screen(
                 is SectionItemClick.ActionItemClicked -> handleActionSetting(
                     key = event.key,
                     onNavigateToSyncScreen = onNavigateToSyncScreen,
-                    onNavigateToTextSettingsScreen = onNavigateToTextSettingsScreen,
                     context = context,
                 )
             }
@@ -170,18 +170,20 @@ fun Settings2Screen(
         onChoiceSelected = { key, selected ->
             handleChoiceSelection(key = key, selected = selected, settingsViewModel = settingsViewModel)
         },
+        onTextSettingsEvent = textSettingsViewModel::onEvent,
     )
 }
 
 @Composable
 private fun Settings2ScreenContent(
     viewState: SettingsViewState,
+    textSettingsViewState: FontSettingsState,
     onNavigateUp: () -> Unit,
     onNavigateToSyncScreen: () -> Unit,
-    onNavigateToTextSettingsScreen: () -> Unit,
     modifier: Modifier = Modifier,
     onSettingEvent: (SectionItemClick) -> Unit = {},
     onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
+    onTextSettingsEvent: (FontSettingsEvent) -> Unit = {},
 ) {
     val backStack = rememberNavBackStack(SettingsPocListRoute)
     val isTwoPane = isTwoPaneLayout()
@@ -263,8 +265,10 @@ private fun Settings2ScreenContent(
                             SettingsSectionDetailPane(
                                 sectionId = route.section(),
                                 viewState = viewState,
+                                textSettingsViewState = textSettingsViewState,
                                 onItemClick = ::handleItemClick,
                                 onChoiceSelected = onChoiceSelected,
+                                onTextSettingsEvent = onTextSettingsEvent,
                                 showBack = false,
                                 onBack = ::navigateBack,
                             )
@@ -336,11 +340,9 @@ private fun handleSwitchSetting(key: SettingKey?, checked: Boolean, settingsView
 private fun handleActionSetting(
     key: SettingKey?,
     onNavigateToSyncScreen: () -> Unit,
-    onNavigateToTextSettingsScreen: () -> Unit,
     context: android.content.Context,
 ) {
     when (key) {
-        SettingKey.OpenTextSettings -> onNavigateToTextSettingsScreen()
         SettingKey.OpenDeviceSync -> onNavigateToSyncScreen()
         SettingKey.BatteryOptimization -> {
             context.startActivity(android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
@@ -432,9 +434,11 @@ private data class SettingsPocTwoPaneScene<T : Any>(
                     SettingsSectionDetailPane(
                         sectionId = null,
                         viewState = SettingsViewState(),
+                        textSettingsViewState = FontSettingsState(),
                         showBack = false,
                         onItemClick = {},
                         onChoiceSelected = { _, _ -> },
+                        onTextSettingsEvent = {},
                         onBack = {},
                     )
                 }
@@ -453,9 +457,11 @@ private data class SettingsDetailGroup(
 private fun SettingsSectionDetailPane(
     sectionId: SettingsSectionId?,
     viewState: SettingsViewState,
+    textSettingsViewState: FontSettingsState,
     showBack: Boolean,
     onItemClick: (SectionItemClick) -> Unit,
     onChoiceSelected: (SettingKey, Any) -> Unit,
+    onTextSettingsEvent: (FontSettingsEvent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -479,15 +485,24 @@ private fun SettingsSectionDetailPane(
                         .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                sectionId.detailGroups(viewState = viewState).forEach { group ->
-                    RoundedSettingsSection(
-                        title = group.title,
-                        description = group.description,
-                        items = group.items,
-                        onItemClick = onItemClick,
-                        onChoiceSelected = onChoiceSelected,
-                        viewState = viewState,
+                if (sectionId == SettingsSectionId.TextFont) {
+                    // Reuse existing single-pane text/font controls inside Settings2 detail pane.
+                    TextSettingsContent(
+                        viewState = textSettingsViewState,
+                        onEvent = onTextSettingsEvent,
                     )
+                    PreviewFontContent(viewState = textSettingsViewState)
+                } else {
+                    sectionId.detailGroups(viewState = viewState).forEach { group ->
+                        RoundedSettingsSection(
+                            title = group.title,
+                            description = group.description,
+                            items = group.items,
+                            onItemClick = onItemClick,
+                            onChoiceSelected = onChoiceSelected,
+                            viewState = viewState,
+                        )
+                    }
                 }
             }
         }
@@ -907,22 +922,8 @@ private fun SettingsSectionId.detailGroups(viewState: SettingsViewState): List<S
                 ),
             )
 
-        // Matches "Text & Font" / text settings screen from Settings.kt
-        SettingsSectionId.TextFont ->
-            listOf(
-                SettingsDetailGroup(
-                    title = "Text & font",
-                    items =
-                        listOf(
-                            // TODO: Adapt existing text screen and place it here
-                            ActionItem(
-                                icon = Icons.Rounded.TextFormat,
-                                title = stringResource(R.string.text_settings),
-                                key = SettingKey.OpenTextSettings,
-                            ),
-                        ),
-                ),
-            )
+        // Text/Font is rendered with embedded TextSettingsContent/PreviewFontContent.
+        SettingsSectionId.TextFont -> emptyList()
 
         // Matches notifications section in Settings.kt
         SettingsSectionId.Notifications ->
@@ -950,9 +951,11 @@ private fun SettingsSectionDetailPreview(sectionId: SettingsSectionId) {
             SettingsSectionDetailPane(
                 sectionId = sectionId,
                 viewState = SettingsViewState(),
+                textSettingsViewState = FontSettingsState(),
                 showBack = false,
                 onItemClick = {},
                 onChoiceSelected = { _, _ -> },
+                onTextSettingsEvent = {},
                 onBack = {},
                 modifier =
                     Modifier
