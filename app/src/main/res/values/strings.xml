@@ -46,6 +46,7 @@
   <string name="play_audio">Play audio</string>
   <string name="pause_audio">Pause audio</string>
   <string name="stop_audio">Stop audio</string>
+  <string name="hide_audio_controls">Hide audio controls</string>
   <string name="seek_back_10_seconds">Seek back 10 seconds</string>
   <string name="seek_forward_10_seconds">Seek forward 10 seconds</string>
   <string name="read_article">Read aloud</string>
