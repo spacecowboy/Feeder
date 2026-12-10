@@ -41,6 +41,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Close
@@ -66,6 +67,7 @@ import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
@@ -1068,64 +1070,108 @@ fun FeedScreen(
                 false -> FeedScreenType.FeedGrid
             }
 
-        when (screenType) {
-            FeedScreenType.FeedGrid ->
-                FeedGridContent(
-                    viewState = viewState,
-                    onOpenNavDrawer = {
-                        coroutineScope.launch {
-                            if (drawerState.isOpen) {
-                                drawerState.close()
-                            } else {
-                                drawerState.open()
-                            }
-                        }
-                    },
-                    onAddFeed = onAddFeed,
-                    markAsUnread = markAsUnread,
-                    markAsReadOnSwipe = markAsReadOnSwipe,
-                    markBeforeAsRead = markBeforeAsRead,
-                    markAfterAsRead = markAfterAsRead,
-                    onItemClick = onOpenFeedItem,
-                    onOpenFeedItemInReader = onOpenFeedItemInReader,
-                    onOpenFeedItemInCustomTab = onOpenFeedItemInCustomTab,
-                    onOpenFeedItemInBrowser = onOpenFeedItemInBrowser,
-                    onSetBookmark = onSetBookmark,
-                    gridState = feedGridState,
-                    pagedFeedItems = pagedFeedItems,
-                    translatedFeedCards = translatedFeedCards,
-                    onTranslateFeedCard = onTranslateFeedCard,
-                    modifier = innerModifier,
-                )
+        val showScrollToTop by remember(screenType, feedListState, feedGridState, viewState.haveVisibleFeedItems) {
+            derivedStateOf {
+                viewState.haveVisibleFeedItems &&
+                    when (screenType) {
+                        FeedScreenType.FeedList -> feedListState.firstVisibleItemIndex > 0
+                        FeedScreenType.FeedGrid -> feedGridState.firstVisibleItemIndex > 0
+                    }
+            }
+        }
 
-            FeedScreenType.FeedList ->
-                FeedListContent(
-                    viewState = viewState,
-                    onOpenNavDrawer = {
-                        coroutineScope.launch {
-                            if (drawerState.isOpen) {
-                                drawerState.close()
-                            } else {
-                                drawerState.open()
+        Box(modifier = innerModifier.fillMaxSize()) {
+            when (screenType) {
+                FeedScreenType.FeedGrid ->
+                    FeedGridContent(
+                        viewState = viewState,
+                        onOpenNavDrawer = {
+                            coroutineScope.launch {
+                                if (drawerState.isOpen) {
+                                    drawerState.close()
+                                } else {
+                                    drawerState.open()
+                                }
                             }
-                        }
-                    },
-                    onAddFeed = onAddFeed,
-                    markAsUnread = markAsUnread,
-                    markAsReadOnSwipe = markAsReadOnSwipe,
-                    markBeforeAsRead = markBeforeAsRead,
-                    markAfterAsRead = markAfterAsRead,
-                    onItemClick = onOpenFeedItem,
-                    onOpenFeedItemInReader = onOpenFeedItemInReader,
-                    onOpenFeedItemInCustomTab = onOpenFeedItemInCustomTab,
-                    onOpenFeedItemInBrowser = onOpenFeedItemInBrowser,
-                    onSetBookmark = onSetBookmark,
-                    listState = feedListState,
-                    pagedFeedItems = pagedFeedItems,
-                    translatedFeedCards = translatedFeedCards,
-                    onTranslateFeedCard = onTranslateFeedCard,
-                    modifier = innerModifier,
-                )
+                        },
+                        onAddFeed = onAddFeed,
+                        markAsUnread = markAsUnread,
+                        markAsReadOnSwipe = markAsReadOnSwipe,
+                        markBeforeAsRead = markBeforeAsRead,
+                        markAfterAsRead = markAfterAsRead,
+                        onItemClick = onOpenFeedItem,
+                        onOpenFeedItemInReader = onOpenFeedItemInReader,
+                        onOpenFeedItemInCustomTab = onOpenFeedItemInCustomTab,
+                        onOpenFeedItemInBrowser = onOpenFeedItemInBrowser,
+                        onSetBookmark = onSetBookmark,
+                        gridState = feedGridState,
+                        pagedFeedItems = pagedFeedItems,
+                        translatedFeedCards = translatedFeedCards,
+                        onTranslateFeedCard = onTranslateFeedCard,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+
+                FeedScreenType.FeedList ->
+                    FeedListContent(
+                        viewState = viewState,
+                        onOpenNavDrawer = {
+                            coroutineScope.launch {
+                                if (drawerState.isOpen) {
+                                    drawerState.close()
+                                } else {
+                                    drawerState.open()
+                                }
+                            }
+                        },
+                        onAddFeed = onAddFeed,
+                        markAsUnread = markAsUnread,
+                        markAsReadOnSwipe = markAsReadOnSwipe,
+                        markBeforeAsRead = markBeforeAsRead,
+                        markAfterAsRead = markAfterAsRead,
+                        onItemClick = onOpenFeedItem,
+                        onOpenFeedItemInReader = onOpenFeedItemInReader,
+                        onOpenFeedItemInCustomTab = onOpenFeedItemInCustomTab,
+                        onOpenFeedItemInBrowser = onOpenFeedItemInBrowser,
+                        onSetBookmark = onSetBookmark,
+                        listState = feedListState,
+                        pagedFeedItems = pagedFeedItems,
+                        translatedFeedCards = translatedFeedCards,
+                        onTranslateFeedCard = onTranslateFeedCard,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+
+            AnimatedVisibility(
+                visible = showScrollToTop,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 8.dp),
+            ) {
+                PlainTooltipBox(tooltip = { Text(stringResource(R.string.scroll_to_top)) }) {
+                    SmallFloatingActionButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                when (screenType) {
+                                    FeedScreenType.FeedList -> feedListState.animateScrollToItem(0)
+                                    FeedScreenType.FeedGrid -> feedGridState.animateScrollToItem(0)
+                                }
+                            }
+                        },
+                        modifier =
+                            Modifier.safeSemantics {
+                                testTag = "scroll_to_top"
+                            },
+                    ) {
+                        Icon(
+                            Icons.Default.ArrowUpward,
+                            contentDescription = stringResource(R.string.scroll_to_top),
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -434,4 +434,5 @@
   <string name="image_load_failed">Could not load image</string>
   <string name="image_retry">Retry</string>
   <string name="image_close">Close image</string>
+  <string name="scroll_to_top">Scroll to top</string>
 </resources>
