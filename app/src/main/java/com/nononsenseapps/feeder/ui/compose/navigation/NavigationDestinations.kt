@@ -7,7 +7,11 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
 import com.nononsenseapps.feeder.db.room.ID_UNSET
 import com.nononsenseapps.feeder.ui.MainActivityViewModel
@@ -235,15 +239,15 @@ object FeedDestination {
         navigator: Navigator,
         navDrawerListState: LazyListState,
     ) {
-        val feedId = remember(route) { route.id }
-        val tag = remember(route) { route.tag }
-
         val navigationDeepLinkViewModel: NavigationDeepLinkViewModel = routeAwareViewModel()
 
-        LaunchedEffect(feedId, tag) {
-            logDebug(LOG_TAG, "FeedDestinationScreen setCurrent: $feedId, $tag")
-            if (feedId != ID_UNSET || tag.isNotBlank()) {
-                navigationDeepLinkViewModel.setCurrentFeedAndTag(feedId = feedId, tag = tag)
+        var selectionApplied by rememberSaveable(route) { mutableStateOf(false) }
+
+        LaunchedEffect(route) {
+            if (!selectionApplied && (route.id != ID_UNSET || route.tag.isNotBlank())) {
+                logDebug(LOG_TAG, "FeedDestinationScreen setCurrent: ${route.id}, ${route.tag}")
+                navigationDeepLinkViewModel.setCurrentFeedAndTag(feedId = route.id, tag = route.tag)
+                selectionApplied = true
             }
         }
         FeedScreen(

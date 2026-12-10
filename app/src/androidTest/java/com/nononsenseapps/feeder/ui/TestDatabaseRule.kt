@@ -7,6 +7,7 @@ import org.junit.rules.ExternalResource
 
 class TestDatabaseRule(
     private val context: Context,
+    private val useAsAppDatabase: Boolean = true,
 ) : ExternalResource() {
     lateinit var db: AppDatabase
 
@@ -18,8 +19,9 @@ class TestDatabaseRule(
                     AppDatabase::class.java,
                 ).build()
                 .also {
-                    // Ensure all classes use test database
-                    AppDatabase.setInstance(it)
+                    if (useAsAppDatabase) {
+                        AppDatabase.setInstance(it)
+                    }
                 }
     }
 
