@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.FormatAlignJustify
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.InstallDesktop
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
@@ -60,6 +61,7 @@ import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TextFormat
+import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.ViewAgenda
@@ -108,6 +110,7 @@ import com.nononsenseapps.feeder.archmodel.ThemeOptions
 import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsSection
 import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.SectionItem.*
+import com.nononsenseapps.feeder.ui.compose.components.SectionItem.MultipleChoiceItem
 import com.nononsenseapps.feeder.ui.compose.components.SectionItemClick
 import com.nononsenseapps.feeder.ui.compose.components.SettingKey
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
@@ -171,6 +174,7 @@ fun Settings2Screen(
             handleChoiceSelection(key = key, selected = selected, settingsViewModel = settingsViewModel)
         },
         onTextSettingsEvent = textSettingsViewModel::onEvent,
+        onSummaryAIEvent = settingsViewModel::onSummaryOpenAISettingsEvent,
     )
 }
 
@@ -184,6 +188,7 @@ private fun Settings2ScreenContent(
     onSettingEvent: (SectionItemClick) -> Unit = {},
     onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
     onTextSettingsEvent: (FontSettingsEvent) -> Unit = {},
+    onSummaryAIEvent: (OpenAISettingsEvent) -> Unit = {},
 ) {
     val backStack = rememberNavBackStack(SettingsPocListRoute)
     val isTwoPane = isTwoPaneLayout()
@@ -212,7 +217,7 @@ private fun Settings2ScreenContent(
             is SectionItemClick.SwitchItemClicked,
             is SectionItemClick.ChoiceItemClicked,
             is SectionItemClick.ActionItemClicked,
-            -> onSettingEvent(clickedValue)
+                -> onSettingEvent(clickedValue)
         }
     }
 
@@ -269,6 +274,7 @@ private fun Settings2ScreenContent(
                                 onItemClick = ::handleItemClick,
                                 onChoiceSelected = onChoiceSelected,
                                 onTextSettingsEvent = onTextSettingsEvent,
+                                onSummaryAIEvent = onSummaryAIEvent,
                                 showBack = false,
                                 onBack = ::navigateBack,
                             )
@@ -347,6 +353,7 @@ private fun handleActionSetting(
         SettingKey.BatteryOptimization -> {
             context.startActivity(android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
+
         SettingKey.BlockList -> Unit // TODO: embed blocklist editor dialog
         else -> Unit
     }
@@ -390,12 +397,14 @@ private class SettingsPocSceneStrategy<T : Any>(
                     detailEntry = lastEntry,
                     previousEntries = entries.dropLast(1),
                 )
+
             lastEntry.metadata[SettingsPocListPaneKey] == true ->
                 SettingsPocTwoPaneScene(
                     listEntry = listEntry,
                     detailEntry = null,
                     previousEntries = entries.dropLast(1),
                 )
+
             else -> null
         }
     }
@@ -439,6 +448,7 @@ private data class SettingsPocTwoPaneScene<T : Any>(
                         onItemClick = {},
                         onChoiceSelected = { _, _ -> },
                         onTextSettingsEvent = {},
+                        onSummaryAIEvent = {},
                         onBack = {},
                     )
                 }
@@ -462,6 +472,7 @@ private fun SettingsSectionDetailPane(
     onItemClick: (SectionItemClick) -> Unit,
     onChoiceSelected: (SettingKey, Any) -> Unit,
     onTextSettingsEvent: (FontSettingsEvent) -> Unit,
+    onSummaryAIEvent: (OpenAISettingsEvent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -485,23 +496,107 @@ private fun SettingsSectionDetailPane(
                         .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (sectionId == SettingsSectionId.TextFont) {
-                    // Reuse existing single-pane text/font controls inside Settings2 detail pane.
-                    TextSettingsContent(
-                        viewState = textSettingsViewState,
-                        onEvent = onTextSettingsEvent,
-                    )
-                    PreviewFontContent(viewState = textSettingsViewState)
-                } else {
-                    sectionId.detailGroups(viewState = viewState).forEach { group ->
+                when (sectionId) {
+                    SettingsSectionId.TextFont -> {
+                        // Reuse existing single-pane text/font controls inside Settings2 detail pane.
+                        TextSettingsContent(
+                            viewState = textSettingsViewState,
+                            onEvent = onTextSettingsEvent,
+                        )
+                        PreviewFontContent(viewState = textSettingsViewState)
+                    }
+
+                    SettingsSectionId.Summary -> {
+                        // TODO Provider setting is probably not necessary
                         RoundedSettingsSection(
-                            title = group.title,
-                            description = group.description,
-                            items = group.items,
+                            title = stringResource(R.string.summary_api_settings),
+                            items = listOf(
+                                MultipleChoiceItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.ai_provider),
+                                    // TODO right value and key
+                                    value = "none",
+                                    key = SettingKey.Theme,
+                                ),
+                            ),
                             onItemClick = onItemClick,
                             onChoiceSelected = onChoiceSelected,
                             viewState = viewState,
                         )
+                        RoundedSettingsSection(
+                            title = stringResource(R.string.provider_openai_compatible),
+                            items = listOf(
+                                // TODO need a text entry setting
+                                MultipleChoiceItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.api_key),
+                                    value = "***",
+                                ),
+                                MultipleChoiceItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.model_id),
+                                    // TODO right value and key
+                                    value = null,
+                                    key = SettingKey.Theme,
+                                ),
+                                // TODO need a text entry setting, integer keyboard and validation
+                                MultipleChoiceItem(
+                                    icon = Icons.Rounded.Timelapse,
+                                    title = stringResource(R.string.time_out),
+                                    value = null,
+                                    key = SettingKey.Theme,
+                                ),
+                                // TODO need text entry setting, URL keyboard and validation rules
+                                MultipleChoiceItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.base_url_optional),
+                                    value = null,
+                                    key = SettingKey.Theme,
+                                ),
+                            ),
+                            description = "Some kind of text here seems reasonable",
+                            onItemClick = onItemClick,
+                            onChoiceSelected = onChoiceSelected,
+                            viewState = viewState,
+                        )
+                        // TODO only display if azure provider is selected? Alternatively
+                        // have it disabled until azure provider selected.
+                        RoundedSettingsSection(
+                            title = stringResource(R.string.provider_azure_openai),
+                            items = listOf(
+                                // TODO need a text entry setting
+                                MultipleChoiceItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.azure_deployment_id),
+                                    value = "",
+                                ),
+                                // TODO need a text entry setting
+                                MultipleChoiceItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.azure_api_version),
+                                    value = "",
+                                ),
+                            ),
+                            description = "Only input values here if you know you have a model on Azure which needs them.",
+                            onItemClick = onItemClick,
+                            onChoiceSelected = onChoiceSelected,
+                            viewState = viewState,
+                        )
+                        // TODO add button here which the user can use to Test
+                        // their settings by contacting the API. Show success/falure.
+                    }
+
+                    else -> {
+                        sectionId.detailGroups(viewState = viewState).forEach { group ->
+                            RoundedSettingsSection(
+                                title = group.title,
+                                description = group.description,
+                                items = group.items,
+                                onItemClick = onItemClick,
+                                onChoiceSelected = onChoiceSelected,
+                                viewState = viewState,
+                            )
+                        }
                     }
                 }
             }
@@ -739,13 +834,13 @@ private fun SettingsSectionId.detailGroups(viewState: SettingsViewState): List<S
                 ),
             )
 
-        // Matches "Summary and translations" / OpenAI summary settings from Settings.kt
+        // Summary API is rendered with inline content.
         SettingsSectionId.Summary ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Summarization",
-                    description = "Summary settings use custom UI in Settings.kt; TODO: embed OpenAISection here.",
-                    items = emptyList(),
+                    title = "Provider",
+                    items =
+                        listOf()
                 ),
             )
 
@@ -944,6 +1039,7 @@ private fun SettingsSectionId.detailGroups(viewState: SettingsViewState): List<S
             )
     }
 
+
 @Composable
 private fun SettingsSectionDetailPreview(sectionId: SettingsSectionId) {
     WithAllPreviewProviders(currentTheme = ThemeOptions.DAY) {
@@ -956,6 +1052,7 @@ private fun SettingsSectionDetailPreview(sectionId: SettingsSectionId) {
                 onItemClick = {},
                 onChoiceSelected = { _, _ -> },
                 onTextSettingsEvent = {},
+                onSummaryAIEvent = {},
                 onBack = {},
                 modifier =
                     Modifier

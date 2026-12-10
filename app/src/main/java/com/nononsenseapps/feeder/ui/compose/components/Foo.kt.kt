@@ -94,11 +94,48 @@ enum class SettingsSectionId {
 @Composable
 fun RoundedSettingsSection(
     title: String? = null,
+    description: String? = null,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier,
+    ) {
+        if (title != null) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
+            )
+        }
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSecondaryContainer) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    content()
+                }
+            }
+        }
+        if (description?.isNotBlank() == true) {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun RoundedSettingsSection(
+    title: String? = null,
     items: List<SectionItem>,
     onItemClick: (SectionItemClick) -> Unit,
     description: String? = null,
     selectedSectionId: SettingsSectionId? = null,
-    viewState: com.nononsenseapps.feeder.ui.compose.settings.SettingsViewState? = null,
+    viewState: SettingsViewState? = null,
     onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
 ) {
     Column(
