@@ -68,6 +68,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,6 +95,9 @@ import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.PermissionStatus
+import com.google.accompanist.permissions.shouldShowRationale
 import com.nononsenseapps.feeder.R
 import com.nononsenseapps.feeder.archmodel.DarkThemePreferences
 import com.nononsenseapps.feeder.archmodel.FeedItemStyle
@@ -110,8 +114,10 @@ import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsSection
 import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionsPane
+import com.nononsenseapps.feeder.ui.compose.feed.ExplainPermissionDialog
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
+import com.nononsenseapps.feeder.ui.compose.utils.rememberApiPermissionState
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -728,6 +734,13 @@ private fun SettingsSectionDetailPane(
                         }
                     }
 
+                    SettingsSectionId.Notifications -> {
+                        NotificationsSettingsSection(
+                            viewState = viewState,
+                            settingsViewModel = settingsViewModel,
+                        )
+                    }
+
                     else -> {
                         sectionId
                             .detailGroups(
@@ -746,6 +759,106 @@ private fun SettingsSectionDetailPane(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+private fun NotificationsSettingsSection(
+    viewState: SettingsViewState,
+    settingsViewModel: SettingsViewModel?,
+    modifier: Modifier = Modifier,
+) {
+    var permissionDismissed by rememberSaveable { mutableStateOf(true) }
+    val notificationsPermissionState =
+        rememberApiPermissionState(
+            permission = "android.permission.POST_NOTIFICATIONS",
+            minimumApiLevel = 33,
+        ) { granted ->
+            if (!granted) {
+                permissionDismissed = false
+            }
+        }
+
+    val shouldShowExplanationForPermission by remember {
+        derivedStateOf {
+            notificationsPermissionState.status.shouldShowRationale
+        }
+    }
+
+    val permissionDenied by remember {
+        derivedStateOf {
+            notificationsPermissionState.status is PermissionStatus.Denied
+        }
+    }
+
+    val feedItems =
+        viewState.feedsSettings
+            .sortedBy { it.title.lowercase() }
+            .map { feed ->
+                SectionItem.SwitchItem(
+                    title = feed.title,
+                    value = feed.notify,
+                    key = "notify_feed_${feed.feedId}",
+                    onCheckedChange = { checked ->
+                        when (val status = notificationsPermissionState.status) {
+                            PermissionStatus.Granted -> {
+                                settingsViewModel?.toggleNotifications(feed.feedId, checked)
+                            }
+
+                            is PermissionStatus.Denied -> {
+                                if (checked) {
+                                    if (status.shouldShowRationale) {
+                                        permissionDismissed = false
+                                    } else {
+                                        notificationsPermissionState.launchPermissionRequest()
+                                    }
+                                } else {
+                                    settingsViewModel?.toggleNotifications(feed.feedId, false)
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (shouldShowExplanationForPermission && !permissionDismissed) {
+            ExplainPermissionDialog(
+                explanation = R.string.explanation_permission_notifications,
+                onDismiss = {
+                    permissionDismissed = true
+                },
+            ) {
+                permissionDismissed = true
+                notificationsPermissionState.launchPermissionRequest()
+            }
+        }
+
+        RoundedSettingsSection(
+            title = stringResource(R.string.notify_for_new_items),
+            description =
+                if (permissionDenied) {
+                    stringResource(R.string.explanation_permission_notifications)
+                } else {
+                    null
+                },
+            items =
+                if (feedItems.isEmpty()) {
+                    listOf(
+                        SectionItem.ActionItem(
+                            title = stringResource(R.string.no_feeds),
+                            onClick = {},
+                            enabled = false,
+                        ),
+                    )
+                } else {
+                    feedItems
+                },
+        )
     }
 }
 

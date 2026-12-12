@@ -392,7 +392,7 @@ sealed class SectionItem {
     abstract val key: String
 
     data class SubSection(
-        override val icon: ImageVector?,
+        override val icon: ImageVector? = null,
         val title: String,
         val sectionId: SettingsSectionId,
         val value: String? = null,
@@ -402,7 +402,7 @@ sealed class SectionItem {
     }
 
     data class SwitchItem(
-        override val icon: ImageVector?,
+        override val icon: ImageVector? = null,
         val title: String,
         val value: Boolean,
         val onCheckedChange: (Boolean) -> Unit,
@@ -412,7 +412,7 @@ sealed class SectionItem {
     ) : SectionItem()
 
     data class MultipleChoiceItem<T : Any>(
-        override val icon: ImageVector?,
+        override val icon: ImageVector? = null,
         val title: String,
         val selected: T?,
         val options: @Composable () -> List<ChoiceOption<T>>,
@@ -427,7 +427,7 @@ sealed class SectionItem {
     }
 
     data class ActionItem(
-        override val icon: ImageVector?,
+        override val icon: ImageVector? = null,
         val title: String,
         val onClick: () -> Unit,
         val value: String? = null,
@@ -437,7 +437,7 @@ sealed class SectionItem {
     ) : SectionItem()
 
     data class TextEntryItem(
-        override val icon: ImageVector?,
+        override val icon: ImageVector? = null,
         val title: String,
         val value: String,
         val onConfirm: (String) -> Unit,
