@@ -358,8 +358,21 @@ private fun handleSwitchSetting(key: SettingKey?, checked: Boolean, settingsView
             settingsViewModel.onSummaryOpenAISettingsEvent(
                 OpenAISettingsEvent.UpdateSettings(
                     if (checked) {
-                        // Keep existing values when re-enabling; seed timeout for a non-blank config.
-                        if (current.isBlankConfiguration) current.copy(timeoutSeconds = 30) else current
+                        // Keep existing values when re-enabling; seed a non-blank config.
+                        if (current.isBlankConfiguration) current.copy(baseUrl = "https://api.openai.com") else current
+                    } else {
+                        OpenAISettings()
+                    },
+                ),
+            )
+        }
+        SettingKey.TranslationEnabled -> {
+            val current = settingsViewModel.viewState.value.translationApiState.settings
+            settingsViewModel.onTranslationApiSettingsEvent(
+                OpenAISettingsEvent.UpdateSettings(
+                    if (checked) {
+                        // Keep existing values when re-enabling; seed a non-blank config.
+                        if (current.isBlankConfiguration) current.copy(baseUrl = "https://api.openai.com") else current
                     } else {
                         OpenAISettings()
                     },
@@ -413,19 +426,63 @@ private fun handleTextValueSelection(
     viewState: SettingsViewState,
     settingsViewModel: SettingsViewModel,
 ) {
-    val current = viewState.summaryAIState.settings
-    val updated =
-        when (key) {
-            SettingKey.SummaryApiKey -> current.copy(key = value.trim())
-            SettingKey.SummaryModelId -> current.copy(modelId = value.trim())
-            SettingKey.SummaryTimeoutSeconds -> current.copy(timeoutSeconds = value.trim().toIntOrNull() ?: current.timeoutSeconds)
-            SettingKey.SummaryBaseUrl -> current.copy(baseUrl = value.trim())
-            SettingKey.SummaryAzureDeploymentId -> current.copy(azureDeploymentId = value.trim())
-            SettingKey.SummaryAzureApiVersion -> current.copy(azureApiVersion = value.trim())
-            else -> return
+    val isSummaryKey =
+        key in
+            setOf(
+                SettingKey.SummaryApiKey,
+                SettingKey.SummaryModelId,
+                SettingKey.SummaryTimeoutSeconds,
+                SettingKey.SummaryBaseUrl,
+                SettingKey.SummaryAzureDeploymentId,
+                SettingKey.SummaryAzureApiVersion,
+            )
+    val isTranslationKey =
+        key in
+            setOf(
+                SettingKey.TranslationApiKey,
+                SettingKey.TranslationModelId,
+                SettingKey.TranslationTimeoutSeconds,
+                SettingKey.TranslationBaseUrl,
+                SettingKey.TranslationAzureDeploymentId,
+                SettingKey.TranslationAzureApiVersion,
+            )
+
+    when {
+        isSummaryKey -> {
+            val current = viewState.summaryAIState.settings
+            val updated =
+                when (key) {
+                    SettingKey.SummaryApiKey -> current.copy(key = value.trim())
+                    SettingKey.SummaryModelId -> current.copy(modelId = value.trim())
+                    SettingKey.SummaryTimeoutSeconds -> current.copy(timeoutSeconds = value.trim().toIntOrNull() ?: current.timeoutSeconds)
+                    SettingKey.SummaryBaseUrl -> current.copy(baseUrl = value.trim())
+                    SettingKey.SummaryAzureDeploymentId -> current.copy(azureDeploymentId = value.trim())
+                    SettingKey.SummaryAzureApiVersion -> current.copy(azureApiVersion = value.trim())
+                    else -> return
+                }
+            if (updated != current) {
+                settingsViewModel.onSummaryOpenAISettingsEvent(OpenAISettingsEvent.UpdateSettings(updated))
+            }
         }
-    if (updated != current) {
-        settingsViewModel.onSummaryOpenAISettingsEvent(OpenAISettingsEvent.UpdateSettings(updated))
+
+        isTranslationKey -> {
+            val current = viewState.translationApiState.settings
+            val updated =
+                when (key) {
+                    SettingKey.TranslationApiKey -> current.copy(key = value.trim())
+                    SettingKey.TranslationModelId -> current.copy(modelId = value.trim())
+                    SettingKey.TranslationTimeoutSeconds -> current.copy(timeoutSeconds = value.trim().toIntOrNull() ?: current.timeoutSeconds)
+                    SettingKey.TranslationBaseUrl -> current.copy(baseUrl = value.trim())
+                    SettingKey.TranslationAzureDeploymentId -> current.copy(azureDeploymentId = value.trim())
+                    SettingKey.TranslationAzureApiVersion -> current.copy(azureApiVersion = value.trim())
+                    else -> return
+                }
+            if (updated != current) {
+                settingsViewModel.onTranslationApiSettingsEvent(OpenAISettingsEvent.UpdateSettings(updated))
+            }
+        }
+
+        else -> Unit
     }
 }
 
@@ -648,6 +705,120 @@ private fun SettingsSectionDetailPane(
                                     placeholder = "2024-02-15-preview",
                                     singleLine = true,
                                     enabled = summaryEnabled,
+                                ),
+                            ),
+                            description = "Only input values here if you know you have a model on Azure which needs them.",
+                            onItemClick = onItemClick,
+                            onChoiceSelected = onChoiceSelected,
+                            onTextValueSelected = onTextValueSelected,
+                            viewState = viewState,
+                        )
+                        // TODO add button here which the user can use to Test
+                        // their settings by contacting the API. Show success/falure.
+                    }
+
+                    SettingsSectionId.Translation -> {
+                        val translationState = viewState.translationApiState
+                        val translationEnabled = !translationState.settings.isBlankConfiguration
+                        val configured = translationState.settings.key.isNotBlank() && translationState.settings.modelId.isNotBlank()
+
+                        sectionId.detailGroups(viewState = viewState).forEach { group ->
+                            RoundedSettingsSection(
+                                title = group.title,
+                                description = group.description,
+                                items = group.items,
+                                onItemClick = onItemClick,
+                                onChoiceSelected = onChoiceSelected,
+                                onTextValueSelected = onTextValueSelected,
+                                viewState = viewState,
+                            )
+                        }
+
+                        RoundedSettingsSection(
+                            title = stringResource(R.string.translation_api_settings),
+                            items = listOf(
+                                SwitchItem(
+                                    icon = Icons.Rounded.Translate,
+                                    title = stringResource(R.string.translation_api_settings),
+                                    value = translationEnabled,
+                                    key = SettingKey.TranslationEnabled,
+                                    description = stringResource(R.string.translation_api_settings_info),
+                                ),
+                            ),
+                            description = if (configured) stringResource(R.string.api_provider_summary, stringResource(R.string.provider_openai_compatible)) else stringResource(R.string.ai_not_configured),
+                            onItemClick = onItemClick,
+                            onChoiceSelected = onChoiceSelected,
+                            onTextValueSelected = onTextValueSelected,
+                            viewState = viewState,
+                        )
+
+                        RoundedSettingsSection(
+                            title = stringResource(R.string.provider_openai_compatible),
+                            items = listOf(
+                                TextEntryItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.api_key),
+                                    value = if (translationState.settings.key.isBlank()) null else "••••••••",
+                                    key = SettingKey.TranslationApiKey,
+                                    description = stringResource(R.string.api_key),
+                                    singleLine = true,
+                                    enabled = translationEnabled,
+                                ),
+                                TextEntryItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.model_id),
+                                    value = translationState.settings.modelId.ifBlank { null },
+                                    key = SettingKey.TranslationModelId,
+                                    singleLine = true,
+                                    enabled = translationEnabled,
+                                ),
+                                TextEntryItem(
+                                    icon = Icons.Rounded.Timelapse,
+                                    title = stringResource(R.string.time_out),
+                                    value = translationState.settings.timeoutSeconds.toString(),
+                                    key = SettingKey.TranslationTimeoutSeconds,
+                                    description = stringResource(R.string.time_out_placeholder),
+                                    keyboardType = KeyboardType.Number,
+                                    singleLine = true,
+                                    enabled = translationEnabled,
+                                ),
+                                TextEntryItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.base_url_optional),
+                                    value = translationState.settings.baseUrl.ifBlank { null },
+                                    key = SettingKey.TranslationBaseUrl,
+                                    placeholder = "https://api.openai.com",
+                                    keyboardType = KeyboardType.Uri,
+                                    singleLine = true,
+                                    enabled = translationEnabled,
+                                ),
+                            ),
+                            description = stringResource(R.string.translation_api_settings_info),
+                            onItemClick = onItemClick,
+                            onChoiceSelected = onChoiceSelected,
+                            onTextValueSelected = onTextValueSelected,
+                            viewState = viewState,
+                        )
+
+                        RoundedSettingsSection(
+                            title = stringResource(R.string.provider_azure_openai),
+                            items = listOf(
+                                TextEntryItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.azure_deployment_id),
+                                    value = translationState.settings.azureDeploymentId.ifBlank { null },
+                                    key = SettingKey.TranslationAzureDeploymentId,
+                                    singleLine = true,
+                                    enabled = translationEnabled,
+                                ),
+                                TextEntryItem(
+                                    icon = Icons.Rounded.Api,
+                                    title = stringResource(R.string.azure_api_version),
+                                    value = translationState.settings.azureApiVersion.ifBlank { null },
+                                    key = SettingKey.TranslationAzureApiVersion,
+                                    placeholder = "2024-02-15-preview",
+                                    singleLine = true,
+                                    enabled = translationEnabled,
                                 ),
                             ),
                             description = "Only input values here if you know you have a model on Azure which needs them.",
@@ -924,7 +1095,7 @@ private fun SettingsSectionId.detailGroups(viewState: SettingsViewState): List<S
             listOf(
                 SettingsDetailGroup(
                     title = "Translation",
-                    description = "Translation settings use custom UI in Settings.kt; TODO: embed TranslationApiSection here.",
+                    description = "Translation settings use custom UI in Settings.kt; TODO: embed full TranslationApiSection/language/model management here.",
                     items =
                         listOf(
                             SwitchItem(

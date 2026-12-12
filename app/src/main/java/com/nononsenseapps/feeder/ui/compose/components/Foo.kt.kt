@@ -383,17 +383,23 @@ private fun TextEntryDialog(
             SettingKey.SummaryBaseUrl -> viewState.summaryAIState.settings.baseUrl
             SettingKey.SummaryAzureDeploymentId -> viewState.summaryAIState.settings.azureDeploymentId
             SettingKey.SummaryAzureApiVersion -> viewState.summaryAIState.settings.azureApiVersion
+            SettingKey.TranslationApiKey -> viewState.translationApiState.settings.key
+            SettingKey.TranslationModelId -> viewState.translationApiState.settings.modelId
+            SettingKey.TranslationTimeoutSeconds -> viewState.translationApiState.settings.timeoutSeconds.toString()
+            SettingKey.TranslationBaseUrl -> viewState.translationApiState.settings.baseUrl
+            SettingKey.TranslationAzureDeploymentId -> viewState.translationApiState.settings.azureDeploymentId
+            SettingKey.TranslationAzureApiVersion -> viewState.translationApiState.settings.azureApiVersion
             else -> item.value.orEmpty()
         }
 
     var text by remember(item.key, initialValue) { mutableStateOf(initialValue) }
     val validationError =
         when (item.key) {
-            SettingKey.SummaryTimeoutSeconds -> {
+            SettingKey.SummaryTimeoutSeconds, SettingKey.TranslationTimeoutSeconds -> {
                 val v = text.trim().toIntOrNull()
                 if (v == null || v !in 30..600) "Enter a value between 30 and 600" else null
             }
-            SettingKey.SummaryBaseUrl -> {
+            SettingKey.SummaryBaseUrl, SettingKey.TranslationBaseUrl -> {
                 val v = text.trim()
                 if (v.isNotEmpty() && !v.startsWith("http://") && !v.startsWith("https://")) "URL must start with http:// or https://" else null
             }
@@ -548,6 +554,13 @@ enum class SettingKey {
     SummaryBaseUrl,
     SummaryAzureDeploymentId,
     SummaryAzureApiVersion,
+    TranslationEnabled,
+    TranslationApiKey,
+    TranslationModelId,
+    TranslationTimeoutSeconds,
+    TranslationBaseUrl,
+    TranslationAzureDeploymentId,
+    TranslationAzureApiVersion,
 }
 
 sealed class SectionItem {
