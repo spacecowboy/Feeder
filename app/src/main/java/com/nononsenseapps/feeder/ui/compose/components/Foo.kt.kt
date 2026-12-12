@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ContentAlpha
 import androidx.compose.material.LocalContentAlpha
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -44,18 +46,23 @@ import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TextFormat
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Devices.NEXUS_5
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -137,6 +145,7 @@ fun RoundedSettingsSection(
     selectedSectionId: SettingsSectionId? = null,
     viewState: SettingsViewState? = null,
     onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
+    onTextValueSelected: (SettingKey, String) -> Unit = { _, _ -> },
 ) {
     Column(
         modifier = Modifier,
@@ -163,6 +172,7 @@ fun RoundedSettingsSection(
                             selectedSectionId = selectedSectionId,
                             viewState = viewState,
                             onChoiceSelected = onChoiceSelected,
+                            onTextValueSelected = onTextValueSelected,
                         )
                         if (index != items.lastIndex) {
                             HorizontalDivider(
@@ -189,8 +199,9 @@ fun SectionRow(
     item: SectionItem,
     selectedSectionId: SettingsSectionId?,
     onItemClick: (SectionItemClick) -> Unit,
-    viewState: com.nononsenseapps.feeder.ui.compose.settings.SettingsViewState? = null,
+    viewState: SettingsViewState? = null,
     onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
+    onTextValueSelected: (SettingKey, String) -> Unit = { _, _ -> },
 ) {
     val isSelected = when (item) {
         is SectionItem.SubSection -> item.sectionId == selectedSectionId
@@ -202,13 +213,15 @@ fun SectionRow(
             is SectionItem.SubSection -> true
             is SectionItem.SwitchItem -> item.enabled
             is SectionItem.ActionItem -> item.enabled
+            is SectionItem.TextEntryItem -> item.enabled
         }
 
     val menuKey = when (item) {
         is SectionItem.MultipleChoiceItem -> item.key?.name
+        is SectionItem.TextEntryItem -> item.key?.name
         else -> null
     }
-    var menuExpanded by rememberSaveable(menuKey, item is SectionItem.MultipleChoiceItem) { mutableStateOf(false) }
+    var menuExpanded by rememberSaveable(menuKey, item::class.simpleName) { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -224,6 +237,7 @@ fun SectionRow(
                                 is SectionItem.SubSection -> onItemClick(item.onClick())
                                 is SectionItem.SwitchItem -> onItemClick(item.onClick(!item.value))
                                 is SectionItem.ActionItem -> onItemClick(item.onClick())
+                                is SectionItem.TextEntryItem -> if (item.key != null) menuExpanded = true else onItemClick(item.onClick())
                             }
                         },
                     )
@@ -251,6 +265,7 @@ fun SectionRow(
                     onItemClick(item.onClick(value))
                 }
                 is SectionItem.ActionItem -> ActionItemRow(item)
+                is SectionItem.TextEntryItem -> TextEntryRow(item)
             }
         }
 
@@ -262,6 +277,19 @@ fun SectionRow(
                 onDismissRequest = { menuExpanded = false },
                 onSelect = { value ->
                     onChoiceSelected(item.key, value)
+                    menuExpanded = false
+                },
+            )
+        }
+
+        if (viewState != null && item is SectionItem.TextEntryItem && item.key != null) {
+            TextEntryDialog(
+                expanded = menuExpanded,
+                item = item,
+                viewState = viewState,
+                onDismissRequest = { menuExpanded = false },
+                onConfirm = { value ->
+                    onTextValueSelected(item.key, value)
                     menuExpanded = false
                 },
             )
@@ -321,6 +349,93 @@ fun RowScope.ActionItemRow(item: SectionItem.ActionItem) {
     }
     Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
+
+@Composable
+fun RowScope.TextEntryRow(item: SectionItem.TextEntryItem) {
+    Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
+        Text(item.title)
+        if (item.description != null) {
+            Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    item.value?.let {
+        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+        Spacer(Modifier.width(8.dp))
+    }
+//    Icon(Icons.Default.TextFields, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun TextEntryDialog(
+    expanded: Boolean,
+    item: SectionItem.TextEntryItem,
+    viewState: SettingsViewState,
+    onDismissRequest: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    if (!expanded) return
+
+    val initialValue =
+        when (item.key) {
+            SettingKey.SummaryApiKey -> viewState.summaryAIState.settings.key
+            SettingKey.SummaryModelId -> viewState.summaryAIState.settings.modelId
+            SettingKey.SummaryTimeoutSeconds -> viewState.summaryAIState.settings.timeoutSeconds.toString()
+            SettingKey.SummaryBaseUrl -> viewState.summaryAIState.settings.baseUrl
+            SettingKey.SummaryAzureDeploymentId -> viewState.summaryAIState.settings.azureDeploymentId
+            SettingKey.SummaryAzureApiVersion -> viewState.summaryAIState.settings.azureApiVersion
+            else -> item.value.orEmpty()
+        }
+
+    var text by remember(item.key, initialValue) { mutableStateOf(initialValue) }
+    val validationError =
+        when (item.key) {
+            SettingKey.SummaryTimeoutSeconds -> {
+                val v = text.trim().toIntOrNull()
+                if (v == null || v !in 30..600) "Enter a value between 30 and 600" else null
+            }
+            SettingKey.SummaryBaseUrl -> {
+                val v = text.trim()
+                if (v.isNotEmpty() && !v.startsWith("http://") && !v.startsWith("https://")) "URL must start with http:// or https://" else null
+            }
+            else -> null
+        }
+
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(item.title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item.description?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium)
+                }
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = item.singleLine,
+                    placeholder = item.placeholder?.let { ph -> { Text(ph) } },
+                    keyboardOptions = KeyboardOptions(keyboardType = item.keyboardType),
+                    isError = validationError != null,
+                    supportingText = validationError?.let { err -> { Text(err) } },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(text) },
+                enabled = validationError == null,
+            ) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
+}
+
 
 private data class ChoiceOption<T : Any>(
     val value: T,
@@ -426,6 +541,13 @@ enum class SettingKey {
     TranslateArticlePreviewsByDefault,
     TranslateArticlesByDefault,
     PreferredTranslationLanguage,
+    SummaryEnabled,
+    SummaryApiKey,
+    SummaryModelId,
+    SummaryTimeoutSeconds,
+    SummaryBaseUrl,
+    SummaryAzureDeploymentId,
+    SummaryAzureApiVersion,
 }
 
 sealed class SectionItem {
@@ -472,6 +594,20 @@ sealed class SectionItem {
     ) : SectionItem() {
         fun onClick() = SectionItemClick.ActionItemClicked(key = key)
     }
+
+    data class TextEntryItem(
+        override val icon: ImageVector?,
+        val title: String,
+        val value: String? = null,
+        val key: SettingKey? = null,
+        val enabled: Boolean = true,
+        val description: String? = null,
+        val placeholder: String? = null,
+        val keyboardType: KeyboardType = KeyboardType.Text,
+        val singleLine: Boolean = true,
+    ) : SectionItem() {
+        fun onClick() = SectionItemClick.TextEntryItemClicked(key = key)
+    }
 }
 
 sealed class SectionItemClick {
@@ -489,6 +625,10 @@ sealed class SectionItemClick {
     ) : SectionItemClick()
 
     data class ActionItemClicked(
+        val key: SettingKey?,
+    ) : SectionItemClick()
+
+    data class TextEntryItemClicked(
         val key: SettingKey?,
     ) : SectionItemClick()
 }

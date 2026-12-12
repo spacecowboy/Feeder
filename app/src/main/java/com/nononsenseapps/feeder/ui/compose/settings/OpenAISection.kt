@@ -1157,7 +1157,7 @@ private fun OpenAIModelsStatus(
     }
 }
 
-private enum class AIProviderPreset(
+internal enum class AIProviderPreset(
     val titleRes: Int,
     val supportsSummary: Boolean,
     val supportsTranslation: Boolean,
@@ -1212,6 +1212,8 @@ private enum class AIProviderPreset(
         endpoint = "",
     ),
     ;
+
+    fun toSettings(existing: OpenAISettings): OpenAISettings = applyTo(existing)
 
     fun applyTo(settings: OpenAISettings): OpenAISettings =
         when (this) {
@@ -1325,7 +1327,7 @@ private fun TranslationApiSectionEditPreview() {
     )
 }
 
-private fun OpenAISettings.validationMessage(
+internal fun OpenAISettings.validationMessage(
     provider: AIProviderPreset,
     modelsResult: OpenAIModelsState,
     context: Context,
@@ -1388,7 +1390,7 @@ private fun OpenAISettings.validationMessage(
     }
 }
 
-private fun OpenAIModelsState.matches(settings: OpenAISettings): Boolean =
+internal fun OpenAIModelsState.matches(settings: OpenAISettings): Boolean =
     when (this) {
         is OpenAIModelsState.Error -> this.settings == settings
         is OpenAIModelsState.Loading -> this.settings == settings

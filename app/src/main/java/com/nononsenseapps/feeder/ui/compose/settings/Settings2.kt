@@ -41,16 +41,20 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.FormatAlignJustify
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.InstallDesktop
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.ModelTraining
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Pages
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PermMedia
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.PsychologyAlt
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Speaker
@@ -117,6 +121,9 @@ import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionsPane
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
+import com.nononsenseapps.feeder.archmodel.OpenAISettings
+import com.nononsenseapps.feeder.openai.isBlankConfiguration
+import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -163,6 +170,7 @@ fun Settings2Screen(
                 is SectionItemClick.SubSectionClicked -> Unit
                 is SectionItemClick.SwitchItemClicked -> handleSwitchSetting(event.key, event.newValue, settingsViewModel)
                 is SectionItemClick.ChoiceItemClicked -> Unit
+                is SectionItemClick.TextEntryItemClicked -> Unit
                 is SectionItemClick.ActionItemClicked -> handleActionSetting(
                     key = event.key,
                     onNavigateToSyncScreen = onNavigateToSyncScreen,
@@ -172,6 +180,9 @@ fun Settings2Screen(
         },
         onChoiceSelected = { key, selected ->
             handleChoiceSelection(key = key, selected = selected, settingsViewModel = settingsViewModel)
+        },
+        onTextValueSelected = { key, value ->
+            handleTextValueSelection(key = key, value = value, viewState = viewState, settingsViewModel = settingsViewModel)
         },
         onTextSettingsEvent = textSettingsViewModel::onEvent,
         onSummaryAIEvent = settingsViewModel::onSummaryOpenAISettingsEvent,
@@ -187,6 +198,7 @@ private fun Settings2ScreenContent(
     modifier: Modifier = Modifier,
     onSettingEvent: (SectionItemClick) -> Unit = {},
     onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
+    onTextValueSelected: (SettingKey, String) -> Unit = { _, _ -> },
     onTextSettingsEvent: (FontSettingsEvent) -> Unit = {},
     onSummaryAIEvent: (OpenAISettingsEvent) -> Unit = {},
 ) {
@@ -217,6 +229,7 @@ private fun Settings2ScreenContent(
             is SectionItemClick.SwitchItemClicked,
             is SectionItemClick.ChoiceItemClicked,
             is SectionItemClick.ActionItemClicked,
+            is SectionItemClick.TextEntryItemClicked,
                 -> onSettingEvent(clickedValue)
         }
     }
@@ -273,6 +286,7 @@ private fun Settings2ScreenContent(
                                 textSettingsViewState = textSettingsViewState,
                                 onItemClick = ::handleItemClick,
                                 onChoiceSelected = onChoiceSelected,
+                                onTextValueSelected = onTextValueSelected,
                                 onTextSettingsEvent = onTextSettingsEvent,
                                 onSummaryAIEvent = onSummaryAIEvent,
                                 showBack = false,
@@ -339,6 +353,19 @@ private fun handleSwitchSetting(key: SettingKey?, checked: Boolean, settingsView
         SettingKey.TranslateArticlePreviewsByDefault -> settingsViewModel.setTranslateArticlePreviewsByDefault(checked)
         SettingKey.TranslateArticlesByDefault -> settingsViewModel.setTranslateArticlesByDefault(checked)
         SettingKey.UseDetectLanguage -> settingsViewModel.setUseDetectLanguage(checked)
+        SettingKey.SummaryEnabled -> {
+            val current = settingsViewModel.viewState.value.summaryAIState.settings
+            settingsViewModel.onSummaryOpenAISettingsEvent(
+                OpenAISettingsEvent.UpdateSettings(
+                    if (checked) {
+                        // Keep existing values when re-enabling; seed timeout for a non-blank config.
+                        if (current.isBlankConfiguration) current.copy(timeoutSeconds = 30) else current
+                    } else {
+                        OpenAISettings()
+                    },
+                ),
+            )
+        }
         else -> Unit
     }
 }
@@ -375,7 +402,30 @@ private fun handleChoiceSelection(
         SettingKey.LinkOpener -> settingsViewModel.setLinkOpener((selected as com.nononsenseapps.feeder.archmodel.LinkOpener))
         SettingKey.SyncFrequency -> settingsViewModel.setSyncFrequency((selected as com.nononsenseapps.feeder.archmodel.SyncFrequency))
         SettingKey.MaxItemsPerFeed -> settingsViewModel.setMaxCountPerFeed(selected as Int)
+
         else -> Unit
+    }
+}
+
+private fun handleTextValueSelection(
+    key: SettingKey,
+    value: String,
+    viewState: SettingsViewState,
+    settingsViewModel: SettingsViewModel,
+) {
+    val current = viewState.summaryAIState.settings
+    val updated =
+        when (key) {
+            SettingKey.SummaryApiKey -> current.copy(key = value.trim())
+            SettingKey.SummaryModelId -> current.copy(modelId = value.trim())
+            SettingKey.SummaryTimeoutSeconds -> current.copy(timeoutSeconds = value.trim().toIntOrNull() ?: current.timeoutSeconds)
+            SettingKey.SummaryBaseUrl -> current.copy(baseUrl = value.trim())
+            SettingKey.SummaryAzureDeploymentId -> current.copy(azureDeploymentId = value.trim())
+            SettingKey.SummaryAzureApiVersion -> current.copy(azureApiVersion = value.trim())
+            else -> return
+        }
+    if (updated != current) {
+        settingsViewModel.onSummaryOpenAISettingsEvent(OpenAISettingsEvent.UpdateSettings(updated))
     }
 }
 
@@ -447,6 +497,7 @@ private data class SettingsPocTwoPaneScene<T : Any>(
                         showBack = false,
                         onItemClick = {},
                         onChoiceSelected = { _, _ -> },
+                        onTextValueSelected = { _, _ -> },
                         onTextSettingsEvent = {},
                         onSummaryAIEvent = {},
                         onBack = {},
@@ -471,6 +522,7 @@ private fun SettingsSectionDetailPane(
     showBack: Boolean,
     onItemClick: (SectionItemClick) -> Unit,
     onChoiceSelected: (SettingKey, Any) -> Unit,
+    onTextValueSelected: (SettingKey, String) -> Unit,
     onTextSettingsEvent: (FontSettingsEvent) -> Unit,
     onSummaryAIEvent: (OpenAISettingsEvent) -> Unit,
     onBack: () -> Unit,
@@ -507,79 +559,101 @@ private fun SettingsSectionDetailPane(
                     }
 
                     SettingsSectionId.Summary -> {
-                        // TODO Provider setting is probably not necessary
+                        val summaryState = viewState.summaryAIState
+                        val summaryEnabled = !summaryState.settings.isBlankConfiguration
+                        val configured = summaryState.settings.key.isNotBlank() && summaryState.settings.modelId.isNotBlank()
+
                         RoundedSettingsSection(
                             title = stringResource(R.string.summary_api_settings),
                             items = listOf(
-                                MultipleChoiceItem(
+                                SwitchItem(
                                     icon = Icons.Rounded.Api,
-                                    title = stringResource(R.string.ai_provider),
-                                    // TODO right value and key
-                                    value = "none",
-                                    key = SettingKey.Theme,
+                                    title = stringResource(R.string.summarize),
+                                    value = summaryEnabled,
+                                    key = SettingKey.SummaryEnabled,
+                                    description = stringResource(R.string.summary_api_settings_info),
                                 ),
                             ),
+                            description = if (configured) stringResource(R.string.api_provider_summary, stringResource(R.string.provider_openai_compatible)) else stringResource(R.string.ai_not_configured),
                             onItemClick = onItemClick,
                             onChoiceSelected = onChoiceSelected,
+                            onTextValueSelected = onTextValueSelected,
                             viewState = viewState,
                         )
+
                         RoundedSettingsSection(
                             title = stringResource(R.string.provider_openai_compatible),
                             items = listOf(
-                                // TODO need a text entry setting
-                                MultipleChoiceItem(
+                                TextEntryItem(
                                     icon = Icons.Rounded.Api,
                                     title = stringResource(R.string.api_key),
-                                    value = "***",
+                                    value = if (summaryState.settings.key.isBlank()) null else "••••••••",
+                                    key = SettingKey.SummaryApiKey,
+                                    description = stringResource(R.string.api_key),
+                                    singleLine = true,
+                                    enabled = summaryEnabled,
                                 ),
-                                MultipleChoiceItem(
+                                TextEntryItem(
                                     icon = Icons.Rounded.Api,
                                     title = stringResource(R.string.model_id),
-                                    // TODO right value and key
-                                    value = null,
-                                    key = SettingKey.Theme,
+                                    value = summaryState.settings.modelId.ifBlank { null },
+                                    key = SettingKey.SummaryModelId,
+                                    singleLine = true,
+                                    enabled = summaryEnabled,
                                 ),
-                                // TODO need a text entry setting, integer keyboard and validation
-                                MultipleChoiceItem(
+                                TextEntryItem(
                                     icon = Icons.Rounded.Timelapse,
                                     title = stringResource(R.string.time_out),
-                                    value = null,
-                                    key = SettingKey.Theme,
+                                    value = summaryState.settings.timeoutSeconds.toString(),
+                                    key = SettingKey.SummaryTimeoutSeconds,
+                                    description = stringResource(R.string.time_out_placeholder),
+                                    keyboardType = KeyboardType.Number,
+                                    singleLine = true,
+                                    enabled = summaryEnabled,
                                 ),
-                                // TODO need text entry setting, URL keyboard and validation rules
-                                MultipleChoiceItem(
+                                TextEntryItem(
                                     icon = Icons.Rounded.Api,
                                     title = stringResource(R.string.base_url_optional),
-                                    value = null,
-                                    key = SettingKey.Theme,
+                                    value = summaryState.settings.baseUrl.ifBlank { null },
+                                    key = SettingKey.SummaryBaseUrl,
+                                    placeholder = "https://api.openai.com",
+                                    keyboardType = KeyboardType.Uri,
+                                    singleLine = true,
+                                    enabled = summaryEnabled,
                                 ),
                             ),
-                            description = "Some kind of text here seems reasonable",
+                            description = stringResource(R.string.summary_api_settings_info),
                             onItemClick = onItemClick,
                             onChoiceSelected = onChoiceSelected,
+                            onTextValueSelected = onTextValueSelected,
                             viewState = viewState,
                         )
-                        // TODO only display if azure provider is selected? Alternatively
-                        // have it disabled until azure provider selected.
+
                         RoundedSettingsSection(
                             title = stringResource(R.string.provider_azure_openai),
                             items = listOf(
-                                // TODO need a text entry setting
-                                MultipleChoiceItem(
+                                TextEntryItem(
                                     icon = Icons.Rounded.Api,
                                     title = stringResource(R.string.azure_deployment_id),
-                                    value = "",
+                                    value = summaryState.settings.azureDeploymentId.ifBlank { null },
+                                    key = SettingKey.SummaryAzureDeploymentId,
+                                    singleLine = true,
+                                    enabled = summaryEnabled,
                                 ),
-                                // TODO need a text entry setting
-                                MultipleChoiceItem(
+                                TextEntryItem(
                                     icon = Icons.Rounded.Api,
                                     title = stringResource(R.string.azure_api_version),
-                                    value = "",
+                                    value = summaryState.settings.azureApiVersion.ifBlank { null },
+                                    key = SettingKey.SummaryAzureApiVersion,
+                                    placeholder = "2024-02-15-preview",
+                                    singleLine = true,
+                                    enabled = summaryEnabled,
                                 ),
                             ),
                             description = "Only input values here if you know you have a model on Azure which needs them.",
                             onItemClick = onItemClick,
                             onChoiceSelected = onChoiceSelected,
+                            onTextValueSelected = onTextValueSelected,
                             viewState = viewState,
                         )
                         // TODO add button here which the user can use to Test
@@ -594,6 +668,7 @@ private fun SettingsSectionDetailPane(
                                 items = group.items,
                                 onItemClick = onItemClick,
                                 onChoiceSelected = onChoiceSelected,
+                                onTextValueSelected = onTextValueSelected,
                                 viewState = viewState,
                             )
                         }
@@ -1051,6 +1126,7 @@ private fun SettingsSectionDetailPreview(sectionId: SettingsSectionId) {
                 showBack = false,
                 onItemClick = {},
                 onChoiceSelected = { _, _ -> },
+                onTextValueSelected = { _, _ -> },
                 onTextSettingsEvent = {},
                 onSummaryAIEvent = {},
                 onBack = {},
