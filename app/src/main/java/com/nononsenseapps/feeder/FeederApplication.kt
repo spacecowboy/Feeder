@@ -223,7 +223,6 @@ class FeederApplication :
     override fun onTerminate() {
         applicationCoroutineScope.cancel("Application is being terminated")
         ttsStateHolder.shutdown()
-        podcastPlayerStateHolder.shutdown()
         super.onTerminate()
     }
 

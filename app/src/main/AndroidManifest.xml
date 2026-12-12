@@ -188,6 +188,15 @@
     </service>
 
     <service
+      android:name=".model.PodcastPlaybackService"
+      android:exported="true"
+      android:foregroundServiceType="mediaPlayback">
+      <intent-filter>
+        <action android:name="androidx.media3.session.MediaSessionService" />
+      </intent-filter>
+    </service>
+
+    <service
       android:name=".background.FeederJobService"
       android:permission="android.permission.BIND_JOB_SERVICE" />
 
