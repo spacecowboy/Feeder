@@ -336,6 +336,9 @@
   <string name="base_url_optional">Base URL (optional)</string>
   <string name="translation_endpoint">Translation endpoint</string>
   <string name="azure_api_version">Azure API version</string>
+  <string name="summary_prompt">Summary prompt</string>
+  <string name="summary_prompt_description">System prompt sent to the AI when summarizing. Replaces the built-in prompt completely. Leave unchanged to use the built-in prompt.</string>
+  <string name="summary_prompt_restore_default">Restore default prompt</string>
   <string name="touch_to_play_audio">Touch to play audio</string>
   <string name="title_unread_count" translatable="false">(%1$d)</string>
   <string name="show_title_unread_count">Show unread article count in title</string>

@@ -548,6 +548,7 @@ class SettingsStore(
                 azureApiVersion = sp.getStringNonNull(PREF_OPENAI_AZURE_VERSION, ""),
                 azureDeploymentId = sp.getStringNonNull(PREF_OPENAI_AZURE_DEPLOYMENT_ID, ""),
                 timeoutSeconds = sp.getInt(PREF_OPENAI_REQUEST_TIMEOUT_SECONDS, 30),
+                summaryPrompt = sp.getStringNonNull(PREF_OPENAI_SUMMARY_PROMPT, ""),
             ),
         )
     val openAiSettings = _openAiSettings.asStateFlow()
@@ -562,6 +563,7 @@ class SettingsStore(
             .putString(PREF_OPENAI_AZURE_VERSION, value.azureApiVersion)
             .putString(PREF_OPENAI_AZURE_DEPLOYMENT_ID, value.azureDeploymentId)
             .putInt(PREF_OPENAI_REQUEST_TIMEOUT_SECONDS, value.timeoutSeconds)
+            .putString(PREF_OPENAI_SUMMARY_PROMPT, value.summaryPrompt)
             .apply()
     }
 
@@ -766,6 +768,7 @@ const val PREF_OPENAI_URL = "pref_openai_url"
 const val PREF_OPENAI_AZURE_VERSION = "pref_openai_azure_version"
 const val PREF_OPENAI_AZURE_DEPLOYMENT_ID = "pref_openai_azure_deployment_id"
 const val PREF_OPENAI_REQUEST_TIMEOUT_SECONDS = "pref_openai_request_timeout_seconds"
+const val PREF_OPENAI_SUMMARY_PROMPT = "pref_openai_summary_prompt"
 
 // Keep the legacy persisted key name for preference and OPML compatibility.
 const val PREF_PREFERRED_TRANSLATION_LANGUAGE = "pref_openai_translation_language"
@@ -930,6 +933,7 @@ data class OpenAISettings(
     val azureApiVersion: String = "",
     val azureDeploymentId: String = "",
     val key: String = "",
+    val summaryPrompt: String = "",
 )
 
 typealias TranslationApiSettings = OpenAISettings
