@@ -146,6 +146,7 @@ fun RoundedSettingsSection(
     viewState: SettingsViewState? = null,
     onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
     onTextValueSelected: (SettingKey, String) -> Unit = { _, _ -> },
+    showOnlyBergamotLanguages: Boolean = true,
 ) {
     Column(
         modifier = Modifier,
@@ -173,6 +174,7 @@ fun RoundedSettingsSection(
                             viewState = viewState,
                             onChoiceSelected = onChoiceSelected,
                             onTextValueSelected = onTextValueSelected,
+                            showOnlyBergamotLanguages = showOnlyBergamotLanguages,
                         )
                         if (index != items.lastIndex) {
                             HorizontalDivider(
@@ -202,6 +204,7 @@ fun SectionRow(
     viewState: SettingsViewState? = null,
     onChoiceSelected: (SettingKey, Any) -> Unit = { _, _ -> },
     onTextValueSelected: (SettingKey, String) -> Unit = { _, _ -> },
+    showOnlyBergamotLanguages: Boolean = true,
 ) {
     val isSelected = when (item) {
         is SectionItem.SubSection -> item.sectionId == selectedSectionId
@@ -274,6 +277,7 @@ fun SectionRow(
                 expanded = menuExpanded,
                 key = item.key,
                 viewState = viewState,
+                showOnlyBergamotLanguages = showOnlyBergamotLanguages,
                 onDismissRequest = { menuExpanded = false },
                 onSelect = { value ->
                     onChoiceSelected(item.key, value)
@@ -384,11 +388,7 @@ private fun TextEntryDialog(
             SettingKey.SummaryAzureDeploymentId -> viewState.summaryAIState.settings.azureDeploymentId
             SettingKey.SummaryAzureApiVersion -> viewState.summaryAIState.settings.azureApiVersion
             SettingKey.TranslationApiKey -> viewState.translationApiState.settings.key
-            SettingKey.TranslationModelId -> viewState.translationApiState.settings.modelId
             SettingKey.TranslationTimeoutSeconds -> viewState.translationApiState.settings.timeoutSeconds.toString()
-            SettingKey.TranslationBaseUrl -> viewState.translationApiState.settings.baseUrl
-            SettingKey.TranslationAzureDeploymentId -> viewState.translationApiState.settings.azureDeploymentId
-            SettingKey.TranslationAzureApiVersion -> viewState.translationApiState.settings.azureApiVersion
             else -> item.value.orEmpty()
         }
 
@@ -399,7 +399,7 @@ private fun TextEntryDialog(
                 val v = text.trim().toIntOrNull()
                 if (v == null || v !in 30..600) "Enter a value between 30 and 600" else null
             }
-            SettingKey.SummaryBaseUrl, SettingKey.TranslationBaseUrl -> {
+            SettingKey.SummaryBaseUrl -> {
                 val v = text.trim()
                 if (v.isNotEmpty() && !v.startsWith("http://") && !v.startsWith("https://")) "URL must start with http:// or https://" else null
             }
@@ -453,6 +453,7 @@ private fun ChoiceDropdownMenu(
     expanded: Boolean,
     key: SettingKey,
     viewState: SettingsViewState,
+    showOnlyBergamotLanguages: Boolean,
     onDismissRequest: () -> Unit,
     onSelect: (Any) -> Unit,
 ) {
@@ -472,6 +473,18 @@ private fun ChoiceDropdownMenu(
                     .map { ChoiceOption(it, it.asLinkOpenerOption().name) }
             SettingKey.SyncFrequency -> SyncFrequency.entries.map { ChoiceOption(it, it.asSyncFreqOption().name) }
             SettingKey.MaxItemsPerFeed -> listOf(25, 50, 100, 200, 500, 1000).map { ChoiceOption(it, it.toString()) }
+            SettingKey.TranslationProvider ->
+                com.nononsenseapps.feeder.ui.compose.settings.AIProviderPreset.availableFor(com.nononsenseapps.feeder.ui.compose.settings.OpenAISectionType.Translation)
+                    .map { ChoiceOption(it, stringResource(it.titleRes)) }
+            SettingKey.PreferredTranslationLanguage -> {
+                val provider = com.nononsenseapps.feeder.ui.compose.settings.AIProviderPreset.fromSettings(viewState.translationApiState.settings)
+                val options =
+                    com.nononsenseapps.feeder.ui.compose.settings.translationLanguageOptions(
+                        provider = provider,
+                        showOnlyBergamotLanguages = provider == com.nononsenseapps.feeder.ui.compose.settings.AIProviderPreset.LOCAL_TRANSLATION && showOnlyBergamotLanguages,
+                    )
+                options.map { ChoiceOption(it.code, it.label) }
+            }
             else -> emptyList()
         }
 
@@ -487,6 +500,8 @@ private fun ChoiceDropdownMenu(
             SettingKey.LinkOpener -> viewState.linkOpener
             SettingKey.SyncFrequency -> viewState.syncFrequency
             SettingKey.MaxItemsPerFeed -> viewState.maximumCountPerFeed
+            SettingKey.TranslationProvider -> com.nononsenseapps.feeder.ui.compose.settings.AIProviderPreset.fromSettings(viewState.translationApiState.settings)
+            SettingKey.PreferredTranslationLanguage -> viewState.preferredTranslationLanguage
             else -> null
         }
 
@@ -554,13 +569,10 @@ enum class SettingKey {
     SummaryBaseUrl,
     SummaryAzureDeploymentId,
     SummaryAzureApiVersion,
-    TranslationEnabled,
+    TranslationProvider,
+    PreferredTranslationLanguageShowOnlyBergamot,
     TranslationApiKey,
-    TranslationModelId,
     TranslationTimeoutSeconds,
-    TranslationBaseUrl,
-    TranslationAzureDeploymentId,
-    TranslationAzureApiVersion,
 }
 
 sealed class SectionItem {

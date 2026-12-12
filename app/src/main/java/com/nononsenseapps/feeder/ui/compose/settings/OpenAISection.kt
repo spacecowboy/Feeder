@@ -754,7 +754,7 @@ private fun BergamotLanguagesOnlySwitch(
 }
 
 @Composable
-private fun preferredTranslationLanguageDescription(
+internal fun preferredTranslationLanguageDescription(
     provider: AIProviderPreset,
     selectedLanguage: TranslationLanguageOption?,
 ): String {
@@ -773,7 +773,7 @@ private fun preferredTranslationLanguageDescription(
     }
 }
 
-private data class TranslationLanguageOption(
+internal data class TranslationLanguageOption(
     val code: String,
     val name: String,
 ) {
@@ -786,7 +786,7 @@ private data class TranslationLanguageOption(
         }
 }
 
-private fun translationLanguageOptions(
+internal fun translationLanguageOptions(
     provider: AIProviderPreset,
     showOnlyBergamotLanguages: Boolean,
 ): List<TranslationLanguageOption> {
@@ -804,7 +804,7 @@ private fun translationLanguageOptions(
     }
 }
 
-private fun translationLanguageOption(
+internal fun translationLanguageOption(
     provider: AIProviderPreset,
     language: String,
 ): TranslationLanguageOption? {
@@ -834,7 +834,7 @@ private fun translationLanguageOption(
     return null
 }
 
-private fun isoLanguageOptions(): List<TranslationLanguageOption> =
+internal fun isoLanguageOptions(): List<TranslationLanguageOption> =
     Locale
         .getISOLanguages()
         .mapNotNull { code ->
@@ -847,7 +847,7 @@ private fun isoLanguageOptions(): List<TranslationLanguageOption> =
         }.distinctBy { it.code.lowercase(Locale.ROOT) }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, TranslationLanguageOption::name))
 
-private fun deepLTargetLanguageOptions(): List<TranslationLanguageOption> =
+internal fun deepLTargetLanguageOptions(): List<TranslationLanguageOption> =
     listOf(
         TranslationLanguageOption("ACE", "Acehnese"),
         TranslationLanguageOption("AF", "Afrikaans"),
