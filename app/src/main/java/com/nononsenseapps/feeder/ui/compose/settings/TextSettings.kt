@@ -3,7 +3,6 @@ package com.nononsenseapps.feeder.ui.compose.settings
 import android.content.res.Configuration.UI_MODE_NIGHT_NO
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,15 +20,11 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.ContentAlpha
-import androidx.compose.material.LocalContentAlpha
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BugReport
@@ -46,7 +41,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -58,8 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -278,8 +270,6 @@ fun TextSettingsDualPane(
     }
 }
 
-// ─── Card group wrapper (same pattern as SettingsCardGroup in Settings.kt) ──
-
 @Composable
 private fun TextSettingsCardGroup(
     title: String,
@@ -308,8 +298,6 @@ private fun TextSettingsCardGroup(
         }
     }
 }
-
-// ─── Content composables ─────────────────────────────────────────────────────
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -554,8 +542,6 @@ fun ColumnScope.PreviewFontContent(
     }
 }
 
-// ─── Option data class ───────────────────────────────────────────────────────
-
 @Immutable
 data class UiFontOption(
     val name: String,
@@ -579,8 +565,6 @@ data class UiFontOption(
             )
     }
 }
-
-// ─── Previews ────────────────────────────────────────────────────────────────
 
 @Composable
 @PreviewThemes
