@@ -553,7 +553,8 @@ private fun SettingsSectionDetailPane(
                                     SectionItem.TextEntryItem(
                                         icon = Icons.Rounded.Api,
                                         title = stringResource(R.string.base_url_optional),
-                                        value = summaryState.settings.baseUrl,
+                                        // Always show the effective endpoint, even when nothing is stored yet.
+                                        value = summaryState.settings.baseUrl.ifBlank { "https://api.openai.com" },
                                         key = "summary_base_url",
                                         placeholder = "https://api.openai.com",
                                         keyboardType = KeyboardType.Uri,
