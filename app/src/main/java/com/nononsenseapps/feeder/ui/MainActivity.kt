@@ -39,8 +39,20 @@ import com.nononsenseapps.feeder.ui.compose.navigation.FeedRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsAppearanceDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsAppearanceRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsArticleListDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsArticleListRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsBackupDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsBackupRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.SettingsDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsMoreFeaturesDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsMoreFeaturesRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsReaderDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsReaderRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.SettingsRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsSyncDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.SettingsSyncRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.TextSettingsDestination
@@ -203,6 +215,24 @@ class MainActivity : DIAwareComponentActivity() {
                 }
                 entry<SettingsRoute> {
                     SettingsDestination.Render(navigator = navigator)
+                }
+                entry<SettingsAppearanceRoute> {
+                    SettingsAppearanceDestination.Render(navigator = navigator)
+                }
+                entry<SettingsSyncRoute> {
+                    SettingsSyncDestination.Render(navigator = navigator)
+                }
+                entry<SettingsArticleListRoute> {
+                    SettingsArticleListDestination.Render(navigator = navigator)
+                }
+                entry<SettingsReaderRoute> {
+                    SettingsReaderDestination.Render(navigator = navigator)
+                }
+                entry<SettingsMoreFeaturesRoute> {
+                    SettingsMoreFeaturesDestination.Render(navigator = navigator)
+                }
+                entry<SettingsBackupRoute> {
+                    SettingsBackupDestination.Render(navigator = navigator)
                 }
                 entry<SyncScreenRoute> { route ->
                     SyncScreenDestination.Render(route = route, navigator = navigator)
