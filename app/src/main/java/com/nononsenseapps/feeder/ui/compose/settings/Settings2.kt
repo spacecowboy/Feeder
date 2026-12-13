@@ -3,11 +3,6 @@ package com.nononsenseapps.feeder.ui.compose.settings
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -203,14 +198,24 @@ private fun Settings2ScreenContent(
 ) {
     var showOnlyBergamotLanguages by rememberSaveable { mutableStateOf(true) }
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
-    val backStack = rememberNavBackStack(SettingsPocListRoute)
     val isTwoPane = isTwoPaneLayout()
+    val initialRoutes =
+        if (isTwoPane) {
+            arrayOf<NavKey>(
+                SettingsPocListRoute,
+                SettingsPocDetailRoute(SettingsSectionId.Theme.name),
+            )
+        } else {
+            arrayOf<NavKey>(SettingsPocListRoute)
+        }
+    val backStack = rememberNavBackStack(*initialRoutes)
     val sceneStrategy = remember(isTwoPane) { SettingsPocSceneStrategy<NavKey>(isTwoPane = isTwoPane) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
-    // Wide mode should open with a useful default detail visible.
-    LaunchedEffect(isTwoPane) {
-        if (isTwoPane && backStack.lastOrNull() !is SettingsPocDetailRoute) {
+    // Wide mode always shows a detail pane, so seed (or repair) the default selection.
+    val currentSection = (backStack.lastOrNull() as? SettingsPocDetailRoute)?.section()
+    LaunchedEffect(isTwoPane, currentSection) {
+        if (isTwoPane && currentSection == null) {
             backStack.openSettingsSection(SettingsSectionId.Theme)
         }
     }
@@ -282,7 +287,9 @@ private fun Settings2ScreenContent(
                             metadata = settingsPocDetailPaneMetadata(),
                         ) { route ->
                             SettingsSectionDetailPane(
-                                sectionId = route.section(),
+                                // A detail route should always resolve; stale/removed sections
+                                // fall back to the default so the pane never renders as empty.
+                                sectionId = route.section() ?: SettingsSectionId.Theme,
                                 viewState = viewState,
                                 textSettingsViewState = textSettingsViewState,
                                 showOnlyBergamotLanguages = showOnlyBergamotLanguages,
@@ -332,35 +339,33 @@ private class SettingsPocSceneStrategy<T : Any>(
         val listEntry = entries.lastOrNull { it.metadata[SETTINGS_POC_LIST_PANE_KEY] == true } ?: return null
         val lastEntry = entries.lastOrNull() ?: return null
 
-        return when {
-            lastEntry.metadata[SETTINGS_POC_DETAIL_PANE_KEY] == true ->
-                SettingsPocTwoPaneScene(
-                    listEntry = listEntry,
-                    detailEntry = lastEntry,
-                    previousEntries = entries.dropLast(1),
-                )
-
-            lastEntry.metadata[SETTINGS_POC_LIST_PANE_KEY] == true ->
-                SettingsPocTwoPaneScene(
-                    listEntry = listEntry,
-                    detailEntry = null,
-                    previousEntries = entries.dropLast(1),
-                )
-
-            else -> null
+        // Without a detail entry there is nothing to show in the right pane. Rendering the list
+        // alone (instead of a placeholder) guarantees the placeholder is never displayed and no
+        // transient relocation of the list is required.
+        if (lastEntry.metadata[SETTINGS_POC_DETAIL_PANE_KEY] != true) {
+            return null
         }
+
+        return SettingsPocTwoPaneScene(
+            listEntry = listEntry,
+            detailEntry = lastEntry,
+            // Both panes form a single scene. Back handling (and its predictive preview) belongs
+            // to the outer NavDisplay, which can preview the feed behind instead of trying to
+            // pop the detail pane.
+            previousEntries = emptyList(),
+        )
     }
 }
 
 private data class SettingsPocTwoPaneScene<T : Any>(
     private val listEntry: NavEntry<T>,
-    private val detailEntry: NavEntry<T>?,
+    private val detailEntry: NavEntry<T>,
     override val previousEntries: List<NavEntry<T>>,
 ) : Scene<T> {
     // Stable key for the list pane so changing the selected section updates content in place.
     override val key: Any = listEntry.contentKey
 
-    override val entries: List<NavEntry<T>> = listOfNotNull(listEntry, detailEntry)
+    override val entries: List<NavEntry<T>> = listOf(listEntry, detailEntry)
 
     override val content: @Composable () -> Unit = {
         Row(modifier = Modifier.fillMaxSize()) {
@@ -379,11 +384,7 @@ private data class SettingsPocTwoPaneScene<T : Any>(
                         .weight(1f)
                         .fillMaxHeight(),
             ) {
-                if (detailEntry != null) {
-                    detailEntry.Content()
-                } else {
-                    SettingsSectionDetailPlaceholder()
-                }
+                detailEntry.Content()
             }
         }
     }
