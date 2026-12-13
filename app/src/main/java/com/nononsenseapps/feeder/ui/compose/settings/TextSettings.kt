@@ -270,6 +270,8 @@ fun TextSettingsDualPane(
     }
 }
 
+// ─── Card group wrapper (same pattern as SettingsCardGroup in Settings.kt) ──
+
 @Composable
 private fun TextSettingsCardGroup(
     title: String,
@@ -299,6 +301,7 @@ private fun TextSettingsCardGroup(
     }
 }
 
+// ─── Content composables ─────────────────────────────────────────────────────
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ColumnScope.TextSettingsContent(
