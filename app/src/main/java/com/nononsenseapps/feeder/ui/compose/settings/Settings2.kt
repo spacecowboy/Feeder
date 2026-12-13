@@ -3,6 +3,11 @@ package com.nononsenseapps.feeder.ui.compose.settings
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -260,6 +265,14 @@ private fun Settings2ScreenContent(
                 modifier = Modifier.padding(padding),
                 onBack = ::navigateBack,
                 sceneStrategies = listOf(sceneStrategy),
+                popTransitionSpec = {
+                    slideInHorizontally { -it } + fadeIn() togetherWith
+                            slideOutHorizontally { it } + fadeOut()
+                },
+                predictivePopTransitionSpec = {
+                    slideInHorizontally { -it } + fadeIn() togetherWith
+                            slideOutHorizontally { it } + fadeOut()
+                },
                 entryProvider =
                     entryProvider {
                         entry<SettingsPocListRoute>(
