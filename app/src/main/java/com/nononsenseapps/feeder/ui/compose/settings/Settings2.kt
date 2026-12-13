@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -18,6 +20,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -27,6 +31,7 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.BatteryChargingFull
@@ -60,9 +65,11 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -82,6 +89,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Devices.NEXUS_5
@@ -118,10 +126,8 @@ import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsSection
 import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionsPane
-import com.nononsenseapps.feeder.ui.compose.dialog.EditableListDialog
 import com.nononsenseapps.feeder.ui.compose.feed.ExplainPermissionDialog
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
-import com.nononsenseapps.feeder.ui.compose.utils.ImmutableHolder
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
 import com.nononsenseapps.feeder.ui.compose.utils.rememberApiPermissionState
 import com.nononsenseapps.feeder.util.ActivityLauncher
@@ -927,33 +933,14 @@ private fun FiltersSettingsSection(
     settingsViewModel: SettingsViewModel?,
     modifier: Modifier = Modifier,
 ) {
-    var showBlockListDialog by rememberSaveable { mutableStateOf(false) }
+    var showAddFilterDialog by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         RoundedSettingsSection(
-            title = stringResource(R.string.block_list),
-            description = stringResource(R.string.block_list_description),
-            items =
-                listOf(
-                    SectionItem.ActionItem(
-                        icon = Icons.Rounded.FilterAlt,
-                        title = stringResource(R.string.block_list),
-                        value =
-                            when (viewState.blockList.size) {
-                                0 -> null
-                                else -> viewState.blockList.size.toString()
-                            },
-                        key = "block_list",
-                        onClick = { showBlockListDialog = true },
-                    ),
-                ),
-        )
-
-        RoundedSettingsSection(
-            title = stringResource(R.string.apply_blocklist_to_summaries),
+            title = stringResource(R.string.apply_filters_to),
             items =
                 listOf(
                     SectionItem.SwitchItem(
@@ -972,19 +959,98 @@ private fun FiltersSettingsSection(
                     ),
                 ),
         )
-    }
 
-    if (showBlockListDialog) {
-        EditableListDialog(
-            title = {
-                Text(text = stringResource(R.string.block_list))
-            },
-            items = ImmutableHolder(viewState.blockList),
-            onDismiss = { showBlockListDialog = false },
-            onRemoveItem = { settingsViewModel?.removeFromBlockList(it) },
-            onAddItem = { settingsViewModel?.addToBlockList(it) },
+        Button(
+            onClick = { showAddFilterDialog = true },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = stringResource(R.string.add_filter))
+        }
+
+        // Keep the (potentially long) list of filters last so it doesn't push the other
+        // settings off-screen.
+        RoundedSettingsSection(
+            title = stringResource(R.string.block_list),
+            description = stringResource(R.string.block_list_description),
+            items =
+                if (viewState.blockList.isEmpty()) {
+                    listOf(
+                        SectionItem.ActionItem(
+                            title = stringResource(R.string.no_filters),
+                            onClick = {},
+                            enabled = false,
+                            trailingIcon = null,
+                        ),
+                    )
+                } else {
+                    viewState.blockList.map { filter ->
+                        SectionItem.ActionItem(
+                            icon = Icons.Rounded.FilterAlt,
+                            title = filter,
+                            key = "blocklist:$filter",
+                            trailingIcon = Icons.Outlined.Delete,
+                            onClick = { settingsViewModel?.removeFromBlockList(filter) },
+                        )
+                    }
+                },
         )
     }
+
+    if (showAddFilterDialog) {
+        AddBlockListFilterDialog(
+            onDismiss = { showAddFilterDialog = false },
+            onAdd = { filter ->
+                settingsViewModel?.addToBlockList(filter)
+                showAddFilterDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun AddBlockListFilterDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String) -> Unit,
+) {
+    var value by rememberSaveable { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.add_filter)) },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { value = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(text = stringResource(R.string.block_list)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions =
+                    KeyboardActions(
+                        onDone = {
+                            if (value.isNotBlank()) {
+                                onAdd(value.trim())
+                            }
+                        },
+                    ),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onAdd(value.trim()) },
+                enabled = value.isNotBlank(),
+            ) {
+                Text(text = stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.cancel))
+            }
+        },
+    )
 }
 
 @OptIn(ExperimentalPermissionsApi::class)

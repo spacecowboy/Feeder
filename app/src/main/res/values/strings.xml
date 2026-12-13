@@ -94,6 +94,9 @@
   <string name="check_for_updates">Look for new articles…</string>
   <string name="on_startup">Upon app start</string>
   <string name="block_list">Block list</string>
+  <string name="add_filter">Add filter</string>
+  <string name="apply_filters_to">Apply filters to</string>
+  <string name="no_filters">No filters yet</string>
   <string name="block_list_description">Hides articles with titles containing any of these filters. Example filters:</string>
   <string name="apply_blocklist_to_summaries">Apply to summaries</string>
   <string name="apply_blocklist_to_links">Apply to links</string>
