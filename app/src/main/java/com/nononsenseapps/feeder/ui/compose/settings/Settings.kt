@@ -1531,7 +1531,7 @@ fun SwitchSetting(
                 .safeSemantics(mergeDescendants = true) {
                     stateDescription =
                         when (checked) {
-                            true -> onString;
+                            true -> onString
                             else -> offString
                         }
                     role = Role.Switch
