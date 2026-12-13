@@ -3,6 +3,11 @@ package com.nononsenseapps.feeder.ui.compose.settings
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +42,6 @@ import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DevicesOther
 import androidx.compose.material.icons.rounded.FilterAlt
@@ -260,6 +264,7 @@ private fun Settings2ScreenContent(
                                 selectedSectionId = (backStack.lastOrNull() as? SettingsPocDetailRoute)?.section(),
                                 onSubSectionClick = ::handleSubSectionClick,
                                 currentTheme = viewState.currentTheme.asThemeOption().name,
+                                onOpenDeviceSync = onNavigateToSyncScreen,
                                 onSendFeedback = {
                                     activityLauncher.startActivity(
                                         openAdjacentIfSuitable = true,
@@ -282,7 +287,6 @@ private fun Settings2ScreenContent(
                                 textSettingsViewState = textSettingsViewState,
                                 showOnlyBergamotLanguages = showOnlyBergamotLanguages,
                                 onToggleShowOnlyBergamotLanguages = { showOnlyBergamotLanguages = it },
-                                onNavigateToSyncScreen = onNavigateToSyncScreen,
                                 settingsViewModel = settingsViewModel,
                                 onTextSettingsEvent = onTextSettingsEvent,
                                 showBack = false,
@@ -400,7 +404,6 @@ private fun SettingsSectionDetailPane(
     showOnlyBergamotLanguages: Boolean,
     onToggleShowOnlyBergamotLanguages: (Boolean) -> Unit,
     showBack: Boolean,
-    onNavigateToSyncScreen: () -> Unit,
     settingsViewModel: SettingsViewModel?,
     onTextSettingsEvent: (FontSettingsEvent) -> Unit,
     onBack: () -> Unit,
@@ -634,7 +637,6 @@ private fun SettingsSectionDetailPane(
                             .detailGroups(
                                 viewState = viewState,
                                 settingsViewModel = settingsViewModel,
-                                onNavigateToSyncScreen = onNavigateToSyncScreen,
                                 context = context,
                             ).forEach { group ->
                                 RoundedSettingsSection(
@@ -791,7 +793,6 @@ private fun SettingsSectionDetailPane(
                             .detailGroups(
                                 viewState = viewState,
                                 settingsViewModel = settingsViewModel,
-                                onNavigateToSyncScreen = onNavigateToSyncScreen,
                                 context = context,
                             ).forEach { group ->
                                 RoundedSettingsSection(
@@ -1176,7 +1177,6 @@ private fun SettingsSectionDetailPlaceholder(modifier: Modifier = Modifier) {
 private fun SettingsSectionId.detailGroups(
     viewState: SettingsViewState,
     settingsViewModel: SettingsViewModel?,
-    onNavigateToSyncScreen: () -> Unit,
     context: android.content.Context,
 ): List<SettingsDetailGroup> =
     when (this) {
@@ -1558,23 +1558,6 @@ private fun SettingsSectionId.detailGroups(
                 ),
             )
 
-        // Matches "Device sync" navigation/action from Settings.kt
-        SettingsSectionId.DeviceSync ->
-            listOf(
-                SettingsDetailGroup(
-                    title = stringResource(R.string.settings_poc_cross_device_sync),
-                    items =
-                        listOf(
-                            SectionItem.ActionItem(
-                                icon = Icons.Rounded.CloudSync,
-                                title = stringResource(R.string.device_sync),
-                                key = "open_device_sync",
-                                onClick = onNavigateToSyncScreen,
-                            ),
-                        ),
-                ),
-            )
-
         // Rendered by dedicated composables / embedded content.
         SettingsSectionId.TextFont,
         SettingsSectionId.Summary,
@@ -1595,7 +1578,6 @@ private fun SettingsSectionDetailPreview(sectionId: SettingsSectionId) {
                 textSettingsViewState = FontSettingsState(),
                 showOnlyBergamotLanguages = true,
                 onToggleShowOnlyBergamotLanguages = {},
-                onNavigateToSyncScreen = {},
                 settingsViewModel = null,
                 onTextSettingsEvent = {},
                 showBack = false,
@@ -1648,7 +1630,3 @@ private fun SettingsSectionNotificationsPreview() = SettingsSectionDetailPreview
 @Preview(showBackground = true, device = NEXUS_5, name = "Storage Media")
 @Composable
 private fun SettingsSectionStorageMediaPreview() = SettingsSectionDetailPreview(SettingsSectionId.StorageMedia)
-
-@Preview(showBackground = true, device = NEXUS_5, name = "Device Sync")
-@Composable
-private fun SettingsSectionDeviceSyncPreview() = SettingsSectionDetailPreview(SettingsSectionId.DeviceSync)

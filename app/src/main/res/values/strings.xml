@@ -447,7 +447,6 @@
   <string name="settings_poc_audio_files">Audio files</string>
   <string name="settings_poc_sync_schedule">Sync schedule</string>
   <string name="settings_poc_sync_limits_and_system">Sync limits &amp; system</string>
-  <string name="settings_poc_cross_device_sync">Cross-device sync</string>
   <string name="settings_poc_marking_as_read">Marking as read</string>
   <string name="settings_poc_marking_as_read_description">Swiping from anywhere can interfere with other UI elements.</string>
   <string name="settings_poc_timeout_range">Enter a value between 30 and 600</string>

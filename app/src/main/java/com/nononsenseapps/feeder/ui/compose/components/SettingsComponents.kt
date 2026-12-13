@@ -76,7 +76,6 @@ enum class SettingsSectionId {
     BackgroundSync,
     Notifications,
     StorageMedia,
-    DeviceSync,
 }
 
 data class ChoiceOption<T : Any>(
@@ -491,6 +490,7 @@ fun SettingsSectionsPane(
     selectedSectionId: SettingsSectionId? = null,
     currentTheme: String? = null,
     onSendFeedback: () -> Unit = {},
+    onOpenDeviceSync: () -> Unit = {},
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -545,10 +545,11 @@ fun SettingsSectionsPane(
                         title = stringResource(R.string.image_loading),
                         sectionId = SettingsSectionId.StorageMedia,
                     ),
-                    SectionItem.SubSection(
+                    SectionItem.ActionItem(
                         icon = Icons.Rounded.DevicesOther,
                         title = stringResource(R.string.device_sync),
-                        sectionId = SettingsSectionId.DeviceSync,
+                        key = "open_device_sync",
+                        onClick = onOpenDeviceSync,
                     ),
                 ),
             selectedSectionId = selectedSectionId,
