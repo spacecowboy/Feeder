@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:compose:modifier-missing-check")
+
 package com.nononsenseapps.feeder.ui.compose.components
 
 import androidx.compose.foundation.clickable
@@ -19,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.rounded.Api
@@ -458,6 +461,7 @@ fun SettingsSectionsPane(
     modifier: Modifier = Modifier,
     selectedSectionId: SettingsSectionId? = null,
     currentTheme: String? = null,
+    onSendFeedback: () -> Unit = {},
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -553,6 +557,18 @@ fun SettingsSectionsPane(
                 ),
             selectedSectionId = selectedSectionId,
             onSubSectionClick = onSubSectionClick,
+        )
+
+        RoundedSettingsSection(
+            items =
+                listOf(
+                    SectionItem.ActionItem(
+                        icon = Icons.Default.BugReport,
+                        title = stringResource(R.string.send_bug_report),
+                        key = "send_bug_report",
+                        onClick = onSendFeedback,
+                    ),
+                ),
         )
     }
 }

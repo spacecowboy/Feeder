@@ -434,4 +434,20 @@
   <string name="image_load_failed">Could not load image</string>
   <string name="image_retry">Retry</string>
   <string name="image_close">Close image</string>
+
+  <!-- Settings2 POC group titles and hints -->
+  <string name="settings_poc_select_category">Select a setting category</string>
+  <string name="settings_poc_items">Items</string>
+  <string name="settings_poc_feed">Feed</string>
+  <string name="settings_poc_open_and_links">Open &amp; links</string>
+  <string name="settings_poc_reading">Reading</string>
+  <string name="settings_poc_audio_files">Audio files</string>
+  <string name="settings_poc_sync_schedule">Sync schedule</string>
+  <string name="settings_poc_sync_limits_and_system">Sync limits &amp; system</string>
+  <string name="settings_poc_cross_device_sync">Cross-device sync</string>
+  <string name="settings_poc_marking_as_read">Marking as read</string>
+  <string name="settings_poc_marking_as_read_description">Swiping from anywhere can interfere with other UI elements.</string>
+  <string name="settings_poc_timeout_range">Enter a value between 30 and 600</string>
+  <string name="settings_poc_azure_optional_inputs">Only input values here if you know you have a model on Azure which needs them.</string>
+  <string name="settings_poc_deepl_endpoint_automatic">DeepL endpoint is selected automatically (free vs pro) from key/base URL.</string>
 </resources>

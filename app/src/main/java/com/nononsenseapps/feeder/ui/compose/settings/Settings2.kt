@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.ShortText
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.BatteryChargingFull
@@ -58,12 +61,15 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
@@ -108,17 +114,25 @@ import com.nononsenseapps.feeder.archmodel.SortingOptions
 import com.nononsenseapps.feeder.archmodel.SwipeAsRead
 import com.nononsenseapps.feeder.archmodel.SyncFrequency
 import com.nononsenseapps.feeder.archmodel.ThemeOptions
+import com.nononsenseapps.feeder.localtranslation.LanguagePairInfo
 import com.nononsenseapps.feeder.openai.isBlankConfiguration
 import com.nononsenseapps.feeder.ui.compose.components.ChoiceOption
 import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsSection
 import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionsPane
+import com.nononsenseapps.feeder.ui.compose.dialog.EditableListDialog
 import com.nononsenseapps.feeder.ui.compose.feed.ExplainPermissionDialog
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
+import com.nononsenseapps.feeder.ui.compose.utils.ImmutableHolder
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
 import com.nononsenseapps.feeder.ui.compose.utils.rememberApiPermissionState
+import com.nononsenseapps.feeder.util.ActivityLauncher
+import com.nononsenseapps.feeder.util.openGithubIssues
 import kotlinx.serialization.Serializable
+import org.kodein.di.compose.LocalDI
+import org.kodein.di.instance
+import java.util.Locale
 
 @Serializable
 data object SettingsPocListRoute : NavKey
@@ -175,6 +189,7 @@ private fun Settings2ScreenContent(
     onTextSettingsEvent: (FontSettingsEvent) -> Unit = {},
 ) {
     var showOnlyBergamotLanguages by rememberSaveable { mutableStateOf(true) }
+    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
     val backStack = rememberNavBackStack(SettingsPocListRoute)
     val isTwoPane = isTwoPaneLayout()
     val sceneStrategy = remember(isTwoPane) { SettingsPocSceneStrategy<NavKey>(isTwoPane = isTwoPane) }
@@ -236,6 +251,12 @@ private fun Settings2ScreenContent(
                                 selectedSectionId = (backStack.lastOrNull() as? SettingsPocDetailRoute)?.section(),
                                 onSubSectionClick = ::handleSubSectionClick,
                                 currentTheme = viewState.currentTheme.asThemeOption().name,
+                                onSendFeedback = {
+                                    activityLauncher.startActivity(
+                                        openAdjacentIfSuitable = true,
+                                        intent = openGithubIssues(),
+                                    )
+                                },
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
@@ -377,6 +398,7 @@ private fun SettingsSectionDetailPane(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val timeoutRangeError = stringResource(R.string.settings_poc_timeout_range)
     Column(modifier = modifier.fillMaxSize()) {
         if (showBack) {
             IconButton(onClick = onBack) {
@@ -429,7 +451,7 @@ private fun SettingsSectionDetailPane(
                                                     ?.value
                                                     ?.summaryAIState
                                                     ?.settings ?: return@SwitchItem
-                                            settingsViewModel?.onSummaryOpenAISettingsEvent(
+                                            settingsViewModel.onSummaryOpenAISettingsEvent(
                                                 OpenAISettingsEvent.UpdateSettings(
                                                     if (checked) {
                                                         // Keep existing values when re-enabling; seed a non-blank config.
@@ -506,7 +528,7 @@ private fun SettingsSectionDetailPane(
                                         enabled = summaryEnabled,
                                         validate = { text ->
                                             val v = text.trim().toIntOrNull()
-                                            if (v == null || v !in 30..600) "Enter a value between 30 and 600" else null
+                                            if (v == null || v !in 30..600) timeoutRangeError else null
                                         },
                                         onConfirm = { value ->
                                             val current =
@@ -589,10 +611,8 @@ private fun SettingsSectionDetailPane(
                                         },
                                     ),
                                 ),
-                            description = "Only input values here if you know you have a model on Azure which needs them.",
+                            description = stringResource(R.string.settings_poc_azure_optional_inputs),
                         )
-                        // TODO add button here which the user can use to Test
-                        // their settings by contacting the API. Show success/falure.
                     }
 
                     SettingsSectionId.Translation -> {
@@ -673,7 +693,7 @@ private fun SettingsSectionDetailPane(
                                                     ?.value
                                                     ?.translationApiState
                                                     ?.settings ?: return@MultipleChoiceItem
-                                            settingsViewModel?.onTranslationApiSettingsEvent(OpenAISettingsEvent.UpdateSettings(preset.toSettings(current)))
+                                            settingsViewModel.onTranslationApiSettingsEvent(OpenAISettingsEvent.UpdateSettings(preset.toSettings(current)))
                                         },
                                     ),
                                 ),
@@ -714,7 +734,7 @@ private fun SettingsSectionDetailPane(
                                             singleLine = true,
                                             validate = { text ->
                                                 val v = text.trim().toIntOrNull()
-                                                if (v == null || v !in 30..600) "Enter a value between 30 and 600" else null
+                                                if (v == null || v !in 30..600) timeoutRangeError else null
                                             },
                                             onConfirm = { value ->
                                                 val current =
@@ -729,13 +749,28 @@ private fun SettingsSectionDetailPane(
                                             },
                                         ),
                                     ),
-                                description = "DeepL endpoint is selected automatically (free vs pro) from key/base URL.", // TODO string resource
+                                description = stringResource(R.string.settings_poc_deepl_endpoint_automatic),
+                            )
+                        }
+
+                        if (translationProvider == AIProviderPreset.LOCAL_TRANSLATION && viewState.translationModelPairs.isNotEmpty()) {
+                            DownloadedTranslationModelsSection(
+                                downloadedLanguagePairs = viewState.translationModelPairs,
+                                onDeletePair = { source, target -> settingsViewModel?.deleteLanguagePair(source, target) },
+                                onDeleteAll = { settingsViewModel?.deleteAllLanguagePairs() },
                             )
                         }
                     }
 
                     SettingsSectionId.Notifications -> {
                         NotificationsSettingsSection(
+                            viewState = viewState,
+                            settingsViewModel = settingsViewModel,
+                        )
+                    }
+
+                    SettingsSectionId.Filters -> {
+                        FiltersSettingsSection(
                             viewState = viewState,
                             settingsViewModel = settingsViewModel,
                         )
@@ -759,6 +794,217 @@ private fun SettingsSectionDetailPane(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DownloadedTranslationModelsSection(
+    downloadedLanguagePairs: List<LanguagePairInfo>,
+    onDeletePair: (source: String, target: String) -> Unit,
+    onDeleteAll: () -> Unit,
+) {
+    var deleteConfirmPair by remember { mutableStateOf<LanguagePairInfo?>(null) }
+    var showDeleteAllConfirm by remember { mutableStateOf(false) }
+
+    if (deleteConfirmPair != null) {
+        val pair = deleteConfirmPair!!
+        AlertDialog(
+            onDismissRequest = { deleteConfirmPair = null },
+            title = { Text(stringResource(R.string.delete_model_pair)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.delete_model_pair_desc,
+                        languageDisplayName(pair.sourceLanguage),
+                        languageDisplayName(pair.targetLanguage),
+                        formatFileSize(pair.sizeBytes),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeletePair(pair.sourceLanguage, pair.targetLanguage)
+                    deleteConfirmPair = null
+                }) {
+                    Text(stringResource(R.string.delete_model_pair))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteConfirmPair = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
+    if (showDeleteAllConfirm) {
+        val totalSize = downloadedLanguagePairs.sumOf { it.sizeBytes }
+        AlertDialog(
+            onDismissRequest = { showDeleteAllConfirm = false },
+            title = { Text(stringResource(R.string.delete_all_models)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.delete_all_models_desc,
+                        downloadedLanguagePairs.size,
+                        formatFileSize(totalSize),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteAll()
+                    showDeleteAllConfirm = false
+                }) {
+                    Text(stringResource(R.string.delete_model_pair))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAllConfirm = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
+    RoundedSettingsSection(
+        title = stringResource(R.string.downloaded_translation_models),
+        description = stringResource(R.string.downloaded_translation_models_desc),
+    ) {
+        for (pair in downloadedLanguagePairs) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${languageDisplayName(pair.sourceLanguage)} → ${languageDisplayName(pair.targetLanguage)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = formatFileSize(pair.sizeBytes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { deleteConfirmPair = pair }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = stringResource(R.string.delete_model_pair),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        if (downloadedLanguagePairs.size > 1) {
+            val totalSize = downloadedLanguagePairs.sumOf { it.sizeBytes }
+            HorizontalDivider(color = MaterialTheme.colorScheme.surface)
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.delete_all_models),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = formatFileSize(totalSize),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { showDeleteAllConfirm = true }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = stringResource(R.string.delete_all_models),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun formatFileSize(bytes: Long): String {
+    val kb = bytes / 1024.0
+    val mb = kb / 1024.0
+    return when {
+        mb >= 1.0 -> "%.1f MB".format(mb)
+        kb >= 1.0 -> "%.0f KB".format(kb)
+        else -> "$bytes B"
+    }
+}
+
+private fun languageDisplayName(code: String): String =
+    Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault()).replaceFirstChar {
+        if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
+    }
+
+@Composable
+private fun FiltersSettingsSection(
+    viewState: SettingsViewState,
+    settingsViewModel: SettingsViewModel?,
+    modifier: Modifier = Modifier,
+) {
+    var showBlockListDialog by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RoundedSettingsSection(
+            title = stringResource(R.string.block_list),
+            description = stringResource(R.string.block_list_description),
+            items =
+                listOf(
+                    SectionItem.ActionItem(
+                        icon = Icons.Rounded.FilterAlt,
+                        title = stringResource(R.string.block_list),
+                        value =
+                            when (viewState.blockList.size) {
+                                0 -> null
+                                else -> viewState.blockList.size.toString()
+                            },
+                        key = "block_list",
+                        onClick = { showBlockListDialog = true },
+                    ),
+                ),
+        )
+
+        RoundedSettingsSection(
+            title = stringResource(R.string.apply_blocklist_to_summaries),
+            items =
+                listOf(
+                    SectionItem.SwitchItem(
+                        icon = Icons.AutoMirrored.Rounded.Article,
+                        title = stringResource(R.string.apply_blocklist_to_summaries),
+                        value = viewState.applyBlocklistToSummaries,
+                        key = "apply_blocklist_to_summaries",
+                        onCheckedChange = { settingsViewModel?.setApplyBlocklistToSummaries(it) },
+                    ),
+                    SectionItem.SwitchItem(
+                        icon = Icons.Rounded.Link,
+                        title = stringResource(R.string.apply_blocklist_to_links),
+                        value = viewState.applyBlocklistToLinks,
+                        key = "apply_blocklist_to_links",
+                        onCheckedChange = { settingsViewModel?.setApplyBlocklistToLinks(it) },
+                    ),
+                ),
+        )
+    }
+
+    if (showBlockListDialog) {
+        EditableListDialog(
+            title = {
+                Text(text = stringResource(R.string.block_list))
+            },
+            items = ImmutableHolder(viewState.blockList),
+            onDismiss = { showBlockListDialog = false },
+            onRemoveItem = { settingsViewModel?.removeFromBlockList(it) },
+            onAddItem = { settingsViewModel?.addToBlockList(it) },
+        )
     }
 }
 
@@ -872,7 +1118,7 @@ private fun SettingsSectionDetailPlaceholder(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "Select a setting category",
+            text = stringResource(R.string.settings_poc_select_category),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -928,7 +1174,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.ArticleList ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Items",
+                    title = stringResource(R.string.settings_poc_items),
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<FeedItemStyle>(
@@ -971,7 +1217,7 @@ private fun SettingsSectionId.detailGroups(
                         ),
                 ),
                 SettingsDetailGroup(
-                    title = "Feed",
+                    title = stringResource(R.string.settings_poc_feed),
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<SortingOptions>(
@@ -996,11 +1242,25 @@ private fun SettingsSectionId.detailGroups(
                                 key = "force_single_column",
                                 onCheckedChange = { settingsViewModel?.setForceSingleColumn(it) },
                             ),
+                            SectionItem.SwitchItem(
+                                icon = Icons.Rounded.CheckCircle,
+                                title = stringResource(R.string.show_fab),
+                                value = viewState.showFab,
+                                key = "show_fab",
+                                onCheckedChange = { settingsViewModel?.setShowFab(it) },
+                            ),
+                            SectionItem.SwitchItem(
+                                icon = Icons.Rounded.Menu,
+                                title = stringResource(R.string.open_drawer_on_fab),
+                                value = viewState.isOpenDrawerOnFab,
+                                key = "open_drawer_on_fab",
+                                onCheckedChange = { settingsViewModel?.setOpenDrawerOnFab(it) },
+                            ),
                         ),
                 ),
                 SettingsDetailGroup(
-                    title = "Marking as read",
-                    description = "Swiping from anywhere can interfere with other UI elements.",
+                    title = stringResource(R.string.settings_poc_marking_as_read),
+                    description = stringResource(R.string.settings_poc_marking_as_read_description),
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<SwipeAsRead>(
@@ -1018,20 +1278,6 @@ private fun SettingsSectionId.detailGroups(
                                 key = "mark_as_read_on_scroll",
                                 onCheckedChange = { settingsViewModel?.setIsMarkAsReadOnScroll(it) },
                             ),
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.CheckCircle,
-                                title = stringResource(R.string.show_fab),
-                                value = viewState.showFab,
-                                key = "show_fab",
-                                onCheckedChange = { settingsViewModel?.setShowFab(it) },
-                            ),
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.Menu,
-                                title = stringResource(R.string.open_drawer_on_fab),
-                                value = viewState.isOpenDrawerOnFab,
-                                key = "open_drawer_on_fab",
-                                onCheckedChange = { settingsViewModel?.setOpenDrawerOnFab(it) },
-                            ),
                         ),
                 ),
             )
@@ -1040,73 +1286,88 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.Reader ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Open & links",
+                    title = stringResource(R.string.settings_poc_open_and_links),
                     items =
-                        listOf(
-                            SectionItem.MultipleChoiceItem<ItemOpener>(
-                                icon = Icons.AutoMirrored.Rounded.Article,
-                                title = stringResource(R.string.open_item_by_default_with),
-                                selected = viewState.itemOpener,
-                                key = "item_opener",
-                                options = {
-                                    listOf(ItemOpener.READER, ItemOpener.CUSTOM_TAB, ItemOpener.DEFAULT_BROWSER)
-                                        .map { ChoiceOption(it, it.asItemOpenerOption().name) }
-                                },
-                                onSelected = { settingsViewModel?.setItemOpener(it) },
-                            ),
-                            SectionItem.MultipleChoiceItem<LinkOpener>(
-                                icon = Icons.Rounded.OpenInBrowser,
-                                title = stringResource(R.string.open_links_with),
-                                selected = viewState.linkOpener,
-                                key = "link_opener",
-                                options = {
-                                    listOf(LinkOpener.CUSTOM_TAB, LinkOpener.DEFAULT_BROWSER)
-                                        .map { ChoiceOption(it, it.asLinkOpenerOption().name) }
-                                },
-                                onSelected = { settingsViewModel?.setLinkOpener(it) },
-                            ),
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.DevicesOther,
-                                title = stringResource(R.string.open_browser_in_split_screen),
-                                value = viewState.isOpenAdjacent,
-                                key = "open_adjacent",
-                                onCheckedChange = { settingsViewModel?.setIsOpenAdjacent(it) },
-                            ),
-                        ),
+                        buildList {
+                            add(
+                                SectionItem.MultipleChoiceItem<ItemOpener>(
+                                    icon = Icons.AutoMirrored.Rounded.Article,
+                                    title = stringResource(R.string.open_item_by_default_with),
+                                    selected = viewState.itemOpener,
+                                    key = "item_opener",
+                                    options = {
+                                        listOf(ItemOpener.READER, ItemOpener.CUSTOM_TAB, ItemOpener.DEFAULT_BROWSER)
+                                            .map { ChoiceOption(it, it.asItemOpenerOption().name) }
+                                    },
+                                    onSelected = { settingsViewModel?.setItemOpener(it) },
+                                ),
+                            )
+                            add(
+                                SectionItem.MultipleChoiceItem<LinkOpener>(
+                                    icon = Icons.Rounded.OpenInBrowser,
+                                    title = stringResource(R.string.open_links_with),
+                                    selected = viewState.linkOpener,
+                                    key = "link_opener",
+                                    options = {
+                                        listOf(LinkOpener.CUSTOM_TAB, LinkOpener.DEFAULT_BROWSER)
+                                            .map { ChoiceOption(it, it.asLinkOpenerOption().name) }
+                                    },
+                                    onSelected = { settingsViewModel?.setLinkOpener(it) },
+                                ),
+                            )
+                            if (context.resources.configuration.smallestScreenWidthDp >= 600) {
+                                add(
+                                    SectionItem.SwitchItem(
+                                        icon = Icons.Rounded.DevicesOther,
+                                        title = stringResource(R.string.open_browser_in_split_screen),
+                                        value = viewState.isOpenAdjacent,
+                                        key = "open_adjacent",
+                                        onCheckedChange = { settingsViewModel?.setIsOpenAdjacent(it) },
+                                    ),
+                                )
+                            }
+                        },
                 ),
                 SettingsDetailGroup(
-                    title = "Reading",
+                    title = stringResource(R.string.settings_poc_reading),
                     items =
-                        listOf(
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.Pages,
-                                title = stringResource(R.string.pref_paging_mode_title),
-                                value = viewState.isPagingMode,
-                                key = "is_paging_mode",
-                                description = stringResource(R.string.pref_paging_mode_description),
-                                onCheckedChange = { settingsViewModel?.setIsPagingMode(it) },
-                            ),
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.Animation,
-                                title = stringResource(R.string.pref_animated_paging_title),
-                                value = viewState.isAnimatedPaging,
-                                key = "is_animated_paging",
-                                description = stringResource(R.string.pref_animated_paging_description),
-                                enabled = viewState.isPagingMode,
-                                onCheckedChange = { settingsViewModel?.setIsAnimatedPaging(it) },
-                            ),
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.FormatAlignJustify,
-                                title = stringResource(R.string.justify_article_text),
-                                value = viewState.justifyText,
-                                key = "justify_text",
-                                description = stringResource(R.string.justify_article_text_description),
-                                onCheckedChange = { settingsViewModel?.setJustifyText(it) },
-                            ),
-                        ),
+                        buildList {
+                            add(
+                                SectionItem.SwitchItem(
+                                    icon = Icons.Rounded.Pages,
+                                    title = stringResource(R.string.pref_paging_mode_title),
+                                    value = viewState.isPagingMode,
+                                    key = "is_paging_mode",
+                                    description = stringResource(R.string.pref_paging_mode_description),
+                                    onCheckedChange = { settingsViewModel?.setIsPagingMode(it) },
+                                ),
+                            )
+                            if (viewState.isPagingMode) {
+                                add(
+                                    SectionItem.SwitchItem(
+                                        icon = Icons.Rounded.Animation,
+                                        title = stringResource(R.string.pref_animated_paging_title),
+                                        value = viewState.isAnimatedPaging,
+                                        key = "is_animated_paging",
+                                        description = stringResource(R.string.pref_animated_paging_description),
+                                        onCheckedChange = { settingsViewModel?.setIsAnimatedPaging(it) },
+                                    ),
+                                )
+                            }
+                            add(
+                                SectionItem.SwitchItem(
+                                    icon = Icons.Rounded.FormatAlignJustify,
+                                    title = stringResource(R.string.justify_article_text),
+                                    value = viewState.justifyText,
+                                    key = "justify_text",
+                                    description = stringResource(R.string.justify_article_text_description),
+                                    onCheckedChange = { settingsViewModel?.setJustifyText(it) },
+                                ),
+                            )
+                        },
                 ),
                 SettingsDetailGroup(
-                    title = "Audio files",
+                    title = stringResource(R.string.settings_poc_audio_files),
                     description = stringResource(R.string.use_in_app_audio_player_description),
                     items =
                         listOf(
@@ -1120,7 +1381,7 @@ private fun SettingsSectionId.detailGroups(
                         ),
                 ),
                 SettingsDetailGroup(
-                    title = "Text to speech",
+                    title = stringResource(R.string.text_to_speech),
                     items =
                         listOf(
                             SectionItem.SwitchItem(
@@ -1140,8 +1401,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.Translation ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Translation",
-                    description = "Translation settings use custom UI in Settings.kt; TODO: embed full TranslationApiSection/language/model management here.",
+                    title = stringResource(R.string.translation_api_settings),
                     items =
                         listOf(
                             SectionItem.SwitchItem(
@@ -1164,50 +1424,11 @@ private fun SettingsSectionId.detailGroups(
                 ),
             )
 
-        // Matches "Filter settings" / block list from Settings.kt
-        SettingsSectionId.Filters ->
-            listOf(
-                SettingsDetailGroup(
-                    title = "Block list",
-                    items =
-                        listOf(
-                            // TODO: block list is an editable list dialog in Settings.kt
-                            SectionItem.ActionItem(
-                                icon = Icons.Rounded.FilterAlt,
-                                title = stringResource(R.string.filters),
-                                value = if (viewState.blockList.isEmpty()) "None" else "${viewState.blockList.size}",
-                                key = "block_list",
-                                onClick = { /* TODO: embed blocklist editor */ },
-                            ),
-                        ),
-                ),
-                SettingsDetailGroup(
-                    title = "Apply filters to",
-                    items =
-                        listOf(
-                            SectionItem.SwitchItem(
-                                icon = Icons.AutoMirrored.Rounded.Article,
-                                title = "Apply to summaries",
-                                value = viewState.applyBlocklistToSummaries,
-                                key = "apply_blocklist_to_summaries",
-                                onCheckedChange = { settingsViewModel?.setApplyBlocklistToSummaries(it) },
-                            ),
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.Link,
-                                title = "Apply to links",
-                                value = viewState.applyBlocklistToLinks,
-                                key = "apply_blocklist_to_links",
-                                onCheckedChange = { settingsViewModel?.setApplyBlocklistToLinks(it) },
-                            ),
-                        ),
-                ),
-            )
-
         // Matches "Synchronization settings" from Settings.kt
         SettingsSectionId.BackgroundSync ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Sync schedule",
+                    title = stringResource(R.string.settings_poc_sync_schedule),
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<SyncFrequency>(
@@ -1242,7 +1463,7 @@ private fun SettingsSectionId.detailGroups(
                         ),
                 ),
                 SettingsDetailGroup(
-                    title = "Sync limits & system",
+                    title = stringResource(R.string.settings_poc_sync_limits_and_system),
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<Int>(
@@ -1273,11 +1494,11 @@ private fun SettingsSectionId.detailGroups(
                 ),
             )
 
-        // Matches "Image loading" + media/storage-related toggles from Settings.kt
+        // Matches "Image loading" from Settings.kt
         SettingsSectionId.StorageMedia ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Images",
+                    title = stringResource(R.string.image_loading),
                     items =
                         listOf(
                             SectionItem.SwitchItem(
@@ -1287,28 +1508,6 @@ private fun SettingsSectionId.detailGroups(
                                 key = "load_image_only_on_wifi",
                                 onCheckedChange = { settingsViewModel?.setLoadImageOnlyOnWifi(it) },
                             ),
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.PermMedia,
-                                title = stringResource(R.string.show_thumbnails),
-                                value = viewState.showThumbnails,
-                                key = "show_thumbnails_media",
-                                onCheckedChange = { settingsViewModel?.setShowThumbnails(it) },
-                            ),
-                        ),
-                ),
-                SettingsDetailGroup(
-                    title = "Storage & media",
-                    description = "No dedicated storage/media section exists in the real settings screen beyond image loading.",
-                    items =
-                        listOf(
-                            // TODO: no dedicated storage/media section exists in Settings.kt beyond image loading
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.Storage,
-                                title = "Media/storage controls (TODO)",
-                                value = false,
-                                key = "media_storage_todo",
-                                onCheckedChange = {},
-                            ),
                         ),
                 ),
             )
@@ -1317,7 +1516,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.DeviceSync ->
             listOf(
                 SettingsDetailGroup(
-                    title = "Cross-device sync",
+                    title = stringResource(R.string.settings_poc_cross_device_sync),
                     items =
                         listOf(
                             SectionItem.ActionItem(
@@ -1330,28 +1529,13 @@ private fun SettingsSectionId.detailGroups(
                 ),
             )
 
-        // Text/Font is rendered with embedded TextSettingsContent/PreviewFontContent.
-        SettingsSectionId.TextFont -> emptyList()
-
-        // Matches notifications section in Settings.kt
-        SettingsSectionId.Notifications ->
-            listOf(
-                SettingsDetailGroup(
-                    title = "Notifications",
-                    description = "Real notifications UI is a feed list dialog gated by POST_NOTIFICATIONS permission.",
-                    items =
-                        listOf(
-                            // TODO: real notifications UI is a feed list dialog gated by POST_NOTIFICATIONS permission
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.Notifications,
-                                title = "Per-feed notification settings (TODO)",
-                                value = false,
-                                key = "notifications_todo",
-                                onCheckedChange = {},
-                            ),
-                        ),
-                ),
-            )
+        // Rendered by dedicated composables / embedded content.
+        SettingsSectionId.TextFont,
+        SettingsSectionId.Summary,
+        SettingsSectionId.Translation,
+        SettingsSectionId.Notifications,
+        SettingsSectionId.Filters,
+        -> emptyList()
     }
 
 @Composable
