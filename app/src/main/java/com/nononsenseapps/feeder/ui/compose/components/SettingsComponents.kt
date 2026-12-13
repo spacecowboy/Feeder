@@ -53,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -187,41 +188,51 @@ fun SectionRow(
 
     var expanded by rememberSaveable(item.key, item::class.simpleName) { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(
-                        enabled = enabled,
-                        onClick = {
-                            when (item) {
-                                is SectionItem.SubSection -> onSubSectionClick(item.sectionId)
-                                is SectionItem.SwitchItem -> item.onCheckedChange(!item.value)
-                                is SectionItem.MultipleChoiceItem<*> -> expanded = true
-                                is SectionItem.ActionItem -> item.onClick()
-                                is SectionItem.TextEntryItem -> expanded = true
-                            }
-                        },
-                    ).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val icon = item.icon
-            if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(8.dp))
-            } else {
-                Spacer(Modifier.width(32.dp))
-            }
+    // Disabled rows still look tappable unless their content is visibly de-emphasized.
+    val contentColor =
+        if (enabled) {
+            LocalContentColor.current
+        } else {
+            LocalContentColor.current.copy(alpha = 0.38f)
+        }
 
-            when (item) {
-                is SectionItem.MultipleChoiceItem<*> -> MultipleChoice(item)
-                is SectionItem.SubSection -> SubSection(item, isSelected)
-                is SectionItem.SwitchItem -> SwitchItem(item)
-                is SectionItem.ActionItem -> ActionItemRow(item)
-                is SectionItem.TextEntryItem -> TextEntryRow(item)
+    Box(modifier = Modifier.fillMaxWidth()) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable(
+                            enabled = enabled,
+                            onClick = {
+                                when (item) {
+                                    is SectionItem.SubSection -> onSubSectionClick(item.sectionId)
+                                    is SectionItem.SwitchItem -> item.onCheckedChange(!item.value)
+                                    is SectionItem.MultipleChoiceItem<*> -> expanded = true
+                                    is SectionItem.ActionItem -> item.onClick()
+                                    is SectionItem.TextEntryItem -> expanded = true
+                                }
+                            },
+                        ).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val icon = item.icon
+                if (icon != null) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(8.dp))
+                } else {
+                    Spacer(Modifier.width(32.dp))
+                }
+
+                when (item) {
+                    is SectionItem.MultipleChoiceItem<*> -> MultipleChoice(item)
+                    is SectionItem.SubSection -> SubSection(item, isSelected)
+                    is SectionItem.SwitchItem -> SwitchItem(item)
+                    is SectionItem.ActionItem -> ActionItemRow(item)
+                    is SectionItem.TextEntryItem -> TextEntryRow(item)
+                }
             }
         }
 
@@ -244,17 +255,32 @@ fun SectionRow(
 }
 
 @Composable
+private fun mutedSettingColor(enabled: Boolean): Color =
+    if (enabled) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        LocalContentColor.current
+    }
+
+@Composable
 fun RowScope.SubSection(
     item: SectionItem.SubSection,
     isSelected: Boolean,
 ) {
-    val color = if (isSelected) MaterialTheme.colorScheme.primary else LocalContentColor.current
+    val color =
+        if (!item.enabled) {
+            LocalContentColor.current
+        } else if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            LocalContentColor.current
+        }
     Text(item.title, modifier = Modifier.weight(1f), color = color)
     item.value?.let {
-        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+        Text(it, color = mutedSettingColor(item.enabled), modifier = Modifier.padding(start = 8.dp))
         Spacer(Modifier.width(8.dp))
     }
-    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = mutedSettingColor(item.enabled))
 }
 
 @Composable
@@ -262,15 +288,15 @@ fun <T : Any> RowScope.MultipleChoice(item: SectionItem.MultipleChoiceItem<T>) {
     Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
         Text(item.title)
         if (item.description != null) {
-            Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(item.description, style = MaterialTheme.typography.bodySmall, color = mutedSettingColor(item.enabled))
         }
     }
     val display = item.displayValue ?: item.selectedLabel()
     if (display != null) {
-        Text(display, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+        Text(display, color = mutedSettingColor(item.enabled), modifier = Modifier.padding(start = 8.dp))
         Spacer(Modifier.width(8.dp))
     }
-    Icon(Icons.Default.UnfoldMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Icon(Icons.Default.UnfoldMore, contentDescription = null, tint = mutedSettingColor(item.enabled))
 }
 
 @Composable
@@ -278,7 +304,7 @@ fun RowScope.SwitchItem(item: SectionItem.SwitchItem) {
     Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
         Text(item.title)
         if (item.description != null) {
-            Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(item.description, style = MaterialTheme.typography.bodySmall, color = mutedSettingColor(item.enabled))
         }
     }
     SwitchExpressive(item.value, item.onCheckedChange, enabled = item.enabled)
@@ -289,15 +315,15 @@ fun RowScope.ActionItemRow(item: SectionItem.ActionItem) {
     Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
         Text(item.title)
         if (item.description != null) {
-            Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(item.description, style = MaterialTheme.typography.bodySmall, color = mutedSettingColor(item.enabled))
         }
     }
     item.value?.let {
-        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+        Text(it, color = mutedSettingColor(item.enabled), modifier = Modifier.padding(start = 8.dp))
         Spacer(Modifier.width(8.dp))
     }
     item.trailingIcon?.let {
-        Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(it, contentDescription = null, tint = mutedSettingColor(item.enabled))
     }
 }
 
@@ -306,11 +332,11 @@ fun RowScope.TextEntryRow(item: SectionItem.TextEntryItem) {
     Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
         Text(item.title)
         if (item.description != null) {
-            Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(item.description, style = MaterialTheme.typography.bodySmall, color = mutedSettingColor(item.enabled))
         }
     }
     item.displayValue()?.let {
-        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+        Text(it, color = mutedSettingColor(item.enabled), modifier = Modifier.padding(start = 8.dp))
         Spacer(Modifier.width(8.dp))
     }
 }
