@@ -82,12 +82,12 @@ import com.nononsenseapps.feeder.ui.compose.utils.PreviewThemes
 import com.nononsenseapps.feeder.ui.compose.utils.ProvideScaledText
 import com.nononsenseapps.feeder.ui.compose.utils.ScreenType
 import com.nononsenseapps.feeder.ui.compose.utils.getScreenType
+import com.nononsenseapps.feeder.util.ActivityLauncher
 import com.nononsenseapps.feeder.util.ToastMaker
 import com.nononsenseapps.feeder.util.openGithubIssues
 import org.kodein.di.compose.LocalDI
 import org.kodein.di.direct
 import org.kodein.di.instance
-import com.nononsenseapps.feeder.util.ActivityLauncher
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -367,7 +367,8 @@ fun ColumnScope.TextSettingsContent(
                         addFontPicker.launch(
                             arrayOf("application/x-font-ttf", "font/ttf"),
                         )
-                    } catch (_: Exception) { }
+                    } catch (_: Exception) {
+                    }
                 } else {
                     onEvent(FontSettingsEvent.SetSansSerifFont(it.realOption))
                 }
