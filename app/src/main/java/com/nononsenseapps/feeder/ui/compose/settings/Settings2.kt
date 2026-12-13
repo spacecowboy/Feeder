@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -62,7 +60,6 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -873,64 +870,40 @@ private fun DownloadedTranslationModelsSection(
         )
     }
 
-    RoundedSettingsSection(
-        title = stringResource(R.string.downloaded_translation_models),
-        description = stringResource(R.string.downloaded_translation_models_desc),
-    ) {
-        for (pair in downloadedLanguagePairs) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${languageDisplayName(pair.sourceLanguage)} → ${languageDisplayName(pair.targetLanguage)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        text = formatFileSize(pair.sizeBytes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = { deleteConfirmPair = pair }) {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = stringResource(R.string.delete_model_pair),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+    val deleteAllLabel = stringResource(R.string.delete_all_models)
+    val items =
+        buildList {
+            downloadedLanguagePairs.forEach { pair ->
+                add(
+                    SectionItem.ActionItem(
+                        icon = Icons.Rounded.Translate,
+                        title = "${languageDisplayName(pair.sourceLanguage)} → ${languageDisplayName(pair.targetLanguage)}",
+                        description = formatFileSize(pair.sizeBytes),
+                        key = "model:${pair.sourceLanguage}:${pair.targetLanguage}",
+                        trailingIcon = Icons.Outlined.Delete,
+                        onClick = { deleteConfirmPair = pair },
+                    ),
+                )
+            }
+            if (downloadedLanguagePairs.size > 1) {
+                add(
+                    SectionItem.ActionItem(
+                        icon = Icons.Rounded.Storage,
+                        title = deleteAllLabel,
+                        description = formatFileSize(downloadedLanguagePairs.sumOf { it.sizeBytes }),
+                        key = "delete_all_models",
+                        trailingIcon = Icons.Outlined.Delete,
+                        onClick = { showDeleteAllConfirm = true },
+                    ),
+                )
             }
         }
 
-        if (downloadedLanguagePairs.size > 1) {
-            val totalSize = downloadedLanguagePairs.sumOf { it.sizeBytes }
-            HorizontalDivider(color = MaterialTheme.colorScheme.surface)
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.delete_all_models),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        text = formatFileSize(totalSize),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = { showDeleteAllConfirm = true }) {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = stringResource(R.string.delete_all_models),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
+    RoundedSettingsSection(
+        title = stringResource(R.string.downloaded_translation_models),
+        description = stringResource(R.string.downloaded_translation_models_desc),
+        items = items,
+    )
 }
 
 private fun formatFileSize(bytes: Long): String {

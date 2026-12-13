@@ -296,7 +296,9 @@ fun RowScope.ActionItemRow(item: SectionItem.ActionItem) {
         Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
         Spacer(Modifier.width(8.dp))
     }
-    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    item.trailingIcon?.let {
+        Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable
@@ -437,6 +439,7 @@ sealed class SectionItem {
         override val enabled: Boolean = true,
         val description: String? = null,
         override val key: String = "action:$title",
+        val trailingIcon: ImageVector? = Icons.Default.ChevronRight,
     ) : SectionItem()
 
     data class TextEntryItem(
