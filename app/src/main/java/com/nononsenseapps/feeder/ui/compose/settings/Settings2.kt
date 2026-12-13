@@ -3,11 +3,6 @@ package com.nononsenseapps.feeder.ui.compose.settings
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +46,6 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Pages
@@ -131,6 +125,8 @@ import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionsPane
 import com.nononsenseapps.feeder.ui.compose.feed.ExplainPermissionDialog
+import com.nononsenseapps.feeder.ui.compose.navigation.navPopTransitionSpec
+import com.nononsenseapps.feeder.ui.compose.navigation.navPredictivePopTransitionSpec
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
 import com.nononsenseapps.feeder.ui.compose.utils.rememberApiPermissionState
@@ -265,14 +261,8 @@ private fun Settings2ScreenContent(
                 modifier = Modifier.padding(padding),
                 onBack = ::navigateBack,
                 sceneStrategies = listOf(sceneStrategy),
-                popTransitionSpec = {
-                    slideInHorizontally { -it } + fadeIn() togetherWith
-                            slideOutHorizontally { it } + fadeOut()
-                },
-                predictivePopTransitionSpec = {
-                    slideInHorizontally { -it } + fadeIn() togetherWith
-                            slideOutHorizontally { it } + fadeOut()
-                },
+                popTransitionSpec = navPopTransitionSpec(),
+                predictivePopTransitionSpec = navPredictivePopTransitionSpec(),
                 entryProvider =
                     entryProvider {
                         entry<SettingsPocListRoute>(
