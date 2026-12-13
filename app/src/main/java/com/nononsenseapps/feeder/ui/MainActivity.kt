@@ -48,9 +48,6 @@ import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.TextSettingsDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.TextSettingsRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.deepLinkToRoute
-import com.nononsenseapps.feeder.ui.compose.navigation.navPopTransitionSpec
-import com.nononsenseapps.feeder.ui.compose.navigation.navPredictivePopTransitionSpec
-import com.nononsenseapps.feeder.ui.compose.navigation.navTransitionSpec
 import com.nononsenseapps.feeder.ui.compose.navigation.rememberNavigationState
 import com.nononsenseapps.feeder.ui.compose.navigation.toEntries
 import com.nononsenseapps.feeder.ui.compose.utils.withAllProviders
@@ -220,9 +217,6 @@ class MainActivity : DIAwareComponentActivity() {
         NavDisplay(
             entries = navigationState.toEntries(provider),
             onBack = { navigator.goBack() },
-            transitionSpec = navTransitionSpec(),
-            popTransitionSpec = navPopTransitionSpec(),
-            predictivePopTransitionSpec = navPredictivePopTransitionSpec(),
         )
 
         DisposableEffect(navigator) {

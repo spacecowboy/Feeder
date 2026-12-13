@@ -125,8 +125,6 @@ import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionsPane
 import com.nononsenseapps.feeder.ui.compose.feed.ExplainPermissionDialog
-import com.nononsenseapps.feeder.ui.compose.navigation.navPopTransitionSpec
-import com.nononsenseapps.feeder.ui.compose.navigation.navPredictivePopTransitionSpec
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
 import com.nononsenseapps.feeder.ui.compose.utils.rememberApiPermissionState
@@ -261,8 +259,6 @@ private fun Settings2ScreenContent(
                 modifier = Modifier.padding(padding),
                 onBack = ::navigateBack,
                 sceneStrategies = listOf(sceneStrategy),
-                popTransitionSpec = navPopTransitionSpec(),
-                predictivePopTransitionSpec = navPredictivePopTransitionSpec(),
                 entryProvider =
                     entryProvider {
                         entry<SettingsPocListRoute>(

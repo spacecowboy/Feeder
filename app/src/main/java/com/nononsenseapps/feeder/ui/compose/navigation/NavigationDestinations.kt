@@ -1,9 +1,6 @@
 package com.nononsenseapps.feeder.ui.compose.navigation
 
 import android.net.Uri
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -353,21 +350,6 @@ object SyncScreenDestination {
         )
     }
 }
-
-fun navTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.() -> androidx.compose.animation.ContentTransform =
-    {
-        fadeIn() togetherWith fadeOut()
-    }
-
-fun navPopTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.() -> androidx.compose.animation.ContentTransform =
-    {
-        fadeIn() togetherWith fadeOut()
-    }
-
-fun navPredictivePopTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.(Int) -> androidx.compose.animation.ContentTransform =
-    {
-        fadeIn() togetherWith fadeOut()
-    }
 
 fun deepLinkToRoute(uri: Uri): NavKey? {
     val base = Uri.parse(DEEP_LINK_BASE_URI)

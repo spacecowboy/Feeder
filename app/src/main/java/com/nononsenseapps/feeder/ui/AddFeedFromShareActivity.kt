@@ -14,9 +14,6 @@ import com.nononsenseapps.feeder.ui.compose.navigation.AddFeedRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedRoute
-import com.nononsenseapps.feeder.ui.compose.navigation.navPopTransitionSpec
-import com.nononsenseapps.feeder.ui.compose.navigation.navPredictivePopTransitionSpec
-import com.nononsenseapps.feeder.ui.compose.navigation.navTransitionSpec
 import com.nononsenseapps.feeder.ui.compose.navigation.rememberNavigationState
 import com.nononsenseapps.feeder.ui.compose.navigation.toEntries
 import com.nononsenseapps.feeder.ui.compose.utils.withAllProviders
@@ -57,9 +54,6 @@ class AddFeedFromShareActivity : DIAwareComponentActivity() {
                             onNavigateUpFromIntentActivities()
                         }
                     },
-                    transitionSpec = navTransitionSpec(),
-                    popTransitionSpec = navPopTransitionSpec(),
-                    predictivePopTransitionSpec = navPredictivePopTransitionSpec(),
                 )
             }
         }
