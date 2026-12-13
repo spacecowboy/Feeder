@@ -44,12 +44,12 @@ import com.nononsenseapps.feeder.ui.compose.sync.SyncScreenViewModel
 import com.nononsenseapps.feeder.util.ActivityLauncher
 import com.nononsenseapps.feeder.util.DEEP_LINK_BASE_URI
 import com.nononsenseapps.feeder.util.logDebug
-import java.time.LocalDate
-import java.time.LocalTime
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.kodein.di.compose.LocalDI
 import org.kodein.di.instance
+import java.time.LocalDate
+import java.time.LocalTime
 
 private const val LOG_TAG = "FEEDER_NAV"
 
@@ -372,49 +372,53 @@ object SettingsBackupDestination {
         val di = LocalDI.current
         val activityLauncher: ActivityLauncher by LocalDI.current.instance()
 
-        val opmlExporter = rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("text/x-opml"),
-        ) { uri ->
-            if (uri != null) {
-                val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
-                applicationCoroutineScope.launch {
-                    exportOpml(di, uri)
+        val opmlExporter =
+            rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("text/x-opml"),
+            ) { uri ->
+                if (uri != null) {
+                    val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
+                    applicationCoroutineScope.launch {
+                        exportOpml(di, uri)
+                    }
                 }
             }
-        }
 
-        val savedArticleExporter = rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("application/json"),
-        ) { uri ->
-            if (uri != null) {
-                val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
-                applicationCoroutineScope.launch {
-                    exportSavedArticles(di, uri)
+        val savedArticleExporter =
+            rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/json"),
+            ) { uri ->
+                if (uri != null) {
+                    val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
+                    applicationCoroutineScope.launch {
+                        exportSavedArticles(di, uri)
+                    }
                 }
             }
-        }
 
-        val opmlImporter = rememberLauncherForActivityResult(
-            ActivityResultContracts.OpenDocument(),
-        ) { uri ->
-            if (uri != null) {
-                val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
-                applicationCoroutineScope.launch {
-                    importOpml(di, uri)
+        val opmlImporter =
+            rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument(),
+            ) { uri ->
+                if (uri != null) {
+                    val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
+                    applicationCoroutineScope.launch {
+                        importOpml(di, uri)
+                    }
                 }
             }
-        }
 
-        val savedArticleImporter = rememberLauncherForActivityResult(
-            ActivityResultContracts.OpenDocument(),
-        ) { uri ->
-            if (uri != null) {
-                val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
-                applicationCoroutineScope.launch {
-                    importSavedArticles(di, uri)
+        val savedArticleImporter =
+            rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument(),
+            ) { uri ->
+                if (uri != null) {
+                    val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
+                    applicationCoroutineScope.launch {
+                        importSavedArticles(di, uri)
+                    }
                 }
             }
-        }
 
         SettingsBackupScreen(
             onNavigateUp = { navigator.goBack() },
@@ -568,28 +572,58 @@ fun deepLinkToRoute(uri: Uri): NavKey? {
             val tag = uri.getQueryParameter("tag") ?: ""
             FeedRoute(id = id, tag = tag)
         }
+
         uri.path?.startsWith("/article/") == true -> {
             val id = uri.lastPathSegment?.toLongOrNull() ?: return null
             ArticleRoute(itemId = id)
         }
+
         uri.path == "/article" -> {
             val id = uri.getQueryParameter("id")?.toLongOrNull() ?: return null
             ArticleRoute(itemId = id)
         }
+
         uri.path == "/sync/join" -> {
             SyncScreenRoute(
                 syncCode = uri.getQueryParameter("sync_code") ?: "",
                 secretKey = uri.getQueryParameter("key") ?: "",
             )
         }
-        uri.path == "/font/add" -> TextSettingsRoute
-        uri.path == "/settings" -> SettingsRoute
-        uri.path == "/settings/appearance" -> SettingsAppearanceRoute
-        uri.path == "/settings/sync" -> SettingsSyncRoute
-        uri.path == "/settings/article-list" -> SettingsArticleListRoute
-        uri.path == "/settings/reader" -> SettingsReaderRoute
-        uri.path == "/settings/features" -> SettingsMoreFeaturesRoute
-        uri.path == "/settings/backup" -> SettingsBackupRoute
-        else -> null
+
+        uri.path == "/font/add" -> {
+            TextSettingsRoute
+        }
+
+        uri.path == "/settings" -> {
+            SettingsRoute
+        }
+
+        uri.path == "/settings/appearance" -> {
+            SettingsAppearanceRoute
+        }
+
+        uri.path == "/settings/sync" -> {
+            SettingsSyncRoute
+        }
+
+        uri.path == "/settings/article-list" -> {
+            SettingsArticleListRoute
+        }
+
+        uri.path == "/settings/reader" -> {
+            SettingsReaderRoute
+        }
+
+        uri.path == "/settings/features" -> {
+            SettingsMoreFeaturesRoute
+        }
+
+        uri.path == "/settings/backup" -> {
+            SettingsBackupRoute
+        }
+
+        else -> {
+            null
+        }
     }
 }
