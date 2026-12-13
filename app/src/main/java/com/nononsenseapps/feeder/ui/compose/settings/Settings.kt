@@ -255,15 +255,17 @@ private fun SettingsSectionCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .padding(vertical = 20.dp),
+            modifier =
+                Modifier
+                    .padding(horizontal = 20.dp)
+                    .padding(vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -310,10 +312,11 @@ private fun SettingsCardGroup(
 ) {
     val shape = RoundedCornerShape(24.dp)
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -411,8 +414,11 @@ fun SettingsAppearanceScreen(
                     checked = viewState.useDynamicTheme,
                     onCheckedChange = settingsViewModel::setUseDynamicTheme,
                     description =
-                        if (isAndroidSAndAbove) null
-                        else stringResource(R.string.only_available_on_android_n, "12"),
+                        if (isAndroidSAndAbove) {
+                            null
+                        } else {
+                            stringResource(R.string.only_available_on_android_n, "12")
+                        },
                     enabled = isAndroidSAndAbove,
                 )
 
@@ -456,9 +462,10 @@ fun SettingsAppearanceScreen(
                             )
                             Text(
                                 "feeder feed?r fe*er",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = LocalTypographySettings.current.monoFontFamily,
-                                ),
+                                style =
+                                    MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = LocalTypographySettings.current.monoFontFamily,
+                                    ),
                             )
                         }
                     },
@@ -1238,8 +1245,9 @@ fun ExternalSetting(
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             subtitle =
-                if (currentValue.isBlank()) null
-                else {
+                if (currentValue.isBlank()) {
+                    null
+                } else {
                     {
                         Text(
                             currentValue,
@@ -1376,8 +1384,9 @@ fun ListDialogSetting(
         TitleAndSubtitle(
             title = { Text(title) },
             subtitle =
-                if (currentValue.item.isEmpty()) null
-                else {
+                if (currentValue.item.isEmpty()) {
+                    null
+                } else {
                     {
                         Text(
                             text = currentValue.item.joinToString(" ", limit = 5),
@@ -1439,10 +1448,12 @@ fun NotificationsSetting(
                                 notificationsPermissionState.launchPermissionRequest()
                             }
                         }
-                        PermissionStatus.Granted -> expanded = true
+
+                        PermissionStatus.Granted -> {
+                            expanded = true
+                        }
                     }
-                }
-                .padding(horizontal = 20.dp)
+                }.padding(horizontal = 20.dp)
                 .semantics { role = Role.Button },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1518,7 +1529,11 @@ fun SwitchSetting(
                 .padding(horizontal = 20.dp)
                 .heightIn(min = 64.dp)
                 .safeSemantics(mergeDescendants = true) {
-                    stateDescription = when (checked) { true -> onString; else -> offString }
+                    stateDescription =
+                        when (checked) {
+                            true -> onString;
+                            else -> offString
+                        }
                     role = Role.Switch
                 },
         verticalAlignment = Alignment.CenterVertically,
@@ -1623,76 +1638,92 @@ fun RowScope.TitleAndSubtitle(
 // ─── Option data classes ─────────────────────────────────────────────────────
 
 @Composable
-fun ThemeOptions.asThemeOption() =
-    ThemeOption(currentTheme = this, name = stringResource(id = stringId))
+fun ThemeOptions.asThemeOption() = ThemeOption(currentTheme = this, name = stringResource(id = stringId))
 
 @Immutable
-data class ThemeOption(val currentTheme: ThemeOptions, val name: String) {
+data class ThemeOption(
+    val currentTheme: ThemeOptions,
+    val name: String,
+) {
     override fun toString() = name
 }
 
 @Composable
-fun DarkThemePreferences.asDarkThemeOption() =
-    DarkThemeOption(darkThemePreferences = this, name = stringResource(id = stringId))
+fun DarkThemePreferences.asDarkThemeOption() = DarkThemeOption(darkThemePreferences = this, name = stringResource(id = stringId))
 
 @Immutable
-data class DarkThemeOption(val darkThemePreferences: DarkThemePreferences, val name: String) {
+data class DarkThemeOption(
+    val darkThemePreferences: DarkThemePreferences,
+    val name: String,
+) {
     override fun toString() = name
 }
 
 @Composable
-fun SortingOptions.asSortOption() =
-    SortOption(currentSorting = this, name = stringResource(id = stringId))
+fun SortingOptions.asSortOption() = SortOption(currentSorting = this, name = stringResource(id = stringId))
 
 @Immutable
-data class SortOption(val currentSorting: SortingOptions, val name: String) {
+data class SortOption(
+    val currentSorting: SortingOptions,
+    val name: String,
+) {
     override fun toString() = name
 }
 
 @Immutable
-data class FeedItemStyleOption(val feedItemStyle: FeedItemStyle, val name: String) {
+data class FeedItemStyleOption(
+    val feedItemStyle: FeedItemStyle,
+    val name: String,
+) {
     override fun toString() = name
 }
 
 @Immutable
-data class SwipeAsReadOption(val swipeAsRead: SwipeAsRead, val name: String) {
+data class SwipeAsReadOption(
+    val swipeAsRead: SwipeAsRead,
+    val name: String,
+) {
     override fun toString() = name
 }
 
 @Immutable
-data class SyncFreqOption(val syncFrequency: SyncFrequency, val name: String) {
-    override fun toString() = name
-}
-
-@Composable
-fun SyncFrequency.asSyncFreqOption() =
-    SyncFreqOption(syncFrequency = this, name = stringResource(id = stringId))
-
-@Immutable
-data class ItemOpenerOption(val itemOpener: ItemOpener, val name: String) {
-    override fun toString() = name
-}
-
-@Composable
-fun ItemOpener.asItemOpenerOption() =
-    ItemOpenerOption(itemOpener = this, name = stringResource(id = stringId))
-
-@Immutable
-data class LinkOpenerOption(val linkOpener: LinkOpener, val name: String) {
+data class SyncFreqOption(
+    val syncFrequency: SyncFrequency,
+    val name: String,
+) {
     override fun toString() = name
 }
 
 @Composable
-fun LinkOpener.asLinkOpenerOption() =
-    LinkOpenerOption(linkOpener = this, name = stringResource(id = stringId))
+fun SyncFrequency.asSyncFreqOption() = SyncFreqOption(syncFrequency = this, name = stringResource(id = stringId))
+
+@Immutable
+data class ItemOpenerOption(
+    val itemOpener: ItemOpener,
+    val name: String,
+) {
+    override fun toString() = name
+}
 
 @Composable
-fun FeedItemStyle.asFeedItemStyleOption() =
-    FeedItemStyleOption(feedItemStyle = this, name = stringResource(id = stringId))
+fun ItemOpener.asItemOpenerOption() = ItemOpenerOption(itemOpener = this, name = stringResource(id = stringId))
+
+@Immutable
+data class LinkOpenerOption(
+    val linkOpener: LinkOpener,
+    val name: String,
+) {
+    override fun toString() = name
+}
 
 @Composable
-fun SwipeAsRead.asSwipeAsReadOption() =
-    SwipeAsReadOption(swipeAsRead = this, name = stringResource(id = stringId))
+fun LinkOpener.asLinkOpenerOption() = LinkOpenerOption(linkOpener = this, name = stringResource(id = stringId))
+
+@Composable
+fun FeedItemStyle.asFeedItemStyleOption() = FeedItemStyleOption(feedItemStyle = this, name = stringResource(id = stringId))
+
+@Composable
+fun SwipeAsRead.asSwipeAsReadOption() = SwipeAsReadOption(swipeAsRead = this, name = stringResource(id = stringId))
 
 // ─── DownloadedModelsSection ─────────────────────────────────────────────────
 
