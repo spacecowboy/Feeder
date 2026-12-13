@@ -50,6 +50,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -137,6 +138,12 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
+
+    // Models can be downloaded while reading an article, so refresh the list each time the
+    // settings screen is shown.
+    LaunchedEffect(Unit) {
+        settingsViewModel.loadDownloadedLanguagePairs()
+    }
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 

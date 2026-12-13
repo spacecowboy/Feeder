@@ -166,6 +166,12 @@ fun Settings2Screen(
     val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
     val textSettingsViewState by textSettingsViewModel.viewState.collectAsStateWithLifecycle()
 
+    // Settings2 can be re-entered with the same (activity-scoped) ViewModel, so refresh the
+    // downloaded translation models each time the screen is shown.
+    LaunchedEffect(Unit) {
+        settingsViewModel.loadDownloadedLanguagePairs()
+    }
+
     Settings2ScreenContent(
         viewState = viewState,
         textSettingsViewState = textSettingsViewState,
@@ -636,6 +642,7 @@ private fun SettingsSectionDetailPane(
 
                         RoundedSettingsSection(
                             title = stringResource(R.string.preferred_translation_language),
+                            description = preferredTranslationLanguageDescription(translationProvider, selectedLanguage),
                             items =
                                 buildList {
                                     add(
@@ -644,7 +651,6 @@ private fun SettingsSectionDetailPane(
                                             title = stringResource(R.string.preferred_translation_language),
                                             selected = viewState.preferredTranslationLanguage,
                                             key = "preferred_translation_language",
-                                            description = preferredTranslationLanguageDescription(translationProvider, selectedLanguage),
                                             options = {
                                                 val options =
                                                     translationLanguageOptions(
