@@ -448,6 +448,7 @@ private fun SettingsSectionDetailPane(
 
                         RoundedSettingsSection(
                             title = stringResource(R.string.summary_api_settings),
+                            description = stringResource(R.string.summary_api_settings_info),
                             items =
                                 listOf(
                                     SectionItem.SwitchItem(
@@ -455,7 +456,6 @@ private fun SettingsSectionDetailPane(
                                         title = stringResource(R.string.summarize),
                                         value = summaryEnabled,
                                         key = "summary_enabled",
-                                        description = stringResource(R.string.summary_api_settings_info),
                                         onCheckedChange = { checked ->
                                             val current =
                                                 settingsViewModel
@@ -476,15 +476,15 @@ private fun SettingsSectionDetailPane(
                                         },
                                     ),
                                 ),
-                            description =
-                                if (configured) {
-                                    stringResource(
-                                        R.string.api_provider_summary,
-                                        stringResource(R.string.provider_openai_compatible),
-                                    )
-                                } else {
-                                    stringResource(R.string.ai_not_configured)
-                                },
+//                            description =
+//                                if (configured) {
+//                                    stringResource(
+//                                        R.string.api_provider_summary,
+//                                        stringResource(R.string.provider_openai_compatible),
+//                                    )
+//                                } else {
+//                                    stringResource(R.string.ai_not_configured)
+//                                },
                         )
 
                         RoundedSettingsSection(
@@ -496,7 +496,6 @@ private fun SettingsSectionDetailPane(
                                         title = stringResource(R.string.api_key),
                                         value = summaryState.settings.key,
                                         key = "summary_api_key",
-                                        description = stringResource(R.string.api_key),
                                         singleLine = true,
                                         enabled = summaryEnabled,
                                         displayValue = { if (summaryState.settings.key.isBlank()) null else "••••••••" },
@@ -534,7 +533,6 @@ private fun SettingsSectionDetailPane(
                                         title = stringResource(R.string.time_out),
                                         value = summaryState.settings.timeoutSeconds.toString(),
                                         key = "summary_timeout",
-                                        description = stringResource(R.string.time_out_placeholder),
                                         keyboardType = KeyboardType.Number,
                                         singleLine = true,
                                         enabled = summaryEnabled,
@@ -633,56 +631,6 @@ private fun SettingsSectionDetailPane(
                         val translationProvider = AIProviderPreset.fromSettings(translationState.settings)
                         val selectedLanguage = translationLanguageOption(translationProvider, viewState.preferredTranslationLanguage)
 
-                        sectionId
-                            .detailGroups(
-                                viewState = viewState,
-                                settingsViewModel = settingsViewModel,
-                                context = context,
-                            ).forEach { group ->
-                                RoundedSettingsSection(
-                                    title = group.title,
-                                    description = group.description,
-                                    items = group.items,
-                                )
-                            }
-
-                        RoundedSettingsSection(
-                            title = stringResource(R.string.preferred_translation_language),
-                            description = preferredTranslationLanguageDescription(translationProvider, selectedLanguage),
-                            items =
-                                buildList {
-                                    add(
-                                        SectionItem.MultipleChoiceItem<String>(
-                                            icon = Icons.Rounded.Language,
-                                            title = stringResource(R.string.preferred_translation_language),
-                                            selected = viewState.preferredTranslationLanguage,
-                                            key = "preferred_translation_language",
-                                            options = {
-                                                val options =
-                                                    translationLanguageOptions(
-                                                        provider = translationProvider,
-                                                        showOnlyBergamotLanguages = translationProvider == AIProviderPreset.LOCAL_TRANSLATION && showOnlyBergamotLanguages,
-                                                    )
-                                                options.map { ChoiceOption(it.code, it.label) }
-                                            },
-                                            onSelected = { code -> settingsViewModel?.setPreferredTranslationLanguage(code) },
-                                            displayValue = selectedLanguage?.label ?: viewState.preferredTranslationLanguage.ifBlank { null },
-                                        ),
-                                    )
-                                    if (translationProvider == AIProviderPreset.LOCAL_TRANSLATION) {
-                                        add(
-                                            SectionItem.SwitchItem(
-                                                icon = Icons.Rounded.Translate,
-                                                title = stringResource(R.string.show_only_bergamot_languages),
-                                                value = showOnlyBergamotLanguages,
-                                                key = "show_only_bergamot_languages",
-                                                onCheckedChange = onToggleShowOnlyBergamotLanguages,
-                                            ),
-                                        )
-                                    }
-                                },
-                        )
-
                         RoundedSettingsSection(
                             title = stringResource(R.string.translation_api_settings),
                             description = stringResource(R.string.translation_api_settings_info),
@@ -711,6 +659,58 @@ private fun SettingsSectionDetailPane(
                                 ),
                         )
 
+                        sectionId
+                            .detailGroups(
+                                viewState = viewState,
+                                settingsViewModel = settingsViewModel,
+                                context = context,
+                            ).forEach { group ->
+                                RoundedSettingsSection(
+                                    title = group.title,
+                                    description = group.description,
+                                    items = group.items,
+                                )
+                            }
+
+                        RoundedSettingsSection(
+                            title = stringResource(R.string.preferred_translation_language),
+                            description = preferredTranslationLanguageDescription(translationProvider, selectedLanguage),
+                            items =
+                                buildList {
+                                    add(
+                                        SectionItem.MultipleChoiceItem(
+                                            icon = Icons.Rounded.Language,
+                                            title = stringResource(R.string.preferred_translation_language),
+                                            selected = viewState.preferredTranslationLanguage,
+                                            key = "preferred_translation_language",
+                                            options = {
+                                                val options =
+                                                    translationLanguageOptions(
+                                                        provider = translationProvider,
+                                                        showOnlyBergamotLanguages = translationProvider == AIProviderPreset.LOCAL_TRANSLATION && showOnlyBergamotLanguages,
+                                                    )
+                                                options.map { ChoiceOption(it.code, it.label) }
+                                            },
+                                            enabled = viewState.canTranslate,
+                                            onSelected = { code -> settingsViewModel?.setPreferredTranslationLanguage(code) },
+                                            displayValue = selectedLanguage?.label ?: viewState.preferredTranslationLanguage.ifBlank { null },
+                                        ),
+                                    )
+                                    if (translationProvider == AIProviderPreset.LOCAL_TRANSLATION) {
+                                        add(
+                                            SectionItem.SwitchItem(
+                                                icon = Icons.Rounded.Translate,
+                                                title = stringResource(R.string.show_only_bergamot_languages),
+                                                value = showOnlyBergamotLanguages,
+                                                key = "show_only_bergamot_languages",
+                                                enabled = viewState.canTranslate,
+                                                onCheckedChange = onToggleShowOnlyBergamotLanguages,
+                                            ),
+                                        )
+                                    }
+                                },
+                        )
+
                         if (translationProvider == AIProviderPreset.DEEPL) {
                             RoundedSettingsSection(
                                 title = stringResource(R.string.provider_deepl),
@@ -721,7 +721,6 @@ private fun SettingsSectionDetailPane(
                                             title = stringResource(R.string.deepl_api_key),
                                             value = translationState.settings.key,
                                             key = "translation_deepl_api_key",
-                                            description = stringResource(R.string.deepl_api_key),
                                             singleLine = true,
                                             displayValue = { if (translationState.settings.key.isBlank()) null else "••••••••" },
                                             onConfirm = { value ->
@@ -741,7 +740,6 @@ private fun SettingsSectionDetailPane(
                                             title = stringResource(R.string.time_out),
                                             value = translationState.settings.timeoutSeconds.toString(),
                                             key = "translation_timeout",
-                                            description = stringResource(R.string.time_out_placeholder),
                                             keyboardType = KeyboardType.Number,
                                             singleLine = true,
                                             validate = { text ->
@@ -1376,41 +1374,40 @@ private fun SettingsSectionId.detailGroups(
                 ),
                 SettingsDetailGroup(
                     title = stringResource(R.string.settings_poc_reading),
+                    description = stringResource(R.string.pref_paging_mode_description),
                     items =
-                        buildList {
-                            add(
-                                SectionItem.SwitchItem(
-                                    icon = Icons.Rounded.Pages,
-                                    title = stringResource(R.string.pref_paging_mode_title),
-                                    value = viewState.isPagingMode,
-                                    key = "is_paging_mode",
-                                    description = stringResource(R.string.pref_paging_mode_description),
-                                    onCheckedChange = { settingsViewModel?.setIsPagingMode(it) },
-                                ),
-                            )
-                            if (viewState.isPagingMode) {
-                                add(
-                                    SectionItem.SwitchItem(
-                                        icon = Icons.Rounded.Animation,
-                                        title = stringResource(R.string.pref_animated_paging_title),
-                                        value = viewState.isAnimatedPaging,
-                                        key = "is_animated_paging",
-                                        description = stringResource(R.string.pref_animated_paging_description),
-                                        onCheckedChange = { settingsViewModel?.setIsAnimatedPaging(it) },
-                                    ),
-                                )
-                            }
-                            add(
-                                SectionItem.SwitchItem(
-                                    icon = Icons.Rounded.FormatAlignJustify,
-                                    title = stringResource(R.string.justify_article_text),
-                                    value = viewState.justifyText,
-                                    key = "justify_text",
-                                    description = stringResource(R.string.justify_article_text_description),
-                                    onCheckedChange = { settingsViewModel?.setJustifyText(it) },
-                                ),
-                            )
-                        },
+                        listOf(
+                            SectionItem.SwitchItem(
+                                icon = Icons.Rounded.Pages,
+                                title = stringResource(R.string.pref_paging_mode_title),
+                                value = viewState.isPagingMode,
+                                key = "is_paging_mode",
+                                onCheckedChange = { settingsViewModel?.setIsPagingMode(it) },
+                            ),
+                            SectionItem.SwitchItem(
+                                icon = Icons.Rounded.Animation,
+                                title = stringResource(R.string.pref_animated_paging_title),
+                                value = viewState.isAnimatedPaging,
+                                key = "is_animated_paging",
+                                enabled = viewState.isPagingMode,
+                                description = stringResource(R.string.pref_animated_paging_description),
+                                onCheckedChange = { settingsViewModel?.setIsAnimatedPaging(it) },
+                            ),
+                        ),
+                ),
+                SettingsDetailGroup(
+                    title = stringResource(R.string.settings_poc_reading),
+                    description = stringResource(R.string.justify_article_text_description),
+                    items =
+                        listOf(
+                            SectionItem.SwitchItem(
+                                icon = Icons.Rounded.FormatAlignJustify,
+                                title = stringResource(R.string.justify_article_text),
+                                value = viewState.justifyText,
+                                key = "justify_text",
+                                onCheckedChange = { settingsViewModel?.setJustifyText(it) },
+                            ),
+                        ),
                 ),
                 SettingsDetailGroup(
                     title = stringResource(R.string.settings_poc_audio_files),
@@ -1447,7 +1444,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.Translation ->
             listOf(
                 SettingsDetailGroup(
-                    title = stringResource(R.string.translation_api_settings),
+                    title = "TODO need a value",
                     items =
                         listOf(
                             SectionItem.SwitchItem(
@@ -1564,7 +1561,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.Translation,
         SettingsSectionId.Notifications,
         SettingsSectionId.Filters,
-        -> emptyList()
+            -> emptyList()
     }
 
 @Composable
