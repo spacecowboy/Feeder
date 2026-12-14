@@ -10,10 +10,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -30,9 +32,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.ContentAlpha
+import androidx.compose.material.LocalContentAlpha
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -51,6 +57,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -60,6 +67,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -93,6 +101,7 @@ import com.nononsenseapps.feeder.ui.compose.utils.onKeyEventLikeEscape
 import com.nononsenseapps.feeder.util.ActivityLauncher
 import com.nononsenseapps.feeder.util.DEEP_LINK_BASE_URI
 import com.nononsenseapps.feeder.util.KOFI_URL
+import com.nononsenseapps.feeder.util.openGithubIssues
 import com.nononsenseapps.feeder.util.openKoFiIntent
 import net.glxn.qrgen.android.QRCode
 import net.glxn.qrgen.core.scheme.Url
@@ -102,6 +111,8 @@ import java.net.URL
 import java.net.URLDecoder
 
 private const val LOG_TAG = "FEEDER_SYNCSCREEN"
+
+// ─── Scaffold ────────────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,17 +124,18 @@ private fun SyncScaffold(
     modifier: Modifier = Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
-    var showToolbar by rememberSaveable {
-        mutableStateOf(false)
-    }
+    var showToolbar by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val closeMenuText = stringResource(R.string.close_menu)
+    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
 
     Scaffold(
         modifier =
             modifier
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)),
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+                ),
         contentWindowInsets = WindowInsets.statusBars,
         topBar = {
             SensibleTopAppBar(
@@ -141,9 +153,7 @@ private fun SyncScaffold(
                     if (leaveSyncVisible) {
                         PlainTooltipBox(tooltip = { Text(stringResource(id = R.string.open_menu)) }) {
                             Box {
-                                IconButton(
-                                    onClick = { showToolbar = true },
-                                ) {
+                                IconButton(onClick = { showToolbar = true }) {
                                     Icon(
                                         Icons.Default.MoreVert,
                                         contentDescription = stringResource(id = R.string.open_menu),
@@ -166,11 +176,8 @@ private fun SyncScaffold(
                                             Text(stringResource(R.string.leave_sync_chain))
                                         },
                                     )
-                                    // Hidden button for TalkBack
                                     DropdownMenuItem(
-                                        onClick = {
-                                            showToolbar = false
-                                        },
+                                        onClick = { showToolbar = false },
                                         text = {},
                                         modifier =
                                             Modifier
@@ -184,6 +191,19 @@ private fun SyncScaffold(
                             }
                         }
                     }
+                    IconButton(
+                        onClick = {
+                            activityLauncher.startActivity(
+                                openAdjacentIfSuitable = true,
+                                intent = openGithubIssues(),
+                            )
+                        },
+                    ) {
+                        Icon(
+                            Icons.Default.BugReport,
+                            contentDescription = stringResource(R.string.send_bug_report),
+                        )
+                    }
                 },
             )
         },
@@ -196,6 +216,39 @@ private fun SyncScaffold(
         },
     )
 }
+
+// ─── Card group wrapper ──────────────────────────────────────────────────────
+
+@Composable
+private fun SyncCardGroup(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 4.dp),
+            )
+            content()
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+// ─── Main entry point ────────────────────────────────────────────────────────
 
 @Composable
 fun SyncScreen(
@@ -211,9 +264,7 @@ fun SyncScreen(
             viewState = viewState,
         )
 
-    var previousScreen: SyncScreenType? by remember {
-        mutableStateOf(null)
-    }
+    var previousScreen: SyncScreenType? by remember { mutableStateOf(null) }
 
     LaunchedEffect(Unit) {
         viewModel.updateDeviceList()
@@ -235,9 +286,7 @@ fun SyncScreen(
             }
         }
 
-    var showLeaveSyncChainDialog by rememberSaveable {
-        mutableStateOf(false)
-    }
+    var showLeaveSyncChainDialog by rememberSaveable { mutableStateOf(false) }
 
     SyncScreen(
         viewState = viewState,
@@ -272,7 +321,6 @@ fun SyncScreen(
         },
         onScanSyncCode = {
             viewModel.setScreen(SyncScreenToShow.JOIN)
-            // Open barcode scanner on open in case initialSyncCode is empty
             if (viewState.syncCode.isEmpty()) {
                 try {
                     launcher.launch(Intent("com.google.zxing.client.android.SCAN"))
@@ -296,9 +344,7 @@ fun SyncScreen(
 
     if (showLeaveSyncChainDialog) {
         LeaveSyncChainDialog(
-            onDismiss = {
-                showLeaveSyncChainDialog = false
-            },
+            onDismiss = { showLeaveSyncChainDialog = false },
             onOk = {
                 showLeaveSyncChainDialog = false
                 viewModel.leaveSyncChain()
@@ -306,6 +352,8 @@ fun SyncScreen(
         )
     }
 }
+
+// ─── Screen type switcher ────────────────────────────────────────────────────
 
 @Composable
 fun SyncScreen(
@@ -354,12 +402,6 @@ fun SyncScreen(
                 null -> fadeIn(initialAlpha = 1.0f)
                 else -> fadeIn()
             },
-            /*
-        This may seem weird - but it's a special case. This exit animation actually runs
-        when the first screen is device list. So to prevent a flicker effect it's important to block
-        sideways movement. The setup screen will be momentarily on screen because it takes
-        a few millis to fetch the sync remote.
-             */
         exit =
             when (previousScreen) {
                 null -> fadeOut(targetAlpha = 1.0f)
@@ -445,8 +487,12 @@ fun getSyncScreenType(
             }
         }
 
-        ScreenType.DUAL -> SyncScreenType.DUAL
+        ScreenType.DUAL -> {
+            SyncScreenType.DUAL
+        }
     }
+
+// ─── Dual pane ───────────────────────────────────────────────────────────────
 
 @Composable
 fun DualSyncScreen(
@@ -484,7 +530,8 @@ fun DualSyncScreen(
         Row(
             modifier =
                 innerModifier
-                    .verticalScroll(scrollState),
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp),
         ) {
             when (leftScreenToShow) {
                 LeftScreenToShow.SETUP -> {
@@ -493,7 +540,8 @@ fun DualSyncScreen(
                         onStartNewSyncChain = onStartNewSyncChain,
                         modifier =
                             Modifier
-                                .weight(1f, fill = true),
+                                .weight(1f, fill = true)
+                                .padding(horizontal = 8.dp),
                     )
                 }
 
@@ -506,7 +554,8 @@ fun DualSyncScreen(
                         showAddDeviceButton = false,
                         modifier =
                             Modifier
-                                .weight(1f, fill = true),
+                                .weight(1f, fill = true)
+                                .padding(horizontal = 8.dp),
                     )
                 }
             }
@@ -517,7 +566,8 @@ fun DualSyncScreen(
                         syncUrl = addDeviceUrl,
                         modifier =
                             Modifier
-                                .weight(1f, fill = true),
+                                .weight(1f, fill = true)
+                                .padding(horizontal = 8.dp),
                     )
                 }
 
@@ -530,13 +580,16 @@ fun DualSyncScreen(
                         onSetSecretKey = onSetSecretKey,
                         modifier =
                             Modifier
-                                .weight(1f, fill = true),
+                                .weight(1f, fill = true)
+                                .padding(horizontal = 8.dp),
                     )
                 }
             }
         }
     }
 }
+
+// ─── Setup screen ────────────────────────────────────────────────────────────
 
 @Composable
 fun SyncSetupScreen(
@@ -558,7 +611,10 @@ fun SyncSetupScreen(
         SyncSetupContent(
             onScanSyncCode = onScanSyncCode,
             onStartNewSyncChain = onStartNewSyncChain,
-            modifier = innerModifier.verticalScroll(scrollState),
+            modifier =
+                innerModifier
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp),
         )
     }
 }
@@ -569,74 +625,88 @@ fun SyncSetupContent(
     onStartNewSyncChain: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dimens = LocalDimens.current
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = dimens.margin, vertical = 8.dp),
+                .padding(vertical = 8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.device_sync_description_1),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = stringResource(R.string.device_sync_description_2),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = stringResource(R.string.device_sync_financed_by_community),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        // Google Play does not allow direct donation links
-        if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
+        SyncCardGroup(title = stringResource(R.string.device_sync)) {
             Text(
-                text = KOFI_URL,
-                style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
+                text = stringResource(R.string.device_sync_description_1),
+                style = MaterialTheme.typography.bodyLarge,
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            activityLauncher.startActivity(
-                                openAdjacentIfSuitable = true,
-                                intent = openKoFiIntent(),
-                            )
-                        },
+                        .padding(horizontal = 20.dp),
             )
-        }
-        Text(
-            text = stringResource(R.string.device_sync_beta_warning),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Spacer(modifier = Modifier.size(24.dp))
-
-        Button(
-            onClick = onScanSyncCode,
-        ) {
+            Spacer(Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.scan_or_enter_code),
-                style = MaterialTheme.typography.labelLarge,
+                text = stringResource(R.string.device_sync_description_2),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
             )
-        }
-        TextButton(
-            onClick = onStartNewSyncChain,
-        ) {
+            Spacer(Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.start_new_sync_chain),
-                style = MaterialTheme.typography.labelLarge,
+                text = stringResource(R.string.device_sync_financed_by_community),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
             )
+            if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
+                Text(
+                    text = KOFI_URL,
+                    style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .clickable {
+                                activityLauncher.startActivity(
+                                    openAdjacentIfSuitable = true,
+                                    intent = openKoFiIntent(),
+                                )
+                            },
+                )
+            }
         }
+
+        SyncCardGroup(title = stringResource(R.string.device_sync_beta_warning)) {
+            Button(
+                onClick = onScanSyncCode,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.scan_or_enter_code),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            TextButton(
+                onClick = onStartNewSyncChain,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.start_new_sync_chain),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.navigationBarsPadding())
     }
 }
+
+// ─── Join screen ─────────────────────────────────────────────────────────────
 
 internal val String.syncCodeQueryParam
     get() = substringAfter("sync_code=").take(64)
@@ -646,7 +716,6 @@ internal val String.secretKeyQueryParam
         substringAfter("key=")
             .substringBefore("&")
             .let {
-                // Deeplinks are already decoded - but not if you scan a QR code
                 if ("%3A" in it) {
                     try {
                         URLDecoder.decode(it, "UTF-8")
@@ -685,7 +754,10 @@ fun SyncJoinScreen(
             onSetSyncCode = onSetSyncCode,
             secretKey = secretKey,
             onSetSecretKey = onSetSecretKey,
-            modifier = innerModifier.verticalScroll(scrollState),
+            modifier =
+                innerModifier
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp),
         )
     }
 }
@@ -699,54 +771,59 @@ fun SyncJoinContent(
     onSetSecretKey: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dimens = LocalDimens.current
-
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = dimens.margin, vertical = 8.dp),
+                .padding(vertical = 8.dp),
     ) {
-        TextField(
-            value = syncCode,
-            label = {
-                Text(text = stringResource(R.string.sync_code))
-            },
-            onValueChange = onSetSyncCode,
-            isError = syncCode.syncCodeQueryParam.length != 64,
-            singleLine = true,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp),
-        )
-        TextField(
-            value = secretKey,
-            label = {
-                Text(text = stringResource(R.string.secret_key))
-            },
-            onValueChange = onSetSecretKey,
-            isError = !AesCbcWithIntegrity.isKeyDecodable(secretKey),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp),
-        )
-        Button(
-            enabled = syncCode.syncCodeQueryParam.length == 64,
-            onClick = {
-                onJoinSyncChain(syncCode, secretKey)
-            },
-        ) {
-            Text(
-                text = stringResource(R.string.join_sync_chain),
-                style = MaterialTheme.typography.labelLarge,
+        SyncCardGroup(title = stringResource(R.string.join_sync_chain)) {
+            TextField(
+                value = syncCode,
+                label = { Text(text = stringResource(R.string.sync_code)) },
+                onValueChange = onSetSyncCode,
+                isError = syncCode.syncCodeQueryParam.length != 64,
+                singleLine = true,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp)
+                        .padding(horizontal = 20.dp),
             )
+            Spacer(Modifier.height(4.dp))
+            TextField(
+                value = secretKey,
+                label = { Text(text = stringResource(R.string.secret_key)) },
+                onValueChange = onSetSecretKey,
+                isError = !AesCbcWithIntegrity.isKeyDecodable(secretKey),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp)
+                        .padding(horizontal = 20.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+            Button(
+                enabled = syncCode.syncCodeQueryParam.length == 64,
+                onClick = {
+                    onJoinSyncChain(syncCode, secretKey)
+                },
+                modifier = Modifier.padding(horizontal = 20.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.join_sync_chain),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
         }
+
+        Spacer(modifier = Modifier.navigationBarsPadding())
     }
 }
+
+// ─── Device list screen ──────────────────────────────────────────────────────
 
 @Composable
 fun SyncDeviceListScreen(
@@ -773,7 +850,10 @@ fun SyncDeviceListScreen(
             onAddNewDevice = onAddNewDevice,
             onDeleteDevice = onDeleteDevice,
             showAddDeviceButton = true,
-            modifier = innerModifier.verticalScroll(scrollState),
+            modifier =
+                innerModifier
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp),
         )
     }
 }
@@ -791,70 +871,63 @@ fun SyncDeviceListContent(
         mutableStateOf(SyncDevice(deviceId = ID_UNSET, deviceName = ""))
     }
 
-    val dimens = LocalDimens.current
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = dimens.margin, vertical = 8.dp),
+                .padding(vertical = 8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.devices_on_sync_chain),
-            style = MaterialTheme.typography.titleMedium,
-            modifier =
-                Modifier
-                    .padding(top = 8.dp, bottom = 8.dp)
-                    .fillMaxWidth(),
-        )
-        for (device in devices.item) {
-            DeviceEntry(
-                currentDeviceId = currentDeviceId,
-                device = device,
-                onDelete = {
-                    itemToDelete = device
-                },
-            )
-        }
-        Text(
-            text = stringResource(R.string.device_sync_financed_by_community),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-        )
-        // Google Play does not allow direct donation links
-        if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
-            Text(
-                text = KOFI_URL,
-                style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            activityLauncher.startActivity(
-                                openAdjacentIfSuitable = true,
-                                intent = openKoFiIntent(),
-                            )
-                        },
-            )
-        }
-        if (showAddDeviceButton) {
-            Button(
-                onClick = onAddNewDevice,
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.add_new_device),
-                    style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center,
+        SyncCardGroup(title = stringResource(R.string.devices_on_sync_chain)) {
+            for (device in devices.item) {
+                DeviceEntry(
+                    currentDeviceId = currentDeviceId,
+                    device = device,
+                    onDelete = {
+                        itemToDelete = device
+                    },
                 )
             }
         }
-        Spacer(modifier = Modifier.size(8.dp))
+
+        SyncCardGroup(title = stringResource(R.string.device_sync_financed_by_community)) {
+            if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
+                Text(
+                    text = KOFI_URL,
+                    style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .clickable {
+                                activityLauncher.startActivity(
+                                    openAdjacentIfSuitable = true,
+                                    intent = openKoFiIntent(),
+                                )
+                            },
+                )
+            }
+            if (showAddDeviceButton) {
+                Button(
+                    onClick = onAddNewDevice,
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_new_device),
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.navigationBarsPadding())
     }
 
     if (itemToDelete.deviceId != ID_UNSET) {
@@ -881,7 +954,8 @@ fun DeviceEntry(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = minimumTouchSize),
+                .heightIn(min = minimumTouchSize)
+                .padding(horizontal = 20.dp),
     ) {
         val text =
             if (device.deviceId == currentDeviceId) {
@@ -940,9 +1014,7 @@ fun DeleteDeviceDialog(
                 text = stringResource(R.string.remove_device),
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
-                modifier =
-                    Modifier
-                        .padding(vertical = 8.dp),
+                modifier = Modifier.padding(vertical = 8.dp),
             )
         },
         text = {
@@ -953,6 +1025,8 @@ fun DeleteDeviceDialog(
         },
     )
 }
+
+// ─── Add new device screen ───────────────────────────────────────────────────
 
 @Composable
 fun SyncAddNewDeviceScreen(
@@ -972,7 +1046,10 @@ fun SyncAddNewDeviceScreen(
     ) { innerModifier ->
         SyncAddNewDeviceContent(
             syncUrl = syncUrl,
-            modifier = innerModifier.verticalScroll(scrollState),
+            modifier =
+                innerModifier
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp),
         )
     }
 }
@@ -996,98 +1073,115 @@ fun SyncAddNewDeviceContent(
                 .asImageBitmap()
         }
     }
-    val dimens = LocalDimens.current
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = dimens.margin, vertical = 8.dp),
+                .padding(vertical = 8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.press_scan_sync),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier =
-                Modifier
-                    .fillMaxWidth(),
-        )
-        Text(
-            text = stringResource(R.string.or_open_device_sync_link),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier =
-                Modifier
-                    .fillMaxWidth(),
-        )
-        Text(
-            text = stringResource(R.string.treat_like_password),
-            style = MaterialTheme.typography.bodyLarge.copy(color = Color.Red),
-            modifier =
-                Modifier
-                    .fillMaxWidth(),
-        )
-        Image(
-            bitmap = qrCode,
-            contentDescription = stringResource(R.string.qr_code),
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(250.dp),
-        )
-        val intentTitle = stringResource(R.string.feeder_device_sync_code)
-        Text(
-            text = "$syncUrl",
-            style = LinkTextStyle(),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        val intent =
-                            Intent.createChooser(
-                                Intent(Intent.ACTION_SEND).apply {
-                                    putExtra(Intent.EXTRA_TEXT, "$syncUrl")
-                                    putExtra(Intent.EXTRA_TITLE, intentTitle)
-                                    type = "text/plain"
-                                },
-                                null,
+        SyncCardGroup(title = stringResource(R.string.add_new_device)) {
+            Text(
+                text = stringResource(R.string.press_scan_sync),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.or_open_device_sync_link),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.treat_like_password),
+                style = MaterialTheme.typography.bodyLarge.copy(color = Color.Red),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+            Image(
+                bitmap = qrCode,
+                contentDescription = stringResource(R.string.qr_code),
+                contentScale = ContentScale.Fit,
+                modifier =
+                    Modifier
+                        .size(250.dp)
+                        .padding(horizontal = 20.dp),
+            )
+            val intentTitle = stringResource(R.string.feeder_device_sync_code)
+            Text(
+                text = "$syncUrl",
+                style = LinkTextStyle(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .clickable {
+                            val intent =
+                                Intent.createChooser(
+                                    Intent(Intent.ACTION_SEND).apply {
+                                        putExtra(Intent.EXTRA_TEXT, "$syncUrl")
+                                        putExtra(Intent.EXTRA_TITLE, intentTitle)
+                                        type = "text/plain"
+                                    },
+                                    null,
+                                )
+                            activityLauncher.startActivity(
+                                openAdjacentIfSuitable = false,
+                                intent = intent,
                             )
-                        activityLauncher.startActivity(
-                            openAdjacentIfSuitable = false,
-                            intent = intent,
-                        )
-                    },
-        )
+                        },
+            )
+        }
+
+        Spacer(modifier = Modifier.navigationBarsPadding())
     }
 }
+
+// ─── Previews ────────────────────────────────────────────────────────────────
 
 @Preview("Device List Tablet", device = Devices.PIXEL_C)
 @Composable
 private fun PreviewDualSyncScreenDeviceList() {
     PreviewTheme {
-        DualSyncScreen(
-            onNavigateUp = { },
-            leftScreenToShow = LeftScreenToShow.DEVICELIST,
-            rightScreenToShow = RightScreenToShow.ADD_DEVICE,
-            onScanSyncCode = { },
-            onStartNewSyncChain = { },
-            onAddNewDevice = { },
-            onDeleteDevice = {},
-            currentDeviceId = 5L,
-            devices =
-                ImmutableHolder(
-                    listOf(
-                        SyncDevice(deviceId = 1L, deviceName = "ONEPLUS A6003"),
-                        SyncDevice(deviceId = 2L, deviceName = "SM-T970"),
-                        SyncDevice(deviceId = 3L, deviceName = "Nexus 6"),
+        Surface {
+            DualSyncScreen(
+                onNavigateUp = { },
+                leftScreenToShow = LeftScreenToShow.DEVICELIST,
+                rightScreenToShow = RightScreenToShow.ADD_DEVICE,
+                onScanSyncCode = { },
+                onStartNewSyncChain = { },
+                onAddNewDevice = { },
+                onDeleteDevice = {},
+                currentDeviceId = 5L,
+                devices =
+                    ImmutableHolder(
+                        listOf(
+                            SyncDevice(deviceId = 1L, deviceName = "ONEPLUS A6003"),
+                            SyncDevice(deviceId = 2L, deviceName = "SM-T970"),
+                            SyncDevice(deviceId = 3L, deviceName = "Nexus 6"),
+                        ),
                     ),
-                ),
-            addDeviceUrl = ImmutableHolder(URL("$DEEP_LINK_BASE_URI/sync/join?sync_code=123foo")),
-            onJoinSyncChain = { _, _ -> },
-            syncCode = "",
-            onSetSyncCode = {},
-            secretKey = "",
-            onSetSecretKey = {},
-            onLeaveSyncChain = {},
-        )
+                addDeviceUrl = ImmutableHolder(URL("$DEEP_LINK_BASE_URI/sync/join?sync_code=123foo")),
+                onJoinSyncChain = { _, _ -> },
+                syncCode = "",
+                onSetSyncCode = {},
+                secretKey = "",
+                onSetSecretKey = {},
+                onLeaveSyncChain = {},
+            )
+        }
     }
 }
 
@@ -1096,31 +1190,33 @@ private fun PreviewDualSyncScreenDeviceList() {
 @Composable
 private fun PreviewDualSyncScreenSetup() {
     PreviewTheme {
-        DualSyncScreen(
-            onNavigateUp = { },
-            leftScreenToShow = LeftScreenToShow.SETUP,
-            rightScreenToShow = RightScreenToShow.JOIN,
-            onScanSyncCode = { },
-            onStartNewSyncChain = { },
-            onAddNewDevice = { },
-            onDeleteDevice = {},
-            currentDeviceId = 5L,
-            devices =
-                ImmutableHolder(
-                    listOf(
-                        SyncDevice(deviceId = 1L, deviceName = "ONEPLUS A6003"),
-                        SyncDevice(deviceId = 2L, deviceName = "SM-T970"),
-                        SyncDevice(deviceId = 3L, deviceName = "Nexus 6"),
+        Surface {
+            DualSyncScreen(
+                onNavigateUp = { },
+                leftScreenToShow = LeftScreenToShow.SETUP,
+                rightScreenToShow = RightScreenToShow.JOIN,
+                onScanSyncCode = { },
+                onStartNewSyncChain = { },
+                onAddNewDevice = { },
+                onDeleteDevice = {},
+                currentDeviceId = 5L,
+                devices =
+                    ImmutableHolder(
+                        listOf(
+                            SyncDevice(deviceId = 1L, deviceName = "ONEPLUS A6003"),
+                            SyncDevice(deviceId = 2L, deviceName = "SM-T970"),
+                            SyncDevice(deviceId = 3L, deviceName = "Nexus 6"),
+                        ),
                     ),
-                ),
-            addDeviceUrl = ImmutableHolder(URL("$DEEP_LINK_BASE_URI/sync/join?sync_code=123foo&key=123ABF")),
-            onJoinSyncChain = { _, _ -> },
-            syncCode = "",
-            onSetSyncCode = {},
-            secretKey = "",
-            onSetSecretKey = {},
-            onLeaveSyncChain = {},
-        )
+                addDeviceUrl = ImmutableHolder(URL("$DEEP_LINK_BASE_URI/sync/join?sync_code=123foo&key=123ABF")),
+                onJoinSyncChain = { _, _ -> },
+                syncCode = "",
+                onSetSyncCode = {},
+                secretKey = "",
+                onSetSecretKey = {},
+                onLeaveSyncChain = {},
+            )
+        }
     }
 }
 
@@ -1129,15 +1225,17 @@ private fun PreviewDualSyncScreenSetup() {
 @Composable
 private fun PreviewJoin() {
     PreviewTheme {
-        SyncJoinScreen(
-            onNavigateUp = {},
-            onJoinSyncChain = { _, _ -> },
-            syncCode = "",
-            onSetSyncCode = {},
-            secretKey = "",
-            onSetSecretKey = {},
-            onLeaveSyncChain = {},
-        )
+        Surface {
+            SyncJoinScreen(
+                onNavigateUp = {},
+                onJoinSyncChain = { _, _ -> },
+                syncCode = "",
+                onSetSyncCode = {},
+                secretKey = "",
+                onSetSecretKey = {},
+                onLeaveSyncChain = {},
+            )
+        }
     }
 }
 
@@ -1146,12 +1244,14 @@ private fun PreviewJoin() {
 @Composable
 private fun PreviewEmpty() {
     PreviewTheme {
-        SyncSetupScreen(
-            onNavigateUp = {},
-            onScanSyncCode = {},
-            onStartNewSyncChain = {},
-            onLeaveSyncChain = {},
-        )
+        Surface {
+            SyncSetupScreen(
+                onNavigateUp = {},
+                onScanSyncCode = {},
+                onStartNewSyncChain = {},
+                onLeaveSyncChain = {},
+            )
+        }
     }
 }
 
@@ -1160,21 +1260,23 @@ private fun PreviewEmpty() {
 @Composable
 private fun PreviewDeviceList() {
     PreviewTheme {
-        SyncDeviceListScreen(
-            onNavigateUp = {},
-            currentDeviceId = 5L,
-            devices =
-                ImmutableHolder(
-                    listOf(
-                        SyncDevice(deviceId = 1L, deviceName = "ONEPLUS A6003"),
-                        SyncDevice(deviceId = 2L, deviceName = "SM-T970"),
-                        SyncDevice(deviceId = 3L, deviceName = "Nexus 6"),
+        Surface {
+            SyncDeviceListScreen(
+                onNavigateUp = {},
+                currentDeviceId = 5L,
+                devices =
+                    ImmutableHolder(
+                        listOf(
+                            SyncDevice(deviceId = 1L, deviceName = "ONEPLUS A6003"),
+                            SyncDevice(deviceId = 2L, deviceName = "SM-T970"),
+                            SyncDevice(deviceId = 3L, deviceName = "Nexus 6"),
+                        ),
                     ),
-                ),
-            onAddNewDevice = {},
-            onDeleteDevice = {},
-            onLeaveSyncChain = {},
-        )
+                onAddNewDevice = {},
+                onDeleteDevice = {},
+                onLeaveSyncChain = {},
+            )
+        }
     }
 }
 
@@ -1183,10 +1285,12 @@ private fun PreviewDeviceList() {
 @Composable
 private fun PreviewAddNewDeviceContent() {
     PreviewTheme {
-        SyncAddNewDeviceScreen(
-            onNavigateUp = {},
-            syncUrl = ImmutableHolder(URL("https://feeder-sync.nononsenseapps.com/join?sync_code=1234abc572335asdbc&key=123ABF")),
-            onLeaveSyncChain = {},
-        )
+        Surface {
+            SyncAddNewDeviceScreen(
+                onNavigateUp = {},
+                syncUrl = ImmutableHolder(URL("https://feeder-sync.nononsenseapps.com/join?sync_code=1234abc572335asdbc&key=123ABF")),
+                onLeaveSyncChain = {},
+            )
+        }
     }
 }
