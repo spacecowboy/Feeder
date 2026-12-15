@@ -1436,8 +1436,6 @@ private fun SettingsSectionId.detailGroups(
                 ),
             )
 
-        SettingsSectionId.Summary -> emptyList()
-
         // Matches translation settings from Settings.kt
         SettingsSectionId.Translation ->
             listOf(
@@ -1569,7 +1567,6 @@ private fun SettingsSectionId.detailGroups(
         // Rendered by dedicated composables / embedded content.
         SettingsSectionId.TextFont,
         SettingsSectionId.Summary,
-        SettingsSectionId.Translation,
         SettingsSectionId.Notifications,
         SettingsSectionId.Filters,
         -> emptyList()
