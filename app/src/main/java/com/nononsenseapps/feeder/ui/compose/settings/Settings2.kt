@@ -201,12 +201,12 @@ private fun Settings2ScreenContent(
     val isTwoPane = isTwoPaneLayout()
     val initialRoutes =
         if (isTwoPane) {
-            arrayOf<NavKey>(
+            arrayOf(
                 SettingsPocListRoute,
                 SettingsPocDetailRoute(SettingsSectionId.Theme.name),
             )
         } else {
-            arrayOf<NavKey>(SettingsPocListRoute)
+            arrayOf(SettingsPocListRoute)
         }
     val backStack = rememberNavBackStack(*initialRoutes)
     val sceneStrategy = remember(isTwoPane) { SettingsPocSceneStrategy<NavKey>(isTwoPane = isTwoPane) }
@@ -1286,11 +1286,12 @@ private fun SettingsSectionId.detailGroups(
                 ),
                 SettingsDetailGroup(
                     title = stringResource(R.string.marking_as_read),
-                    description = if (viewState.swipeAsRead == SwipeAsRead.FROM_ANYWHERE) {
-                        stringResource(R.string.marking_as_read_anywhere_description)
-                    } else {
-                        null
-                    },
+                    description =
+                        if (viewState.swipeAsRead == SwipeAsRead.FROM_ANYWHERE) {
+                            stringResource(R.string.marking_as_read_anywhere_description)
+                        } else {
+                            null
+                        },
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<SwipeAsRead>(
@@ -1397,11 +1398,12 @@ private fun SettingsSectionId.detailGroups(
                 ),
                 SettingsDetailGroup(
                     title = stringResource(R.string.audio_files),
-                    description = if (!viewState.useInAppAudioPlayer) {
-                        stringResource(R.string.use_in_app_audio_player_description)
-                    } else {
-                        null
-                    },
+                    description =
+                        if (!viewState.useInAppAudioPlayer) {
+                            stringResource(R.string.use_in_app_audio_player_description)
+                        } else {
+                            null
+                        },
                     items =
                         listOf(
                             SectionItem.SwitchItem(
@@ -1415,11 +1417,12 @@ private fun SettingsSectionId.detailGroups(
                 ),
                 SettingsDetailGroup(
                     title = stringResource(R.string.text_to_speech),
-                    description = if (!viewState.useDetectLanguage) {
-                        stringResource(R.string.use_detect_language_disabled_description)
-                    } else {
-                        null
-                    },
+                    description =
+                        if (!viewState.useDetectLanguage) {
+                            stringResource(R.string.use_detect_language_disabled_description)
+                        } else {
+                            null
+                        },
                     items =
                         listOf(
                             SectionItem.SwitchItem(
@@ -1517,11 +1520,12 @@ private fun SettingsSectionId.detailGroups(
                 ),
                 SettingsDetailGroup(
                     title = stringResource(R.string.battery_optimization),
-                    description = if (viewState.batteryOptimizationIgnored) {
-                        null
-                    } else {
-                        stringResource(R.string.battery_optimization_on_description)
-                    },
+                    description =
+                        if (viewState.batteryOptimizationIgnored) {
+                            null
+                        } else {
+                            stringResource(R.string.battery_optimization_on_description)
+                        },
                     items =
                         listOf(
                             SectionItem.ActionItem(
@@ -1568,7 +1572,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.Translation,
         SettingsSectionId.Notifications,
         SettingsSectionId.Filters,
-            -> emptyList()
+        -> emptyList()
     }
 
 @Composable
