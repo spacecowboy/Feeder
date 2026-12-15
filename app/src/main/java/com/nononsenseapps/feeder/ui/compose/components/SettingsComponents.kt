@@ -86,43 +86,6 @@ data class ChoiceOption<T : Any>(
 
 @Composable
 fun RoundedSettingsSection(
-    title: String? = null,
-    description: String? = null,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier = Modifier,
-    ) {
-        if (title != null) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
-            )
-        }
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSecondaryContainer) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    content()
-                }
-            }
-        }
-        if (description?.isNotBlank() == true) {
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            )
-        }
-    }
-}
-
-@Composable
-fun RoundedSettingsSection(
     items: List<SectionItem>,
     modifier: Modifier = Modifier,
     title: String? = null,
