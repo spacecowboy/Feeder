@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Devices.NEXUS_5
@@ -75,7 +76,7 @@ enum class SettingsSectionId {
     Filters,
     BackgroundSync,
     Notifications,
-    StorageMedia,
+    ImageLoading,
 }
 
 data class ChoiceOption<T : Any>(
@@ -126,11 +127,12 @@ fun RoundedSettingsSection(
     modifier: Modifier = Modifier,
     title: String? = null,
     description: String? = null,
+    descriptionAnnotated: AnnotatedString? = null,
     selectedSectionId: SettingsSectionId? = null,
     onSubSectionClick: (SettingsSectionId) -> Unit = {},
 ) {
     Column(
-        modifier = Modifier,
+        modifier = Modifier.then(modifier),
     ) {
         if (title != null) {
             Text(
@@ -165,6 +167,12 @@ fun RoundedSettingsSection(
         if (description?.isNotBlank() == true) {
             Text(
                 text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            )
+        } else if (descriptionAnnotated?.isNotBlank() == true) {
+            Text(
+                text = descriptionAnnotated,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
             )
@@ -497,7 +505,7 @@ fun SettingsSectionsPane(
         modifier = modifier,
     ) {
         RoundedSettingsSection(
-            title = stringResource(R.string.theme),
+            title = stringResource(R.string.appearance),
             items =
                 listOf(
                     SectionItem.SubSection(
@@ -537,13 +545,13 @@ fun SettingsSectionsPane(
                     ),
                     SectionItem.SubSection(
                         icon = Icons.Rounded.Notifications,
-                        title = stringResource(R.string.notify_for_new_items),
+                        title = stringResource(R.string.notifications),
                         sectionId = SettingsSectionId.Notifications,
                     ),
                     SectionItem.SubSection(
                         icon = Icons.Rounded.PermMedia,
                         title = stringResource(R.string.image_loading),
-                        sectionId = SettingsSectionId.StorageMedia,
+                        sectionId = SettingsSectionId.ImageLoading,
                     ),
                     SectionItem.ActionItem(
                         icon = Icons.Rounded.DevicesOther,

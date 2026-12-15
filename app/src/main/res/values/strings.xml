@@ -121,7 +121,7 @@
   <string name="open_item_by_default_with">Open items by default with</string>
   <string name="open_links_with">Open links with</string>
   <string name="use_in_app_audio_player">Play audio links with built-in player</string>
-  <string name="use_in_app_audio_player_description">When disabled, audio links open with your default app instead</string>
+  <string name="use_in_app_audio_player_description">Links will open with your default audio player</string>
   <string name="reader_settings">Reader</string>
   <string name="article_list_settings">Article list</string>
   <string name="open_link_in_web_view">Open link in web view</string>
@@ -438,18 +438,18 @@
   <string name="image_retry">Retry</string>
   <string name="image_close">Close image</string>
 
-  <!-- Settings2 POC group titles and hints -->
-  <string name="settings_poc_select_category">Select a setting category</string>
-  <string name="settings_poc_items">Items</string>
-  <string name="settings_poc_feed">Feed</string>
-  <string name="settings_poc_open_and_links">Open &amp; links</string>
-  <string name="settings_poc_reading">Reading</string>
-  <string name="settings_poc_audio_files">Audio files</string>
-  <string name="settings_poc_sync_schedule">Sync schedule</string>
-  <string name="settings_poc_sync_limits_and_system">Sync limits &amp; system</string>
-  <string name="settings_poc_marking_as_read">Marking as read</string>
-  <string name="settings_poc_marking_as_read_description">Swiping from anywhere can interfere with other UI elements.</string>
-  <string name="settings_poc_timeout_range">Enter a value between 30 and 600</string>
-  <string name="settings_poc_azure_optional_inputs">Only input values here if you know you have a model on Azure which needs them.</string>
-  <string name="settings_poc_deepl_endpoint_automatic">DeepL endpoint is selected automatically (free vs pro) from key/base URL.</string>
+  <string name="audio_files">Audio files</string>
+  <string name="marking_as_read_anywhere_description">Swiping from anywhere can interfere with other UI elements.</string>
+  <string name="marking_as_read">Marking as read</string>
+  <string name="appearance">Appearance</string>
+  <string name="articles">Articles</string>
+  <string name="open">Open</string>
+  <string name="use_detect_language_disabled_description">App language will be used</string>
+  <string name="notifications">Notifications</string>
+  <string name="apply_filter_description">Filters are always applied to titles</string>
+  <string name="translation">Translation</string>
+  <string name="max_feed_items_description">Feeder will always keep at least as many items that are present in the feed</string>
+  <string name="battery_optimization_on_description">Android will determine when Feeder is allowed to sync</string>
+  <string name="azure_description">Only necessary for Azure specific models</string>
+  <string name="deepl_automatic_endpoint">Endpoint is selected automatically from key.</string>
 </resources>

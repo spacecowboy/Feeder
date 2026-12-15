@@ -82,14 +82,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Devices.NEXUS_5
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -125,6 +125,7 @@ import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionId
 import com.nononsenseapps.feeder.ui.compose.components.SettingsSectionsPane
 import com.nononsenseapps.feeder.ui.compose.feed.ExplainPermissionDialog
+import com.nononsenseapps.feeder.ui.compose.theme.LocalTypographySettings
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
 import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
 import com.nononsenseapps.feeder.ui.compose.utils.rememberApiPermissionState
@@ -143,8 +144,8 @@ data class SettingsPocDetailRoute(
     val sectionId: String,
 ) : NavKey
 
-private const val SETTINGS_POC_LIST_PANE_KEY = "settings_poc_list_pane"
-private const val SETTINGS_POC_DETAIL_PANE_KEY = "settings_poc_detail_pane"
+private const val SETTINGS2_LIST_PANE_KEY = "settings2_list_pane"
+private const val SETTINGS2_DETAIL_PANE_KEY = "settings2_detail_pane"
 
 private const val TWO_PANE_MIN_WIDTH_DP = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
 
@@ -311,9 +312,9 @@ private fun isTwoPaneLayout(): Boolean =
         .windowSizeClass
         .isWidthAtLeastBreakpoint(TWO_PANE_MIN_WIDTH_DP)
 
-private fun settingsPocListPaneMetadata(): Map<String, Any> = mapOf(SETTINGS_POC_LIST_PANE_KEY to true)
+private fun settingsPocListPaneMetadata(): Map<String, Any> = mapOf(SETTINGS2_LIST_PANE_KEY to true)
 
-private fun settingsPocDetailPaneMetadata(): Map<String, Any> = mapOf(SETTINGS_POC_DETAIL_PANE_KEY to true)
+private fun settingsPocDetailPaneMetadata(): Map<String, Any> = mapOf(SETTINGS2_DETAIL_PANE_KEY to true)
 
 private fun NavBackStack<NavKey>.openSettingsSection(sectionId: SettingsSectionId) {
     val route = SettingsPocDetailRoute(sectionId = sectionId.name)
@@ -335,13 +336,13 @@ private class SettingsPocSceneStrategy<T : Any>(
             return null
         }
 
-        val listEntry = entries.lastOrNull { it.metadata[SETTINGS_POC_LIST_PANE_KEY] == true } ?: return null
+        val listEntry = entries.lastOrNull { it.metadata[SETTINGS2_LIST_PANE_KEY] == true } ?: return null
         val lastEntry = entries.lastOrNull() ?: return null
 
         // Without a detail entry there is nothing to show in the right pane. Rendering the list
         // alone (instead of a placeholder) guarantees the placeholder is never displayed and no
         // transient relocation of the list is required.
-        if (lastEntry.metadata[SETTINGS_POC_DETAIL_PANE_KEY] != true) {
+        if (lastEntry.metadata[SETTINGS2_DETAIL_PANE_KEY] != true) {
             return null
         }
 
@@ -410,7 +411,7 @@ private fun SettingsSectionDetailPane(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val timeoutRangeError = stringResource(R.string.settings_poc_timeout_range)
+    val timeoutRangeError = stringResource(R.string.time_out_validation_error)
     Column(modifier = modifier.fillMaxSize()) {
         if (showBack) {
             IconButton(onClick = onBack) {
@@ -420,9 +421,7 @@ private fun SettingsSectionDetailPane(
                 )
             }
         }
-        if (sectionId == null) {
-            SettingsSectionDetailPlaceholder()
-        } else {
+        if (sectionId != null) {
             Column(
                 modifier =
                     Modifier
@@ -444,7 +443,6 @@ private fun SettingsSectionDetailPane(
                     SettingsSectionId.Summary -> {
                         val summaryState = viewState.summaryAIState
                         val summaryEnabled = !summaryState.settings.isBlankConfiguration
-                        val configured = summaryState.settings.key.isNotBlank() && summaryState.settings.modelId.isNotBlank()
 
                         RoundedSettingsSection(
                             title = stringResource(R.string.summary_api_settings),
@@ -622,7 +620,7 @@ private fun SettingsSectionDetailPane(
                                         },
                                     ),
                                 ),
-                            description = stringResource(R.string.settings_poc_azure_optional_inputs),
+                            description = stringResource(R.string.azure_description),
                         )
                     }
 
@@ -633,7 +631,6 @@ private fun SettingsSectionDetailPane(
 
                         RoundedSettingsSection(
                             title = stringResource(R.string.translation_api_settings),
-                            description = stringResource(R.string.translation_api_settings_info),
                             items =
                                 listOf(
                                     SectionItem.MultipleChoiceItem(
@@ -759,7 +756,7 @@ private fun SettingsSectionDetailPane(
                                             },
                                         ),
                                     ),
-                                description = stringResource(R.string.settings_poc_deepl_endpoint_automatic),
+                                description = stringResource(R.string.deepl_automatic_endpoint),
                             )
                         }
 
@@ -941,6 +938,7 @@ private fun FiltersSettingsSection(
     ) {
         RoundedSettingsSection(
             title = stringResource(R.string.apply_filters_to),
+            description = stringResource(R.string.apply_filter_description),
             items =
                 listOf(
                     SectionItem.SwitchItem(
@@ -971,9 +969,22 @@ private fun FiltersSettingsSection(
 
         // Keep the (potentially long) list of filters last so it doesn't push the other
         // settings off-screen.
+        val descriptionPrefix = stringResource(R.string.block_list_description)
+        val descriptionSuffixStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalTypographySettings.current.monoFontFamily)
+        val description =
+            remember {
+                buildAnnotatedString {
+                    append(descriptionPrefix)
+                    appendLine()
+                    withStyle(descriptionSuffixStyle.toSpanStyle()) {
+                        append("feeder feed?r fe*er")
+                    }
+                }
+            }
+
         RoundedSettingsSection(
             title = stringResource(R.string.block_list),
-            description = stringResource(R.string.block_list_description),
+            descriptionAnnotated = description,
             items =
                 if (viewState.blockList.isEmpty()) {
                     listOf(
@@ -1154,24 +1165,6 @@ private fun NotificationsSettingsSection(
 }
 
 @Composable
-private fun SettingsSectionDetailPlaceholder(modifier: Modifier = Modifier) {
-    Box(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.settings_poc_select_category),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
 private fun SettingsSectionId.detailGroups(
     viewState: SettingsViewState,
     settingsViewModel: SettingsViewModel?,
@@ -1182,7 +1175,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.Theme ->
             listOf(
                 SettingsDetailGroup(
-                    title = stringResource(R.string.theme),
+                    title = stringResource(R.string.appearance),
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<ThemeOptions>(
@@ -1218,7 +1211,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.ArticleList ->
             listOf(
                 SettingsDetailGroup(
-                    title = stringResource(R.string.settings_poc_items),
+                    title = stringResource(R.string.articles),
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<FeedItemStyle>(
@@ -1261,7 +1254,7 @@ private fun SettingsSectionId.detailGroups(
                         ),
                 ),
                 SettingsDetailGroup(
-                    title = stringResource(R.string.settings_poc_feed),
+                    title = stringResource(R.string.article_list_settings),
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<SortingOptions>(
@@ -1303,8 +1296,12 @@ private fun SettingsSectionId.detailGroups(
                         ),
                 ),
                 SettingsDetailGroup(
-                    title = stringResource(R.string.settings_poc_marking_as_read),
-                    description = stringResource(R.string.settings_poc_marking_as_read_description),
+                    title = stringResource(R.string.marking_as_read),
+                    description = if (viewState.swipeAsRead == SwipeAsRead.FROM_ANYWHERE) {
+                        stringResource(R.string.marking_as_read_anywhere_description)
+                    } else {
+                        null
+                    },
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<SwipeAsRead>(
@@ -1330,7 +1327,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.Reader ->
             listOf(
                 SettingsDetailGroup(
-                    title = stringResource(R.string.settings_poc_open_and_links),
+                    title = stringResource(R.string.open),
                     items =
                         buildList {
                             add(
@@ -1373,7 +1370,7 @@ private fun SettingsSectionId.detailGroups(
                         },
                 ),
                 SettingsDetailGroup(
-                    title = stringResource(R.string.settings_poc_reading),
+                    title = stringResource(R.string.pref_paging_mode_title),
                     description = stringResource(R.string.pref_paging_mode_description),
                     items =
                         listOf(
@@ -1396,7 +1393,7 @@ private fun SettingsSectionId.detailGroups(
                         ),
                 ),
                 SettingsDetailGroup(
-                    title = stringResource(R.string.settings_poc_reading),
+                    title = stringResource(R.string.justify_article_text),
                     description = stringResource(R.string.justify_article_text_description),
                     items =
                         listOf(
@@ -1410,8 +1407,12 @@ private fun SettingsSectionId.detailGroups(
                         ),
                 ),
                 SettingsDetailGroup(
-                    title = stringResource(R.string.settings_poc_audio_files),
-                    description = stringResource(R.string.use_in_app_audio_player_description),
+                    title = stringResource(R.string.audio_files),
+                    description = if (!viewState.useInAppAudioPlayer) {
+                        stringResource(R.string.use_in_app_audio_player_description)
+                    } else {
+                        null
+                    },
                     items =
                         listOf(
                             SectionItem.SwitchItem(
@@ -1425,6 +1426,11 @@ private fun SettingsSectionId.detailGroups(
                 ),
                 SettingsDetailGroup(
                     title = stringResource(R.string.text_to_speech),
+                    description = if (!viewState.useDetectLanguage) {
+                        stringResource(R.string.use_detect_language_disabled_description)
+                    } else {
+                        null
+                    },
                     items =
                         listOf(
                             SectionItem.SwitchItem(
@@ -1444,7 +1450,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.Translation ->
             listOf(
                 SettingsDetailGroup(
-                    title = "TODO need a value",
+                    title = stringResource(R.string.translation),
                     items =
                         listOf(
                             SectionItem.SwitchItem(
@@ -1471,7 +1477,7 @@ private fun SettingsSectionId.detailGroups(
         SettingsSectionId.BackgroundSync ->
             listOf(
                 SettingsDetailGroup(
-                    title = stringResource(R.string.settings_poc_sync_schedule),
+                    title = stringResource(R.string.synchronize_feeds),
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<SyncFrequency>(
@@ -1506,7 +1512,8 @@ private fun SettingsSectionId.detailGroups(
                         ),
                 ),
                 SettingsDetailGroup(
-                    title = stringResource(R.string.settings_poc_sync_limits_and_system),
+                    title = stringResource(R.string.max_feed_items),
+                    description = stringResource(R.string.max_feed_items_description),
                     items =
                         listOf(
                             SectionItem.MultipleChoiceItem<Int>(
@@ -1517,6 +1524,17 @@ private fun SettingsSectionId.detailGroups(
                                 options = { listOf(25, 50, 100, 200, 500, 1000).map { ChoiceOption(it, it.toString()) } },
                                 onSelected = { settingsViewModel?.setMaxCountPerFeed(it) },
                             ),
+                        ),
+                ),
+                SettingsDetailGroup(
+                    title = stringResource(R.string.battery_optimization),
+                    description = if (viewState.batteryOptimizationIgnored) {
+                        null
+                    } else {
+                        stringResource(R.string.battery_optimization_on_description)
+                    },
+                    items =
+                        listOf(
                             SectionItem.ActionItem(
                                 icon = Icons.Rounded.BatterySaver,
                                 title = stringResource(R.string.battery_optimization),
@@ -1538,7 +1556,7 @@ private fun SettingsSectionId.detailGroups(
             )
 
         // Matches "Image loading" from Settings.kt
-        SettingsSectionId.StorageMedia ->
+        SettingsSectionId.ImageLoading ->
             listOf(
                 SettingsDetailGroup(
                     title = stringResource(R.string.image_loading),
@@ -1626,4 +1644,4 @@ private fun SettingsSectionNotificationsPreview() = SettingsSectionDetailPreview
 
 @Preview(showBackground = true, device = NEXUS_5, name = "Storage Media")
 @Composable
-private fun SettingsSectionStorageMediaPreview() = SettingsSectionDetailPreview(SettingsSectionId.StorageMedia)
+private fun SettingsSectionStorageMediaPreview() = SettingsSectionDetailPreview(SettingsSectionId.ImageLoading)
