@@ -474,15 +474,6 @@ private fun SettingsSectionDetailPane(
                                         },
                                     ),
                                 ),
-//                            description =
-//                                if (configured) {
-//                                    stringResource(
-//                                        R.string.api_provider_summary,
-//                                        stringResource(R.string.provider_openai_compatible),
-//                                    )
-//                                } else {
-//                                    stringResource(R.string.ai_not_configured)
-//                                },
                         )
 
                         RoundedSettingsSection(
@@ -1149,7 +1140,7 @@ private fun NotificationsSettingsSection(
                     null
                 },
             items =
-                if (feedItems.isEmpty()) {
+                feedItems.ifEmpty {
                     listOf(
                         SectionItem.ActionItem(
                             title = stringResource(R.string.no_feeds),
@@ -1157,8 +1148,6 @@ private fun NotificationsSettingsSection(
                             enabled = false,
                         ),
                     )
-                } else {
-                    feedItems
                 },
         )
     }
