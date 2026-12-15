@@ -1167,7 +1167,7 @@ private fun SettingsSectionId.detailGroups(
                     title = stringResource(R.string.appearance),
                     items =
                         listOf(
-                            SectionItem.MultipleChoiceItem<ThemeOptions>(
+                            SectionItem.MultipleChoiceItem(
                                 icon = Icons.Rounded.LightMode,
                                 title = stringResource(R.string.theme),
                                 selected = viewState.currentTheme,
@@ -1175,7 +1175,7 @@ private fun SettingsSectionId.detailGroups(
                                 options = { ThemeOptions.entries.map { ChoiceOption(it, it.asThemeOption().name) } },
                                 onSelected = { settingsViewModel?.setCurrentTheme(it) },
                             ),
-                            SectionItem.MultipleChoiceItem<DarkThemePreferences>(
+                            SectionItem.MultipleChoiceItem(
                                 icon = Icons.Rounded.DarkMode,
                                 title = stringResource(R.string.dark_theme_preference),
                                 selected = viewState.darkThemePreference,
@@ -1203,7 +1203,7 @@ private fun SettingsSectionId.detailGroups(
                     title = stringResource(R.string.articles),
                     items =
                         listOf(
-                            SectionItem.MultipleChoiceItem<FeedItemStyle>(
+                            SectionItem.MultipleChoiceItem(
                                 icon = Icons.Default.Style,
                                 title = stringResource(R.string.feed_item_style),
                                 selected = viewState.feedItemStyle,
@@ -1211,7 +1211,7 @@ private fun SettingsSectionId.detailGroups(
                                 options = { FeedItemStyle.entries.map { ChoiceOption(it, it.asFeedItemStyleOption().name) } },
                                 onSelected = { settingsViewModel?.setFeedItemStyle(it) },
                             ),
-                            SectionItem.MultipleChoiceItem<Int>(
+                            SectionItem.MultipleChoiceItem(
                                 icon = Icons.AutoMirrored.Rounded.TextSnippet,
                                 title = stringResource(R.string.max_lines),
                                 selected = viewState.maxLines,
@@ -1246,7 +1246,7 @@ private fun SettingsSectionId.detailGroups(
                     title = stringResource(R.string.article_list_settings),
                     items =
                         listOf(
-                            SectionItem.MultipleChoiceItem<SortingOptions>(
+                            SectionItem.MultipleChoiceItem(
                                 icon = Icons.AutoMirrored.Rounded.Sort,
                                 title = stringResource(R.string.sort),
                                 selected = viewState.currentSorting,
@@ -1294,7 +1294,7 @@ private fun SettingsSectionId.detailGroups(
                         },
                     items =
                         listOf(
-                            SectionItem.MultipleChoiceItem<SwipeAsRead>(
+                            SectionItem.MultipleChoiceItem(
                                 icon = Icons.Rounded.Swipe,
                                 title = stringResource(R.string.swipe_to_mark_as_read),
                                 selected = viewState.swipeAsRead,
@@ -1321,7 +1321,7 @@ private fun SettingsSectionId.detailGroups(
                     items =
                         buildList {
                             add(
-                                SectionItem.MultipleChoiceItem<ItemOpener>(
+                                SectionItem.MultipleChoiceItem(
                                     icon = Icons.AutoMirrored.Rounded.Article,
                                     title = stringResource(R.string.open_item_by_default_with),
                                     selected = viewState.itemOpener,
@@ -1334,7 +1334,7 @@ private fun SettingsSectionId.detailGroups(
                                 ),
                             )
                             add(
-                                SectionItem.MultipleChoiceItem<LinkOpener>(
+                                SectionItem.MultipleChoiceItem(
                                     icon = Icons.Rounded.OpenInBrowser,
                                     title = stringResource(R.string.open_links_with),
                                     selected = viewState.linkOpener,
@@ -1472,7 +1472,7 @@ private fun SettingsSectionId.detailGroups(
                     title = stringResource(R.string.synchronize_feeds),
                     items =
                         listOf(
-                            SectionItem.MultipleChoiceItem<SyncFrequency>(
+                            SectionItem.MultipleChoiceItem(
                                 icon = Icons.Rounded.Schedule,
                                 title = stringResource(R.string.check_for_updates),
                                 selected = viewState.syncFrequency,
@@ -1508,7 +1508,7 @@ private fun SettingsSectionId.detailGroups(
                     description = stringResource(R.string.max_feed_items_description),
                     items =
                         listOf(
-                            SectionItem.MultipleChoiceItem<Int>(
+                            SectionItem.MultipleChoiceItem(
                                 icon = Icons.Rounded.Storage,
                                 title = stringResource(R.string.max_feed_items),
                                 selected = viewState.maximumCountPerFeed,
