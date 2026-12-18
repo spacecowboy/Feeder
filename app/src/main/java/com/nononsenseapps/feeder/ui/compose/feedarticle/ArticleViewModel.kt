@@ -581,6 +581,8 @@ class ArticleViewModel(
         podcastPlayerStateHolder.pause()
     }
 
+    fun hidePodcastControls() = podcastPlayerStateHolder.hideControls()
+
     fun stopPodcastPlayback() {
         podcastPlayerStateHolder.stop()
     }

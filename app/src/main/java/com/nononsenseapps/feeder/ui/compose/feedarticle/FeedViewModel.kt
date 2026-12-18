@@ -564,6 +564,8 @@ class FeedViewModel(
         podcastPlayerStateHolder.pause()
     }
 
+    fun hidePodcastControls() = podcastPlayerStateHolder.hideControls()
+
     fun podcastStop() {
         podcastPlayerStateHolder.stop()
     }
