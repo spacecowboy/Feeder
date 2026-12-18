@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -148,6 +149,7 @@ fun OpenAISection(
                         validationMessage = validationMessage,
                         preferredTranslationLanguage = currentPreferredTranslationLanguage,
                         showModelsError = state.showModelsError,
+                        builtInSummaryPrompt = state.builtInSummaryPrompt,
                         onEvent = {
                             if (it is OpenAISettingsEvent.UpdateSettings) {
                                 current = it.settings
@@ -282,6 +284,7 @@ private fun OpenAISectionEdit(
     validationMessage: String?,
     preferredTranslationLanguage: String,
     showModelsError: Boolean,
+    builtInSummaryPrompt: String,
     onEvent: (OpenAISettingsEvent) -> Unit,
     onProviderChange: (AIProviderPreset) -> Unit,
     onPreferredTranslationLanguageChange: (String) -> Unit,
@@ -295,10 +298,11 @@ private fun OpenAISectionEdit(
     val needsApiKey = provider.needsApiKey
     val showsTranslationEndpoint = provider == AIProviderPreset.DEEPL
 
-    LaunchedEffect(current, provider) {
+    LaunchedEffect(current.withoutSummaryPrompt(), provider) {
         if (provider != AIProviderPreset.NONE && provider != AIProviderPreset.LOCAL_TRANSLATION) {
             delay(750)
-            latestOnEvent(OpenAISettingsEvent.LoadModels(settings = current))
+            // The summary prompt has no bearing on verifying the API, so don't reload models while typing it.
+            latestOnEvent(OpenAISettingsEvent.LoadModels(settings = current.withoutSummaryPrompt()))
         }
     }
 
@@ -307,6 +311,8 @@ private fun OpenAISectionEdit(
     var translationLanguageMenuExpanded by remember { mutableStateOf(false) }
     var showOnlyBergamotLanguages by remember { mutableStateOf(true) }
     var timeoutString by remember(current.timeoutSeconds) { mutableStateOf(current.timeoutSeconds.toString()) }
+    // The built-in prompt is shown as the initial value so that it can be edited. Stored as empty if unchanged.
+    var promptText by remember(builtInSummaryPrompt) { mutableStateOf(current.summaryPrompt.ifBlank { builtInSummaryPrompt }) }
     val isTimeoutInputValid =
         remember(timeoutString) {
             isTimeoutInputValid(timeoutString)
@@ -587,6 +593,41 @@ private fun OpenAISectionEdit(
                     onEvent(OpenAISettingsEvent.UpdateSettings(current.copy(azureApiVersion = it)))
                 },
             )
+        }
+
+        if (section == OpenAISectionType.Summary && hasProvider && !isTranslationOnlyProvider) {
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = promptText,
+                placeholder = {
+                    Text(builtInSummaryPrompt)
+                },
+                label = {
+                    Text(stringResource(R.string.summary_prompt))
+                },
+                supportingText = {
+                    Text(stringResource(R.string.summary_prompt_description))
+                },
+                minLines = 3,
+                maxLines = 10,
+                onValueChange = { text ->
+                    promptText = text
+                    // Blank or unchanged means "use the built-in prompt", which is stored as empty
+                    // so that the built-in prompt keeps following app language and app updates.
+                    val custom = if (text.isBlank() || text == builtInSummaryPrompt) "" else text
+                    onEvent(OpenAISettingsEvent.UpdateSettings(current.copy(summaryPrompt = custom)))
+                },
+            )
+            TextButton(
+                modifier = Modifier.align(Alignment.End),
+                onClick = {
+                    promptText = builtInSummaryPrompt
+                    onEvent(OpenAISettingsEvent.UpdateSettings(current.copy(summaryPrompt = "")))
+                },
+                enabled = promptText != builtInSummaryPrompt,
+            ) {
+                Text(stringResource(R.string.summary_prompt_restore_default))
+            }
         }
     }
 }
@@ -1324,12 +1365,14 @@ private fun OpenAISettings.validationMessage(
     }
 }
 
+private fun OpenAISettings.withoutSummaryPrompt(): OpenAISettings = copy(summaryPrompt = "")
+
 private fun OpenAIModelsState.matches(settings: OpenAISettings): Boolean =
     when (this) {
-        is OpenAIModelsState.Error -> this.settings == settings
-        is OpenAIModelsState.Loading -> this.settings == settings
+        is OpenAIModelsState.Error -> this.settings.withoutSummaryPrompt() == settings.withoutSummaryPrompt()
+        is OpenAIModelsState.Loading -> this.settings.withoutSummaryPrompt() == settings.withoutSummaryPrompt()
         OpenAIModelsState.None -> false
-        is OpenAIModelsState.Success -> this.settings == settings
+        is OpenAIModelsState.Success -> this.settings.withoutSummaryPrompt() == settings.withoutSummaryPrompt()
     }
 
 private fun OpenAISectionType.sanitizeSettings(settings: OpenAISettings): OpenAISettings =
