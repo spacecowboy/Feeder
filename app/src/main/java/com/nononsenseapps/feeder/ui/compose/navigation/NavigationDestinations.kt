@@ -1,9 +1,6 @@
 package com.nononsenseapps.feeder.ui.compose.navigation
 
 import android.net.Uri
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +20,7 @@ import com.nononsenseapps.feeder.ui.compose.editfeed.EditFeedScreenViewModel
 import com.nononsenseapps.feeder.ui.compose.feed.FeedScreen
 import com.nononsenseapps.feeder.ui.compose.feedarticle.ArticleScreen
 import com.nononsenseapps.feeder.ui.compose.searchfeed.SearchFeedScreen
+import com.nononsenseapps.feeder.ui.compose.settings.Settings2Screen
 import com.nononsenseapps.feeder.ui.compose.settings.SettingsScreen
 import com.nononsenseapps.feeder.ui.compose.settings.TextSettingsScreen
 import com.nononsenseapps.feeder.ui.compose.settings.TextSettingsViewModel
@@ -56,6 +54,9 @@ data class EditFeedRoute(
 
 @Serializable
 data object SettingsRoute : NavKey
+
+@Serializable
+data object Settings2Route : NavKey
 
 @Serializable
 data class FeedRoute(
@@ -223,6 +224,32 @@ object SettingsDestination {
     }
 }
 
+object Settings2Destination {
+    fun navigate(navigator: Navigator) {
+        navigator.navigate(Settings2Route)
+    }
+
+    @Composable
+    fun Render(navigator: Navigator) {
+        Settings2Screen(
+            onNavigateUp = {
+                if (!navigator.goBack()) {
+                    FeedDestination.navigate(navigator)
+                }
+            },
+            onNavigateToSyncScreen = {
+                SyncScreenDestination.navigate(
+                    navigator = navigator,
+                    syncCode = "",
+                    secretKey = "",
+                )
+            },
+            settingsViewModel = routeAwareViewModel(),
+            textSettingsViewModel = routeAwareViewModel(),
+        )
+    }
+}
+
 object FeedDestination {
     fun navigate(
         navigator: Navigator,
@@ -328,21 +355,6 @@ object SyncScreenDestination {
     }
 }
 
-fun navTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.() -> androidx.compose.animation.ContentTransform =
-    {
-        fadeIn() togetherWith fadeOut()
-    }
-
-fun navPopTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.() -> androidx.compose.animation.ContentTransform =
-    {
-        fadeIn() togetherWith fadeOut()
-    }
-
-fun navPredictivePopTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.(Int) -> androidx.compose.animation.ContentTransform =
-    {
-        fadeIn() togetherWith fadeOut()
-    }
-
 fun deepLinkToRoute(uri: Uri): NavKey? {
     val base = Uri.parse(DEEP_LINK_BASE_URI)
     if (uri.scheme != base.scheme || uri.host != base.host) return null
@@ -368,6 +380,7 @@ fun deepLinkToRoute(uri: Uri): NavKey? {
         }
         uri.path == "/font/add" -> TextSettingsRoute
         uri.path == "/settings" -> SettingsRoute
+        uri.path == "/settings2" -> Settings2Route
         else -> null
     }
 }

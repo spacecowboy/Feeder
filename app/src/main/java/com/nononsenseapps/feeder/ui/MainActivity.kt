@@ -39,6 +39,8 @@ import com.nononsenseapps.feeder.ui.compose.navigation.FeedRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedRoute
+import com.nononsenseapps.feeder.ui.compose.navigation.Settings2Destination
+import com.nononsenseapps.feeder.ui.compose.navigation.Settings2Route
 import com.nononsenseapps.feeder.ui.compose.navigation.SettingsDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SettingsRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenDestination
@@ -46,9 +48,6 @@ import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.TextSettingsDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.TextSettingsRoute
 import com.nononsenseapps.feeder.ui.compose.navigation.deepLinkToRoute
-import com.nononsenseapps.feeder.ui.compose.navigation.navPopTransitionSpec
-import com.nononsenseapps.feeder.ui.compose.navigation.navPredictivePopTransitionSpec
-import com.nononsenseapps.feeder.ui.compose.navigation.navTransitionSpec
 import com.nononsenseapps.feeder.ui.compose.navigation.rememberNavigationState
 import com.nononsenseapps.feeder.ui.compose.navigation.toEntries
 import com.nononsenseapps.feeder.ui.compose.utils.withAllProviders
@@ -204,6 +203,9 @@ class MainActivity : DIAwareComponentActivity() {
                 entry<SettingsRoute> {
                     SettingsDestination.Render(navigator = navigator)
                 }
+                entry<Settings2Route> {
+                    Settings2Destination.Render(navigator = navigator)
+                }
                 entry<SyncScreenRoute> { route ->
                     SyncScreenDestination.Render(route = route, navigator = navigator)
                 }
@@ -215,9 +217,6 @@ class MainActivity : DIAwareComponentActivity() {
         NavDisplay(
             entries = navigationState.toEntries(provider),
             onBack = { navigator.goBack() },
-            transitionSpec = navTransitionSpec(),
-            popTransitionSpec = navPopTransitionSpec(),
-            predictivePopTransitionSpec = navPredictivePopTransitionSpec(),
         )
 
         DisposableEffect(navigator) {

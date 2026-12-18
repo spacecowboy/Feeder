@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
@@ -279,6 +281,17 @@ class SettingsViewModel(
 
     init {
         loadDownloadedLanguagePairs()
+        viewModelScope.launch {
+            // The model download happens outside of this ViewModel (e.g. while reading an
+            // article). Refresh the list of downloaded models whenever a download finishes.
+            bergamotModelManager.downloadProgress
+                .map { it == null }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { isIdle ->
+                    if (isIdle) loadDownloadedLanguagePairs()
+                }
+        }
         viewModelScope.launch {
             combine(
                 repository.currentTheme,

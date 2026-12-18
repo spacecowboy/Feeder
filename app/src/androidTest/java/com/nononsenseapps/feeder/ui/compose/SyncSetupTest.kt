@@ -8,9 +8,6 @@ import com.nononsenseapps.feeder.ui.MainActivity
 import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenRoute
-import com.nononsenseapps.feeder.ui.compose.navigation.navPopTransitionSpec
-import com.nononsenseapps.feeder.ui.compose.navigation.navPredictivePopTransitionSpec
-import com.nononsenseapps.feeder.ui.compose.navigation.navTransitionSpec
 import com.nononsenseapps.feeder.ui.compose.navigation.rememberNavigationState
 import com.nononsenseapps.feeder.ui.compose.navigation.toEntries
 import com.nononsenseapps.feeder.ui.compose.theme.FeederTheme
@@ -44,9 +41,6 @@ class SyncSetupTest : BaseComposeTest {
                         NavDisplay(
                             entries = navigationState.toEntries(provider),
                             onBack = { navigator.goBack() },
-                            transitionSpec = navTransitionSpec(),
-                            popTransitionSpec = navPopTransitionSpec(),
-                            predictivePopTransitionSpec = navPredictivePopTransitionSpec(),
                         )
                     }
                 }

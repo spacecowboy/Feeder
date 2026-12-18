@@ -383,7 +383,9 @@ fun ColumnScope.TextSettingsContent(
 //        }
 //    }
 
-    MultiChoiceSegmentedButtonRow {
+    MultiChoiceSegmentedButtonRow(
+        modifier = Modifier.align(Alignment.CenterHorizontally),
+    ) {
         SegmentedButton(
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
             checked = viewState.previewBold,
