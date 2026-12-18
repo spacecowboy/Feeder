@@ -297,10 +297,13 @@ private fun TextSettingsCardGroup(
             text = title,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(
-                start = 20.dp, top = 12.dp,
-                end = 20.dp, bottom = 4.dp,
-            ),
+            modifier =
+                Modifier.padding(
+                    start = 20.dp,
+                    top = 12.dp,
+                    end = 20.dp,
+                    bottom = 4.dp,
+                ),
         )
         items.forEachIndexed { index, item ->
             Column(
