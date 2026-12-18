@@ -43,8 +43,6 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,6 +60,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -117,6 +118,29 @@ import org.kodein.di.compose.LocalDI
 import org.kodein.di.instance
 import java.util.Locale
 
+// ─── Shared shape helper ─────────────────────────────────────────────────────
+
+@Composable
+@ReadOnlyComposable
+fun groupedItemShape(index: Int, count: Int): Shape {
+    val outer = MaterialTheme.shapes.large
+    val inner = ShapeDefaults.ExtraSmall
+    return when {
+        count == 1 -> outer
+        index == 0 -> outer.copy(
+            bottomStart = inner.bottomStart,
+            bottomEnd = inner.bottomEnd,
+        )
+        index == count - 1 -> outer.copy(
+            topStart = inner.topStart,
+            topEnd = inner.topEnd,
+        )
+        else -> inner
+    }
+}
+
+// ─── Utilities ───────────────────────────────────────────────────────────────
+
 private fun formatFileSize(bytes: Long): String {
     val kb = bytes / 1024.0
     val mb = kb / 1024.0
@@ -154,6 +178,57 @@ fun SettingsScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+
+    val sectionCards: List<@Composable () -> Unit> = listOf(
+        {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_section_appearance),
+                description = stringResource(R.string.settings_section_appearance_desc),
+                icon = { Icon(Icons.Default.Palette, contentDescription = null) },
+                onClick = onNavigateToAppearance,
+            )
+        },
+        {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_section_syncing),
+                description = stringResource(R.string.settings_section_syncing_desc),
+                icon = { Icon(Icons.Default.Sync, contentDescription = null) },
+                onClick = onNavigateToSync,
+            )
+        },
+        {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_section_article_list),
+                description = stringResource(R.string.settings_section_article_list_desc),
+                icon = { Icon(Icons.Default.List, contentDescription = null) },
+                onClick = onNavigateToArticleList,
+            )
+        },
+        {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_section_reader),
+                description = stringResource(R.string.settings_section_reader_desc),
+                icon = { Icon(Icons.Default.Article, contentDescription = null) },
+                onClick = onNavigateToReader,
+            )
+        },
+        {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_section_more_features),
+                description = stringResource(R.string.settings_section_more_features_desc),
+                icon = { Icon(Icons.Default.Extension, contentDescription = null) },
+                onClick = onNavigateToMoreFeatures,
+            )
+        },
+        {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_section_backup),
+                description = stringResource(R.string.settings_section_backup_desc),
+                icon = { Icon(Icons.Default.Save, contentDescription = null) },
+                onClick = onNavigateToBackup,
+            )
+        },
+    )
 
     Scaffold(
         modifier =
@@ -194,50 +269,25 @@ fun SettingsScreen(
         },
     ) { padding ->
         Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier =
                 Modifier
                     .padding(padding)
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsSectionCard(
-                title = stringResource(R.string.settings_section_appearance),
-                description = stringResource(R.string.settings_section_appearance_desc),
-                icon = { Icon(Icons.Default.Palette, contentDescription = null) },
-                onClick = onNavigateToAppearance,
-            )
-            SettingsSectionCard(
-                title = stringResource(R.string.settings_section_syncing),
-                description = stringResource(R.string.settings_section_syncing_desc),
-                icon = { Icon(Icons.Default.Sync, contentDescription = null) },
-                onClick = onNavigateToSync,
-            )
-            SettingsSectionCard(
-                title = stringResource(R.string.settings_section_article_list),
-                description = stringResource(R.string.settings_section_article_list_desc),
-                icon = { Icon(Icons.Default.List, contentDescription = null) },
-                onClick = onNavigateToArticleList,
-            )
-            SettingsSectionCard(
-                title = stringResource(R.string.settings_section_reader),
-                description = stringResource(R.string.settings_section_reader_desc),
-                icon = { Icon(Icons.Default.Article, contentDescription = null) },
-                onClick = onNavigateToReader,
-            )
-            SettingsSectionCard(
-                title = stringResource(R.string.settings_section_more_features),
-                description = stringResource(R.string.settings_section_more_features_desc),
-                icon = { Icon(Icons.Default.Extension, contentDescription = null) },
-                onClick = onNavigateToMoreFeatures,
-            )
-            SettingsSectionCard(
-                title = stringResource(R.string.settings_section_backup),
-                description = stringResource(R.string.settings_section_backup_desc),
-                icon = { Icon(Icons.Default.Save, contentDescription = null) },
-                onClick = onNavigateToBackup,
-            )
+            sectionCards.forEachIndexed { index, card ->
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(groupedItemShape(index, sectionCards.size))
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    card()
+                }
+            }
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
@@ -249,86 +299,79 @@ private fun SettingsSectionCard(
     description: String,
     icon: @Composable () -> Unit,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable { onClick() }
+                .padding(horizontal = 20.dp)
+                .padding(vertical = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        Box(
             modifier =
                 Modifier
-                    .padding(horizontal = 20.dp)
-                    .padding(vertical = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                CompositionLocalProvider(LocalContentAlpha provides ContentAlpha.medium) {
-                    icon()
-                }
+            CompositionLocalProvider(LocalContentAlpha provides ContentAlpha.medium) {
+                icon()
             }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                Icons.Default.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Icon(
+            Icons.Default.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
-// ─── Card group wrapper for sub-screens ──────────────────────────────────────
+// ─── Card group wrapper ──────────────────────────────────────────────────────
 
 @Composable
 private fun SettingsCardGroup(
     title: String,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    vararg items: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(24.dp)
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 4.dp),
-            )
-            content()
-            Spacer(Modifier.height(12.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(
+                start = 20.dp, top = 12.dp,
+                end = 20.dp, bottom = 4.dp,
+            ),
+        )
+        items.forEachIndexed { index, item ->
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(groupedItemShape(index, items.size))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
+                item()
+            }
         }
     }
 }
@@ -395,99 +438,119 @@ fun SettingsAppearanceScreen(
                     .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsCardGroup(title = stringResource(R.string.settings_subsection_appearance)) {
-                MenuSetting(
-                    title = stringResource(id = R.string.theme),
-                    currentValue = viewState.currentTheme.asThemeOption(),
-                    values =
-                        immutableListHolderOf(
-                            ThemeOptions.SYSTEM.asThemeOption(),
-                            ThemeOptions.DAY.asThemeOption(),
-                            ThemeOptions.NIGHT.asThemeOption(),
-                            ThemeOptions.E_INK.asThemeOption(),
-                        ),
-                    onSelection = { settingsViewModel.setCurrentTheme(it.currentTheme) },
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.dynamic_theme_use),
-                    checked = viewState.useDynamicTheme,
-                    onCheckedChange = settingsViewModel::setUseDynamicTheme,
-                    description =
-                        if (isAndroidSAndAbove) {
-                            null
-                        } else {
-                            stringResource(R.string.only_available_on_android_n, "12")
+            SettingsCardGroup(
+                title = stringResource(R.string.settings_subsection_appearance),
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.theme),
+                        currentValue = viewState.currentTheme.asThemeOption(),
+                        values =
+                            immutableListHolderOf(
+                                ThemeOptions.SYSTEM.asThemeOption(),
+                                ThemeOptions.DAY.asThemeOption(),
+                                ThemeOptions.NIGHT.asThemeOption(),
+                                ThemeOptions.E_INK.asThemeOption(),
+                            ),
+                        onSelection = { settingsViewModel.setCurrentTheme(it.currentTheme) },
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.dynamic_theme_use),
+                        checked = viewState.useDynamicTheme,
+                        onCheckedChange = settingsViewModel::setUseDynamicTheme,
+                        description =
+                            if (isAndroidSAndAbove) {
+                                null
+                            } else {
+                                stringResource(R.string.only_available_on_android_n, "12")
+                            },
+                        enabled = isAndroidSAndAbove,
+                    )
+                },
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.dark_theme_preference),
+                        currentValue = viewState.darkThemePreference.asDarkThemeOption(),
+                        values =
+                            immutableListHolderOf(
+                                DarkThemePreferences.BLACK.asDarkThemeOption(),
+                                DarkThemePreferences.DARK.asDarkThemeOption(),
+                            ),
+                        onSelection = { settingsViewModel.setPreferredDarkTheme(it.darkThemePreferences) },
+                    )
+                },
+                {
+                    ExternalSetting(
+                        currentValue = when (viewState.font) {
+                            is FontSelection.SystemDefault -> stringResource(R.string.system_default)
+                            is FontSelection.RobotoFlex -> "Roboto"
+                            is FontSelection.UserFont -> viewState.font.path.substringAfter('/')
                         },
-                    enabled = isAndroidSAndAbove,
-                )
+                        title = stringResource(R.string.text_settings),
+                        onClick = onNavigateToTextSettingsScreen,
+                    )
+                },
+            )
 
-                MenuSetting(
-                    title = stringResource(id = R.string.dark_theme_preference),
-                    currentValue = viewState.darkThemePreference.asDarkThemeOption(),
-                    values =
-                        immutableListHolderOf(
-                            DarkThemePreferences.BLACK.asDarkThemeOption(),
-                            DarkThemePreferences.DARK.asDarkThemeOption(),
-                        ),
-                    onSelection = { settingsViewModel.setPreferredDarkTheme(it.darkThemePreferences) },
-                )
+            SettingsCardGroup(
+                title = stringResource(R.string.settings_subsection_preferences),
+                {
+                    NotificationsSetting(
+                        items = ImmutableHolder(viewState.feedsSettings),
+                        onToggleItem = settingsViewModel::toggleNotifications,
+                    )
+                },
+            )
 
-                ExternalSetting(
-                    currentValue = "",
-                    title = stringResource(R.string.text_settings),
-                    onClick = onNavigateToTextSettingsScreen,
-                )
-            }
-
-            SettingsCardGroup(title = stringResource(R.string.settings_subsection_preferences)) {
-                NotificationsSetting(
-                    items = ImmutableHolder(viewState.feedsSettings),
-                    onToggleItem = settingsViewModel::toggleNotifications,
-                )
-            }
-
-            SettingsCardGroup(title = stringResource(R.string.block_list)) {
-                ListDialogSetting(
-                    title = stringResource(id = R.string.filters),
-                    dialogTitle = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                stringResource(R.string.filters),
-                                style = MaterialTheme.typography.titleLarge,
-                            )
-                            Text(
-                                stringResource(R.string.block_list_description),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            Text(
-                                "feeder feed?r fe*er",
-                                style =
-                                    MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = LocalTypographySettings.current.monoFontFamily,
-                                    ),
-                            )
-                        }
-                    },
-                    currentValue = ImmutableHolder(viewState.blockList.sorted()),
-                    showToggle = false,
-                    toggleValue = false,
-                    toggleLabel = "",
-                    onAddItem = settingsViewModel::addToBlockList,
-                    onRemoveItem = settingsViewModel::removeFromBlockList,
-                    onToggleChange = {},
-                )
-                SwitchSetting(
-                    title = stringResource(R.string.apply_blocklist_to_summaries),
-                    checked = viewState.applyBlocklistToSummaries,
-                    onCheckedChange = settingsViewModel::setApplyBlocklistToSummaries,
-                )
-                SwitchSetting(
-                    title = stringResource(R.string.apply_blocklist_to_links),
-                    checked = viewState.applyBlocklistToLinks,
-                    onCheckedChange = settingsViewModel::setApplyBlocklistToLinks,
-                )
-            }
+            SettingsCardGroup(
+                title = stringResource(R.string.block_list),
+                {
+                    ListDialogSetting(
+                        title = stringResource(id = R.string.filters),
+                        dialogTitle = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    stringResource(R.string.filters),
+                                    style = MaterialTheme.typography.titleLarge,
+                                )
+                                Text(
+                                    stringResource(R.string.block_list_description),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Text(
+                                    "feeder feed?r fe*er",
+                                    style =
+                                        MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = LocalTypographySettings.current.monoFontFamily,
+                                        ),
+                                )
+                            }
+                        },
+                        currentValue = ImmutableHolder(viewState.blockList.sorted()),
+                        showToggle = false,
+                        toggleValue = false,
+                        toggleLabel = "",
+                        onAddItem = settingsViewModel::addToBlockList,
+                        onRemoveItem = settingsViewModel::removeFromBlockList,
+                        onToggleChange = {},
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(R.string.apply_blocklist_to_summaries),
+                        checked = viewState.applyBlocklistToSummaries,
+                        onCheckedChange = settingsViewModel::setApplyBlocklistToSummaries,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(R.string.apply_blocklist_to_links),
+                        checked = viewState.applyBlocklistToLinks,
+                        onCheckedChange = settingsViewModel::setApplyBlocklistToLinks,
+                    )
+                },
+            )
 
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
@@ -555,65 +618,76 @@ fun SettingsSyncScreen(
                     .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsCardGroup(title = stringResource(R.string.synchronization)) {
-                MenuSetting(
-                    title = stringResource(id = R.string.check_for_updates),
-                    currentValue = viewState.syncFrequency.asSyncFreqOption(),
-                    values =
-                        ImmutableHolder(
-                            SyncFrequency.entries.map { it.asSyncFreqOption() },
-                        ),
-                    onSelection = { settingsViewModel.setSyncFrequency(it.syncFrequency) },
-                )
+            SettingsCardGroup(
+                title = stringResource(R.string.synchronization),
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.check_for_updates),
+                        currentValue = viewState.syncFrequency.asSyncFreqOption(),
+                        values =
+                            ImmutableHolder(
+                                SyncFrequency.entries.map { it.asSyncFreqOption() },
+                            ),
+                        onSelection = { settingsViewModel.setSyncFrequency(it.syncFrequency) },
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.on_startup),
+                        checked = viewState.syncOnResume,
+                        onCheckedChange = settingsViewModel::setSyncOnResume,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.only_on_wifi),
+                        checked = viewState.syncOnlyOnWifi,
+                        onCheckedChange = settingsViewModel::setSyncOnlyOnWifi,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.only_when_charging),
+                        checked = viewState.syncOnlyWhenCharging,
+                        onCheckedChange = settingsViewModel::setSyncOnlyWhenCharging,
+                    )
+                },
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.max_feed_items),
+                        currentValue = viewState.maximumCountPerFeed,
+                        values = immutableListHolderOf(50, 100, 200, 500, 1000),
+                        onSelection = settingsViewModel::setMaxCountPerFeed,
+                    )
+                },
+            )
 
-                SwitchSetting(
-                    title = stringResource(id = R.string.on_startup),
-                    checked = viewState.syncOnResume,
-                    onCheckedChange = settingsViewModel::setSyncOnResume,
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.only_on_wifi),
-                    checked = viewState.syncOnlyOnWifi,
-                    onCheckedChange = settingsViewModel::setSyncOnlyOnWifi,
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.only_when_charging),
-                    checked = viewState.syncOnlyWhenCharging,
-                    onCheckedChange = settingsViewModel::setSyncOnlyWhenCharging,
-                )
-
-                MenuSetting(
-                    title = stringResource(id = R.string.max_feed_items),
-                    currentValue = viewState.maximumCountPerFeed,
-                    values = immutableListHolderOf(50, 100, 200, 500, 1000),
-                    onSelection = settingsViewModel::setMaxCountPerFeed,
-                )
-            }
-
-            SettingsCardGroup(title = stringResource(R.string.settings_subsection_device)) {
-                ExternalSetting(
-                    currentValue =
-                        when (viewState.batteryOptimizationIgnored) {
-                            true -> stringResource(R.string.battery_optimization_disabled)
-                            false -> stringResource(R.string.battery_optimization_enabled)
+            SettingsCardGroup(
+                title = stringResource(R.string.settings_subsection_device),
+                {
+                    ExternalSetting(
+                        currentValue =
+                            when (viewState.batteryOptimizationIgnored) {
+                                true -> stringResource(R.string.battery_optimization_disabled)
+                                false -> stringResource(R.string.battery_optimization_enabled)
+                            },
+                        title = stringResource(R.string.battery_optimization),
+                        onClick = {
+                            activityLauncher.startActivity(
+                                false,
+                                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                            )
                         },
-                    title = stringResource(R.string.battery_optimization),
-                    onClick = {
-                        activityLauncher.startActivity(
-                            false,
-                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
-                        )
-                    },
-                )
-
-                ExternalSetting(
-                    currentValue = "",
-                    title = stringResource(R.string.device_sync),
-                    onClick = onNavigateToSyncScreen,
-                )
-            }
+                    )
+                },
+                {
+                    ExternalSetting(
+                        currentValue = "",
+                        title = stringResource(R.string.device_sync),
+                        onClick = onNavigateToSyncScreen,
+                    )
+                },
+            )
 
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
@@ -680,89 +754,103 @@ fun SettingsArticleListScreen(
                     .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsCardGroup(title = stringResource(R.string.article_list_settings)) {
-                MenuSetting(
-                    title = stringResource(id = R.string.sort),
-                    currentValue = viewState.currentSorting.asSortOption(),
-                    values =
-                        immutableListHolderOf(
-                            SortingOptions.NEWEST_FIRST.asSortOption(),
-                            SortingOptions.OLDEST_FIRST.asSortOption(),
-                        ),
-                    onSelection = { settingsViewModel.setCurrentSorting(it.currentSorting) },
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.show_fab),
-                    checked = viewState.showFab,
-                    onCheckedChange = settingsViewModel::setShowFab,
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.open_drawer_on_fab),
-                    checked = viewState.isOpenDrawerOnFab,
-                    onCheckedChange = settingsViewModel::setOpenDrawerOnFab,
-                )
-
-                MenuSetting(
-                    title = stringResource(id = R.string.feed_item_style),
-                    currentValue = viewState.feedItemStyle.asFeedItemStyleOption(),
-                    values =
-                        ImmutableHolder(FeedItemStyle.entries.map { it.asFeedItemStyleOption() }),
-                    onSelection = { settingsViewModel.setFeedItemStyle(it.feedItemStyle) },
-                )
-
-                MenuSetting(
-                    title = stringResource(id = R.string.max_lines),
-                    currentValue = viewState.maxLines,
-                    values = ImmutableHolder(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)),
-                    onSelection = settingsViewModel::setMaxLines,
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.show_only_title),
-                    checked = viewState.showOnlyTitle,
-                    onCheckedChange = settingsViewModel::setShowOnlyTitles,
-                )
-
-                MenuSetting(
-                    title = stringResource(id = R.string.swipe_to_mark_as_read),
-                    currentValue = viewState.swipeAsRead.asSwipeAsReadOption(),
-                    values =
-                        ImmutableHolder(SwipeAsRead.entries.map { it.asSwipeAsReadOption() }),
-                    onSelection = { settingsViewModel.setSwipeAsRead(it.swipeAsRead) },
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.mark_as_read_on_scroll),
-                    checked = viewState.isMarkAsReadOnScroll,
-                    onCheckedChange = settingsViewModel::setIsMarkAsReadOnScroll,
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.show_thumbnails),
-                    checked = viewState.showThumbnails,
-                    onCheckedChange = settingsViewModel::setShowThumbnails,
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.show_reading_time),
-                    checked = viewState.showReadingTime,
-                    onCheckedChange = settingsViewModel::setShowReadingTime,
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.show_title_unread_count),
-                    checked = viewState.showTitleUnreadCount,
-                    onCheckedChange = settingsViewModel::setShowTitleUnreadCount,
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.force_single_column),
-                    checked = viewState.forceSingleColumn,
-                    onCheckedChange = settingsViewModel::setForceSingleColumn,
-                )
-            }
+            SettingsCardGroup(
+                title = stringResource(R.string.article_list_settings),
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.sort),
+                        currentValue = viewState.currentSorting.asSortOption(),
+                        values =
+                            immutableListHolderOf(
+                                SortingOptions.NEWEST_FIRST.asSortOption(),
+                                SortingOptions.OLDEST_FIRST.asSortOption(),
+                            ),
+                        onSelection = { settingsViewModel.setCurrentSorting(it.currentSorting) },
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.show_fab),
+                        checked = viewState.showFab,
+                        onCheckedChange = settingsViewModel::setShowFab,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.open_drawer_on_fab),
+                        checked = viewState.isOpenDrawerOnFab,
+                        onCheckedChange = settingsViewModel::setOpenDrawerOnFab,
+                    )
+                },
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.feed_item_style),
+                        currentValue = viewState.feedItemStyle.asFeedItemStyleOption(),
+                        values =
+                            ImmutableHolder(FeedItemStyle.entries.map { it.asFeedItemStyleOption() }),
+                        onSelection = { settingsViewModel.setFeedItemStyle(it.feedItemStyle) },
+                    )
+                },
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.max_lines),
+                        currentValue = viewState.maxLines,
+                        values = ImmutableHolder(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)),
+                        onSelection = settingsViewModel::setMaxLines,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.show_only_title),
+                        checked = viewState.showOnlyTitle,
+                        onCheckedChange = settingsViewModel::setShowOnlyTitles,
+                    )
+                },
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.swipe_to_mark_as_read),
+                        currentValue = viewState.swipeAsRead.asSwipeAsReadOption(),
+                        values =
+                            ImmutableHolder(SwipeAsRead.entries.map { it.asSwipeAsReadOption() }),
+                        onSelection = { settingsViewModel.setSwipeAsRead(it.swipeAsRead) },
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.mark_as_read_on_scroll),
+                        checked = viewState.isMarkAsReadOnScroll,
+                        onCheckedChange = settingsViewModel::setIsMarkAsReadOnScroll,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.show_thumbnails),
+                        checked = viewState.showThumbnails,
+                        onCheckedChange = settingsViewModel::setShowThumbnails,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.show_reading_time),
+                        checked = viewState.showReadingTime,
+                        onCheckedChange = settingsViewModel::setShowReadingTime,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.show_title_unread_count),
+                        checked = viewState.showTitleUnreadCount,
+                        onCheckedChange = settingsViewModel::setShowTitleUnreadCount,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.force_single_column),
+                        checked = viewState.forceSingleColumn,
+                        onCheckedChange = settingsViewModel::setForceSingleColumn,
+                    )
+                },
+            )
 
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
@@ -782,6 +870,77 @@ fun SettingsReaderScreen(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
     val notCompactScreen = LocalConfiguration.current.smallestScreenWidthDp >= 600
+
+    val readerItems: List<@Composable () -> Unit> = buildList {
+        add {
+            MenuSetting(
+                title = stringResource(id = R.string.open_item_by_default_with),
+                currentValue = viewState.itemOpener.asItemOpenerOption(),
+                values =
+                    immutableListHolderOf(
+                        ItemOpener.READER.asItemOpenerOption(),
+                        ItemOpener.CUSTOM_TAB.asItemOpenerOption(),
+                        ItemOpener.DEFAULT_BROWSER.asItemOpenerOption(),
+                    ),
+                onSelection = { settingsViewModel.setItemOpener(it.itemOpener) },
+            )
+        }
+        add {
+            MenuSetting(
+                title = stringResource(id = R.string.open_links_with),
+                currentValue = viewState.linkOpener.asLinkOpenerOption(),
+                values =
+                    immutableListHolderOf(
+                        LinkOpener.CUSTOM_TAB.asLinkOpenerOption(),
+                        LinkOpener.DEFAULT_BROWSER.asLinkOpenerOption(),
+                    ),
+                onSelection = { settingsViewModel.setLinkOpener(it.linkOpener) },
+            )
+        }
+        add {
+            SwitchSetting(
+                title = stringResource(id = R.string.use_in_app_audio_player),
+                checked = viewState.useInAppAudioPlayer,
+                onCheckedChange = settingsViewModel::setUseInAppAudioPlayer,
+                description = stringResource(R.string.use_in_app_audio_player_description),
+            )
+        }
+        if (notCompactScreen) {
+            add {
+                SwitchSetting(
+                    title = stringResource(R.string.open_browser_in_split_screen),
+                    checked = viewState.isOpenAdjacent,
+                    onCheckedChange = settingsViewModel::setIsOpenAdjacent,
+                )
+            }
+        }
+        add {
+            SwitchSetting(
+                title = stringResource(R.string.pref_paging_mode_title),
+                checked = viewState.isPagingMode,
+                onCheckedChange = settingsViewModel::setIsPagingMode,
+                description = stringResource(R.string.pref_paging_mode_description),
+            )
+        }
+        if (viewState.isPagingMode) {
+            add {
+                SwitchSetting(
+                    title = stringResource(R.string.pref_animated_paging_title),
+                    checked = viewState.isAnimatedPaging,
+                    onCheckedChange = settingsViewModel::setIsAnimatedPaging,
+                    description = stringResource(R.string.pref_animated_paging_description),
+                )
+            }
+        }
+        add {
+            SwitchSetting(
+                title = stringResource(R.string.justify_article_text),
+                checked = viewState.justifyText,
+                onCheckedChange = settingsViewModel::setJustifyText,
+                description = stringResource(R.string.justify_article_text_description),
+            )
+        }
+    }
 
     Scaffold(
         modifier =
@@ -830,68 +989,10 @@ fun SettingsReaderScreen(
                     .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsCardGroup(title = stringResource(R.string.reader_settings)) {
-                MenuSetting(
-                    title = stringResource(id = R.string.open_item_by_default_with),
-                    currentValue = viewState.itemOpener.asItemOpenerOption(),
-                    values =
-                        immutableListHolderOf(
-                            ItemOpener.READER.asItemOpenerOption(),
-                            ItemOpener.CUSTOM_TAB.asItemOpenerOption(),
-                            ItemOpener.DEFAULT_BROWSER.asItemOpenerOption(),
-                        ),
-                    onSelection = { settingsViewModel.setItemOpener(it.itemOpener) },
-                )
-
-                MenuSetting(
-                    title = stringResource(id = R.string.open_links_with),
-                    currentValue = viewState.linkOpener.asLinkOpenerOption(),
-                    values =
-                        immutableListHolderOf(
-                            LinkOpener.CUSTOM_TAB.asLinkOpenerOption(),
-                            LinkOpener.DEFAULT_BROWSER.asLinkOpenerOption(),
-                        ),
-                    onSelection = { settingsViewModel.setLinkOpener(it.linkOpener) },
-                )
-
-                SwitchSetting(
-                    title = stringResource(id = R.string.use_in_app_audio_player),
-                    checked = viewState.useInAppAudioPlayer,
-                    onCheckedChange = settingsViewModel::setUseInAppAudioPlayer,
-                    description = stringResource(R.string.use_in_app_audio_player_description),
-                )
-
-                if (notCompactScreen) {
-                    SwitchSetting(
-                        title = stringResource(R.string.open_browser_in_split_screen),
-                        checked = viewState.isOpenAdjacent,
-                        onCheckedChange = settingsViewModel::setIsOpenAdjacent,
-                    )
-                }
-
-                SwitchSetting(
-                    title = stringResource(R.string.pref_paging_mode_title),
-                    checked = viewState.isPagingMode,
-                    onCheckedChange = settingsViewModel::setIsPagingMode,
-                    description = stringResource(R.string.pref_paging_mode_description),
-                )
-
-                if (viewState.isPagingMode) {
-                    SwitchSetting(
-                        title = stringResource(R.string.pref_animated_paging_title),
-                        checked = viewState.isAnimatedPaging,
-                        onCheckedChange = settingsViewModel::setIsAnimatedPaging,
-                        description = stringResource(R.string.pref_animated_paging_description),
-                    )
-                }
-
-                SwitchSetting(
-                    title = stringResource(R.string.justify_article_text),
-                    checked = viewState.justifyText,
-                    onCheckedChange = settingsViewModel::setJustifyText,
-                    description = stringResource(R.string.justify_article_text_description),
-                )
-            }
+            SettingsCardGroup(
+                title = stringResource(R.string.reader_settings),
+                *readerItems.toTypedArray(),
+            )
 
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
@@ -910,6 +1011,80 @@ fun SettingsMoreFeaturesScreen(
     val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+
+    var pendingDeletedLanguagePairs by remember {
+        mutableStateOf(emptySet<Pair<String, String>>())
+    }
+    val visibleDownloadedLanguagePairs =
+        remember(viewState.translationModelPairs, pendingDeletedLanguagePairs) {
+            viewState.translationModelPairs.filterNot { pair ->
+                pair.sourceLanguage to pair.targetLanguage in pendingDeletedLanguagePairs
+            }
+        }
+
+    val openaiItems: List<@Composable () -> Unit> = buildList {
+        add {
+            OpenAISection(
+                title = stringResource(R.string.summary_api_settings),
+                info = stringResource(R.string.summary_api_settings_info),
+                state = viewState.summaryAIState,
+                onEvent = settingsViewModel::onSummaryOpenAISettingsEvent,
+                section = OpenAISectionType.Summary,
+            )
+        }
+        add {
+            TranslationApiSection(
+                title = stringResource(R.string.translation_api_settings),
+                info = stringResource(R.string.translation_api_settings_info),
+                state = viewState.translationApiState,
+                onEvent = settingsViewModel::onTranslationApiSettingsEvent,
+                preferredTranslationLanguage = viewState.preferredTranslationLanguage,
+                onPreferredTranslationLanguageChange =
+                    settingsViewModel::setPreferredTranslationLanguage,
+                onLocalTranslationContentSave = {
+                    pendingDeletedLanguagePairs.forEach { (source, target) ->
+                        settingsViewModel.deleteLanguagePair(source, target)
+                    }
+                    pendingDeletedLanguagePairs = emptySet()
+                },
+                onLocalTranslationContentDismiss = {
+                    pendingDeletedLanguagePairs = emptySet()
+                },
+                localTranslationContent = {
+                    if (viewState.canTranslate && visibleDownloadedLanguagePairs.isNotEmpty()) {
+                        DownloadedModelsSection(
+                            downloadedLanguagePairs = visibleDownloadedLanguagePairs,
+                            onDeletePair = { source, target ->
+                                pendingDeletedLanguagePairs += source to target
+                            },
+                            onDeleteAll = {
+                                pendingDeletedLanguagePairs +=
+                                    visibleDownloadedLanguagePairs.map { pair ->
+                                        pair.sourceLanguage to pair.targetLanguage
+                                    }
+                            },
+                        )
+                    }
+                },
+            )
+        }
+        if (viewState.canTranslate) {
+            add {
+                SwitchSetting(
+                    title = stringResource(R.string.translate_feed_cards_by_default),
+                    checked = viewState.translateArticlePreviewsByDefault,
+                    onCheckedChange = settingsViewModel::setTranslateArticlePreviewsByDefault,
+                )
+            }
+            add {
+                SwitchSetting(
+                    title = stringResource(R.string.translate_articles_by_default),
+                    checked = viewState.translateArticlesByDefault,
+                    onCheckedChange = settingsViewModel::setTranslateArticlesByDefault,
+                )
+            }
+        }
+    }
 
     Scaffold(
         modifier =
@@ -958,90 +1133,33 @@ fun SettingsMoreFeaturesScreen(
                     .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsCardGroup(title = stringResource(R.string.image_loading)) {
-                SwitchSetting(
-                    title = stringResource(id = R.string.only_on_wifi),
-                    checked = viewState.loadImageOnlyOnWifi,
-                    onCheckedChange = settingsViewModel::setLoadImageOnlyOnWifi,
-                )
-            }
-
-            SettingsCardGroup(title = stringResource(R.string.text_to_speech)) {
-                SwitchSetting(
-                    title = stringResource(id = R.string.use_detect_language),
-                    checked = viewState.useDetectLanguage,
-                    onCheckedChange = settingsViewModel::setUseDetectLanguage,
-                    description = stringResource(R.string.description_for_read_aloud),
-                )
-            }
-
-            SettingsCardGroup(title = stringResource(R.string.openai_settings)) {
-                var pendingDeletedLanguagePairs by remember {
-                    mutableStateOf(emptySet<Pair<String, String>>())
-                }
-                val visibleDownloadedLanguagePairs =
-                    remember(viewState.translationModelPairs, pendingDeletedLanguagePairs) {
-                        viewState.translationModelPairs.filterNot { pair ->
-                            pair.sourceLanguage to pair.targetLanguage in pendingDeletedLanguagePairs
-                        }
-                    }
-
-                OpenAISection(
-                    title = stringResource(R.string.summary_api_settings),
-                    info = stringResource(R.string.summary_api_settings_info),
-                    state = viewState.summaryAIState,
-                    onEvent = settingsViewModel::onSummaryOpenAISettingsEvent,
-                    section = OpenAISectionType.Summary,
-                )
-
-                TranslationApiSection(
-                    title = stringResource(R.string.translation_api_settings),
-                    info = stringResource(R.string.translation_api_settings_info),
-                    state = viewState.translationApiState,
-                    onEvent = settingsViewModel::onTranslationApiSettingsEvent,
-                    preferredTranslationLanguage = viewState.preferredTranslationLanguage,
-                    onPreferredTranslationLanguageChange =
-                        settingsViewModel::setPreferredTranslationLanguage,
-                    onLocalTranslationContentSave = {
-                        pendingDeletedLanguagePairs.forEach { (source, target) ->
-                            settingsViewModel.deleteLanguagePair(source, target)
-                        }
-                        pendingDeletedLanguagePairs = emptySet()
-                    },
-                    onLocalTranslationContentDismiss = {
-                        pendingDeletedLanguagePairs = emptySet()
-                    },
-                    localTranslationContent = {
-                        if (viewState.canTranslate && visibleDownloadedLanguagePairs.isNotEmpty()) {
-                            DownloadedModelsSection(
-                                downloadedLanguagePairs = visibleDownloadedLanguagePairs,
-                                onDeletePair = { source, target ->
-                                    pendingDeletedLanguagePairs += source to target
-                                },
-                                onDeleteAll = {
-                                    pendingDeletedLanguagePairs +=
-                                        visibleDownloadedLanguagePairs.map { pair ->
-                                            pair.sourceLanguage to pair.targetLanguage
-                                        }
-                                },
-                            )
-                        }
-                    },
-                )
-
-                if (viewState.canTranslate) {
+            SettingsCardGroup(
+                title = stringResource(R.string.image_loading),
+                {
                     SwitchSetting(
-                        title = stringResource(R.string.translate_feed_cards_by_default),
-                        checked = viewState.translateArticlePreviewsByDefault,
-                        onCheckedChange = settingsViewModel::setTranslateArticlePreviewsByDefault,
+                        title = stringResource(id = R.string.only_on_wifi),
+                        checked = viewState.loadImageOnlyOnWifi,
+                        onCheckedChange = settingsViewModel::setLoadImageOnlyOnWifi,
                     )
+                },
+            )
+
+            SettingsCardGroup(
+                title = stringResource(R.string.text_to_speech),
+                {
                     SwitchSetting(
-                        title = stringResource(R.string.translate_articles_by_default),
-                        checked = viewState.translateArticlesByDefault,
-                        onCheckedChange = settingsViewModel::setTranslateArticlesByDefault,
+                        title = stringResource(id = R.string.use_detect_language),
+                        checked = viewState.useDetectLanguage,
+                        onCheckedChange = settingsViewModel::setUseDetectLanguage,
+                        description = stringResource(R.string.description_for_read_aloud),
                     )
-                }
-            }
+                },
+            )
+
+            SettingsCardGroup(
+                title = stringResource(R.string.openai_settings),
+                *openaiItems.toTypedArray(),
+            )
 
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
@@ -1111,27 +1229,37 @@ fun SettingsBackupScreen(
                     .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsCardGroup(title = stringResource(R.string.settings_subsection_backup)) {
-                ActionSetting(
-                    title = stringResource(R.string.export_feeds_to_opml),
-                    onClick = onExportFeeds,
-                )
-                ActionSetting(
-                    title = stringResource(R.string.export_saved_articles),
-                    onClick = onExportSavedArticles,
-                )
-            }
+            SettingsCardGroup(
+                title = stringResource(R.string.settings_subsection_backup),
+                {
+                    ActionSetting(
+                        title = stringResource(R.string.export_feeds_to_opml),
+                        onClick = onExportFeeds,
+                    )
+                },
+                {
+                    ActionSetting(
+                        title = stringResource(R.string.export_saved_articles),
+                        onClick = onExportSavedArticles,
+                    )
+                },
+            )
 
-            SettingsCardGroup(title = stringResource(R.string.settings_subsection_restore)) {
-                ActionSetting(
-                    title = stringResource(R.string.import_feeds_from_opml),
-                    onClick = onImportFeeds,
-                )
-                ActionSetting(
-                    title = stringResource(R.string.import_saved_articles),
-                    onClick = onImportSavedArticles,
-                )
-            }
+            SettingsCardGroup(
+                title = stringResource(R.string.settings_subsection_restore),
+                {
+                    ActionSetting(
+                        title = stringResource(R.string.import_feeds_from_opml),
+                        onClick = onImportFeeds,
+                    )
+                },
+                {
+                    ActionSetting(
+                        title = stringResource(R.string.import_saved_articles),
+                        onClick = onImportSavedArticles,
+                    )
+                },
+            )
 
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
@@ -1305,6 +1433,8 @@ fun <T> MenuSetting(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            shape = MaterialTheme.shapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.onKeyEventLikeEscape { expanded = false },
         ) {
             DropdownMenuItem(
