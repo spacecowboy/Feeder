@@ -86,6 +86,7 @@ import com.nononsenseapps.feeder.db.room.SyncDevice
 import com.nononsenseapps.feeder.ui.compose.components.safeSemantics
 import com.nononsenseapps.feeder.ui.compose.feed.PlainTooltipBox
 import com.nononsenseapps.feeder.ui.compose.minimumTouchSize
+import com.nononsenseapps.feeder.ui.compose.settings.groupedItemShape
 import com.nononsenseapps.feeder.ui.compose.theme.LinkTextStyle
 import com.nononsenseapps.feeder.ui.compose.theme.PreviewTheme
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
@@ -218,28 +219,31 @@ private fun SyncScaffold(
 @Composable
 private fun SyncCardGroup(
     title: String,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    vararg items: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(24.dp)
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 4.dp),
-            )
-            content()
-            Spacer(Modifier.height(12.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(
+                start = 20.dp, top = 12.dp,
+                end = 20.dp, bottom = 4.dp,
+            ),
+        )
+        items.forEachIndexed { index, item ->
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(groupedItemShape(index, items.size))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
+                item()
+            }
         }
     }
 }
@@ -631,72 +635,67 @@ fun SyncSetupContent(
                 .fillMaxSize()
                 .padding(vertical = 8.dp),
     ) {
-        SyncCardGroup(title = stringResource(R.string.device_sync)) {
-            Text(
-                text = stringResource(R.string.device_sync_description_1),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.device_sync_description_2),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.device_sync_financed_by_community),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-            )
-            if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
-                Text(
-                    text = KOFI_URL,
-                    style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .clickable {
+        SyncCardGroup(
+            title = stringResource(R.string.device_sync),
+            {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    Text(
+                        text = stringResource(R.string.device_sync_description_1),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.device_sync_description_2),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.device_sync_financed_by_community),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = KOFI_URL,
+                            style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
+                            modifier = Modifier.clickable {
                                 activityLauncher.startActivity(
                                     openAdjacentIfSuitable = true,
                                     intent = openKoFiIntent(),
                                 )
                             },
-                )
-            }
-        }
+                        )
+                    }
+                }
+            },
+        )
 
-        SyncCardGroup(title = stringResource(R.string.device_sync_beta_warning)) {
-            Button(
-                onClick = onScanSyncCode,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.scan_or_enter_code),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-            Spacer(Modifier.height(4.dp))
-            TextButton(
-                onClick = onStartNewSyncChain,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.start_new_sync_chain),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-        }
+        SyncCardGroup(
+            title = stringResource(R.string.device_sync_beta_warning),
+            {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    Button(
+                        onClick = onScanSyncCode,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.scan_or_enter_code),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(
+                        onClick = onStartNewSyncChain,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.start_new_sync_chain),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            },
+        )
 
         Spacer(modifier = Modifier.navigationBarsPadding())
     }
@@ -775,45 +774,48 @@ fun SyncJoinContent(
                 .fillMaxSize()
                 .padding(vertical = 8.dp),
     ) {
-        SyncCardGroup(title = stringResource(R.string.join_sync_chain)) {
-            TextField(
-                value = syncCode,
-                label = { Text(text = stringResource(R.string.sync_code)) },
-                onValueChange = onSetSyncCode,
-                isError = syncCode.syncCodeQueryParam.length != 64,
-                singleLine = true,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 64.dp)
-                        .padding(horizontal = 20.dp),
-            )
-            Spacer(Modifier.height(4.dp))
-            TextField(
-                value = secretKey,
-                label = { Text(text = stringResource(R.string.secret_key)) },
-                onValueChange = onSetSecretKey,
-                isError = !AesCbcWithIntegrity.isKeyDecodable(secretKey),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 64.dp)
-                        .padding(horizontal = 20.dp),
-            )
-            Spacer(Modifier.height(8.dp))
-            Button(
-                enabled = syncCode.syncCodeQueryParam.length == 64,
-                onClick = {
-                    onJoinSyncChain(syncCode, secretKey)
-                },
-                modifier = Modifier.padding(horizontal = 20.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.join_sync_chain),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-        }
+        SyncCardGroup(
+            title = stringResource(R.string.join_sync_chain),
+            {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    TextField(
+                        value = syncCode,
+                        label = { Text(text = stringResource(R.string.sync_code)) },
+                        onValueChange = onSetSyncCode,
+                        isError = syncCode.syncCodeQueryParam.length != 64,
+                        singleLine = true,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 64.dp),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    TextField(
+                        value = secretKey,
+                        label = { Text(text = stringResource(R.string.secret_key)) },
+                        onValueChange = onSetSecretKey,
+                        isError = !AesCbcWithIntegrity.isKeyDecodable(secretKey),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 64.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        enabled = syncCode.syncCodeQueryParam.length == 64,
+                        onClick = {
+                            onJoinSyncChain(syncCode, secretKey)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.join_sync_chain),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            },
+        )
 
         Spacer(modifier = Modifier.navigationBarsPadding())
     }
@@ -869,28 +871,21 @@ fun SyncDeviceListContent(
 
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier =
-            modifier
-                .fillMaxSize()
-                .padding(vertical = 8.dp),
-    ) {
-        SyncCardGroup(title = stringResource(R.string.devices_on_sync_chain)) {
-            for (device in devices.item) {
-                DeviceEntry(
-                    currentDeviceId = currentDeviceId,
-                    device = device,
-                    onDelete = {
-                        itemToDelete = device
-                    },
-                )
-            }
+    val deviceItems: List<@Composable () -> Unit> = devices.item.map { device ->
+        {
+            DeviceEntry(
+                currentDeviceId = currentDeviceId,
+                device = device,
+                onDelete = {
+                    itemToDelete = device
+                },
+            )
         }
+    }
 
-        SyncCardGroup(title = stringResource(R.string.device_sync_financed_by_community)) {
-            if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
+    val bottomItems: List<@Composable () -> Unit> = buildList {
+        if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
+            add {
                 Text(
                     text = KOFI_URL,
                     style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
@@ -906,11 +901,14 @@ fun SyncDeviceListContent(
                             },
                 )
             }
-            if (showAddDeviceButton) {
+        }
+        if (showAddDeviceButton) {
+            add {
                 Button(
                     onClick = onAddNewDevice,
                     modifier =
                         Modifier
+                            .fillMaxWidth()
                             .padding(horizontal = 20.dp)
                             .padding(top = 8.dp),
                 ) {
@@ -922,6 +920,25 @@ fun SyncDeviceListContent(
                 }
             }
         }
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(vertical = 8.dp),
+    ) {
+        SyncCardGroup(
+            title = stringResource(R.string.devices_on_sync_chain),
+            *deviceItems.toTypedArray(),
+        )
+
+        SyncCardGroup(
+            title = stringResource(R.string.device_sync_financed_by_community),
+            *bottomItems.toTypedArray(),
+        )
 
         Spacer(modifier = Modifier.navigationBarsPadding())
     }
@@ -1070,6 +1087,8 @@ fun SyncAddNewDeviceContent(
         }
     }
 
+    val intentTitle = stringResource(R.string.feeder_device_sync_code)
+
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1078,68 +1097,60 @@ fun SyncAddNewDeviceContent(
                 .fillMaxSize()
                 .padding(vertical = 8.dp),
     ) {
-        SyncCardGroup(title = stringResource(R.string.add_new_device)) {
-            Text(
-                text = stringResource(R.string.press_scan_sync),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.or_open_device_sync_link),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.treat_like_password),
-                style = MaterialTheme.typography.bodyLarge.copy(color = Color.Red),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-            )
-            Spacer(Modifier.height(8.dp))
-            Image(
-                bitmap = qrCode,
-                contentDescription = stringResource(R.string.qr_code),
-                contentScale = ContentScale.Fit,
-                modifier =
-                    Modifier
-                        .size(250.dp)
-                        .padding(horizontal = 20.dp),
-            )
-            val intentTitle = stringResource(R.string.feeder_device_sync_code)
-            Text(
-                text = "$syncUrl",
-                style = LinkTextStyle(),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .clickable {
-                            val intent =
-                                Intent.createChooser(
-                                    Intent(Intent.ACTION_SEND).apply {
-                                        putExtra(Intent.EXTRA_TEXT, "$syncUrl")
-                                        putExtra(Intent.EXTRA_TITLE, intentTitle)
-                                        type = "text/plain"
-                                    },
-                                    null,
-                                )
-                            activityLauncher.startActivity(
-                                openAdjacentIfSuitable = false,
-                                intent = intent,
-                            )
-                        },
-            )
-        }
+        SyncCardGroup(
+            title = stringResource(R.string.add_new_device),
+            {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    Text(
+                        text = stringResource(R.string.press_scan_sync),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.or_open_device_sync_link),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.treat_like_password),
+                        style = MaterialTheme.typography.bodyLarge.copy(color = Color.Red),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Image(
+                        bitmap = qrCode,
+                        contentDescription = stringResource(R.string.qr_code),
+                        contentScale = ContentScale.Fit,
+                        modifier =
+                            Modifier
+                                .size(250.dp)
+                                .align(Alignment.CenterHorizontally),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "$syncUrl",
+                        style = LinkTextStyle(),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val intent =
+                                        Intent.createChooser(
+                                            Intent(Intent.ACTION_SEND).apply {
+                                                putExtra(Intent.EXTRA_TEXT, "$syncUrl")
+                                                putExtra(Intent.EXTRA_TITLE, intentTitle)
+                                                type = "text/plain"
+                                            },
+                                            null,
+                                        )
+                                    activityLauncher.startActivity(
+                                        openAdjacentIfSuitable = false,
+                                        intent = intent,
+                                    )
+                                },
+                    )
+                }
+            },
+        )
 
         Spacer(modifier = Modifier.navigationBarsPadding())
     }
