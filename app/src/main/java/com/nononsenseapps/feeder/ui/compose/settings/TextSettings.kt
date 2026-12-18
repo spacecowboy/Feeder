@@ -197,25 +197,31 @@ fun TextSettingsSinglePane(
                 .verticalScroll(scrollState)
                 .then(modifier),
     ) {
-        TextSettingsCardGroup(title = stringResource(R.string.font)) {
-            TextSettingsContent(
-                viewState = viewState,
-                onEvent = onEvent,
-            )
-        }
+        TextSettingsCardGroup(
+            title = stringResource(R.string.font),
+            {
+                TextSettingsContent(viewState = viewState, onEvent = onEvent)
+            },
+        )
 
-        TextSettingsCardGroup(title = stringResource(R.string.text_scale)) {
-            ScaleSetting(
-                currentValue = viewState.fontScale,
-                onValueChange = { onEvent(FontSettingsEvent.SetFontScale(it)) },
-                valueRange = 1f..2f,
-                steps = 9,
-            )
-        }
+        TextSettingsCardGroup(
+            title = stringResource(R.string.text_scale),
+            {
+                ScaleSetting(
+                    currentValue = viewState.fontScale,
+                    onValueChange = { onEvent(FontSettingsEvent.SetFontScale(it)) },
+                    valueRange = 1f..2f,
+                    steps = 9,
+                )
+            },
+        )
 
-        TextSettingsCardGroup(title = stringResource(R.string.text_preview)) {
-            PreviewFontContent(viewState)
-        }
+        TextSettingsCardGroup(
+            title = stringResource(R.string.text_preview),
+            {
+                PreviewFontContent(viewState)
+            },
+        )
 
         Spacer(modifier = Modifier.navigationBarsPadding())
     }
@@ -238,21 +244,24 @@ fun TextSettingsDualPane(
                     .weight(1f, fill = true)
                     .padding(horizontal = 8.dp),
         ) {
-            TextSettingsCardGroup(title = stringResource(R.string.font)) {
-                TextSettingsContent(
-                    viewState = viewState,
-                    onEvent = onEvent,
-                )
-            }
+            TextSettingsCardGroup(
+                title = stringResource(R.string.font),
+                {
+                    TextSettingsContent(viewState = viewState, onEvent = onEvent)
+                },
+            )
 
-            TextSettingsCardGroup(title = stringResource(R.string.text_scale)) {
-                ScaleSetting(
-                    currentValue = viewState.fontScale,
-                    onValueChange = { onEvent(FontSettingsEvent.SetFontScale(it)) },
-                    valueRange = 1f..2f,
-                    steps = 9,
-                )
-            }
+            TextSettingsCardGroup(
+                title = stringResource(R.string.text_scale),
+                {
+                    ScaleSetting(
+                        currentValue = viewState.fontScale,
+                        onValueChange = { onEvent(FontSettingsEvent.SetFontScale(it)) },
+                        valueRange = 1f..2f,
+                        steps = 9,
+                    )
+                },
+            )
         }
 
         Column(
@@ -263,45 +272,52 @@ fun TextSettingsDualPane(
                     .weight(1f, fill = true)
                     .padding(horizontal = 8.dp),
         ) {
-            TextSettingsCardGroup(title = stringResource(R.string.text_preview)) {
-                PreviewFontContent(viewState)
+            TextSettingsCardGroup(
+                title = stringResource(R.string.text_preview),
+                {
+                    PreviewFontContent(viewState)
+                },
+            )
+        }
+    }
+}
+
+// ─── Card group wrapper ──────────────────────────────────────────────────────
+
+@Composable
+private fun TextSettingsCardGroup(
+    title: String,
+    vararg items: @Composable () -> Unit,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(
+                start = 20.dp, top = 12.dp,
+                end = 20.dp, bottom = 4.dp,
+            ),
+        )
+        items.forEachIndexed { index, item ->
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(groupedItemShape(index, items.size))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
+                item()
             }
         }
     }
 }
 
-// ─── Card group wrapper (same pattern as SettingsCardGroup in Settings.kt) ──
-
-@Composable
-private fun TextSettingsCardGroup(
-    title: String,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val shape = RoundedCornerShape(24.dp)
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 4.dp),
-            )
-            content()
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-}
-
 // ─── Content composables ─────────────────────────────────────────────────────
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ColumnScope.TextSettingsContent(
@@ -343,64 +359,69 @@ fun ColumnScope.TextSettingsContent(
             }
         }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
-        MenuSetting(
-            title = stringResource(R.string.font),
-            currentValue = currentUiFontOption,
-            values = ImmutableHolder(uiFontOptions),
-            onSelection = {
-                if (it.realOption == null) {
-                    try {
-                        addFontPicker.launch(
-                            arrayOf("application/x-font-ttf", "font/ttf"),
-                        )
-                    } catch (_: Exception) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            MenuSetting(
+                title = stringResource(R.string.font),
+                currentValue = currentUiFontOption,
+                values = ImmutableHolder(uiFontOptions),
+                onSelection = {
+                    if (it.realOption == null) {
+                        try {
+                            addFontPicker.launch(
+                                arrayOf("application/x-font-ttf", "font/ttf"),
+                            )
+                        } catch (_: Exception) {
+                        }
+                    } else {
+                        onEvent(FontSettingsEvent.SetSansSerifFont(it.realOption))
                     }
-                } else {
-                    onEvent(FontSettingsEvent.SetSansSerifFont(it.realOption))
-                }
-            },
-            icon = null,
-            modifier = Modifier.weight(1f, fill = true),
-        )
-
-        if (viewState.sansSerifFont is FontSelection.UserFont) {
-            IconButton(
-                onClick = {
-                    onEvent(FontSettingsEvent.RemoveFont(viewState.sansSerifFont))
                 },
-            ) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.remove),
-                )
+                icon = null,
+                modifier = Modifier.weight(1f, fill = true),
+            )
+
+            if (viewState.sansSerifFont is FontSelection.UserFont) {
+                IconButton(
+                    onClick = {
+                        onEvent(FontSettingsEvent.RemoveFont(viewState.sansSerifFont))
+                    },
+                ) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.remove),
+                    )
+                }
             }
         }
-    }
 
-    MultiChoiceSegmentedButtonRow {
-        SegmentedButton(
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            checked = viewState.previewBold,
-            onCheckedChange = {
-                onEvent(FontSettingsEvent.SetPreviewBold(!viewState.previewBold))
-            },
-        ) {
-            Text(stringResource(R.string.bold))
-        }
+        MultiChoiceSegmentedButtonRow {
+            SegmentedButton(
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                checked = viewState.previewBold,
+                onCheckedChange = {
+                    onEvent(FontSettingsEvent.SetPreviewBold(!viewState.previewBold))
+                },
+            ) {
+                Text(stringResource(R.string.bold))
+            }
 
-        SegmentedButton(
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            checked = viewState.previewItalic,
-            onCheckedChange = {
-                onEvent(FontSettingsEvent.SetPreviewItalic(!viewState.previewItalic))
-            },
-        ) {
-            Text(stringResource(R.string.italic))
+            SegmentedButton(
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                checked = viewState.previewItalic,
+                onCheckedChange = {
+                    onEvent(FontSettingsEvent.SetPreviewItalic(!viewState.previewItalic))
+                },
+            ) {
+                Text(stringResource(R.string.italic))
+            }
         }
     }
 }
