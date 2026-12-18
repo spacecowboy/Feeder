@@ -229,10 +229,13 @@ private fun SyncCardGroup(
             text = title,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(
-                start = 20.dp, top = 12.dp,
-                end = 20.dp, bottom = 4.dp,
-            ),
+            modifier =
+                Modifier.padding(
+                    start = 20.dp,
+                    top = 12.dp,
+                    end = 20.dp,
+                    bottom = 4.dp,
+                ),
         )
         items.forEachIndexed { index, item ->
             Column(
@@ -658,12 +661,13 @@ fun SyncSetupContent(
                         Text(
                             text = KOFI_URL,
                             style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
-                            modifier = Modifier.clickable {
-                                activityLauncher.startActivity(
-                                    openAdjacentIfSuitable = true,
-                                    intent = openKoFiIntent(),
-                                )
-                            },
+                            modifier =
+                                Modifier.clickable {
+                                    activityLauncher.startActivity(
+                                        openAdjacentIfSuitable = true,
+                                        intent = openKoFiIntent(),
+                                    )
+                                },
                         )
                     }
                 }
@@ -871,56 +875,58 @@ fun SyncDeviceListContent(
 
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
 
-    val deviceItems: List<@Composable () -> Unit> = devices.item.map { device ->
-        {
-            DeviceEntry(
-                currentDeviceId = currentDeviceId,
-                device = device,
-                onDelete = {
-                    itemToDelete = device
-                },
-            )
-        }
-    }
-
-    val bottomItems: List<@Composable () -> Unit> = buildList {
-        if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
-            add {
-                Text(
-                    text = KOFI_URL,
-                    style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .clickable {
-                                activityLauncher.startActivity(
-                                    openAdjacentIfSuitable = true,
-                                    intent = openKoFiIntent(),
-                                )
-                            },
+    val deviceItems: List<@Composable () -> Unit> =
+        devices.item.map { device ->
+            {
+                DeviceEntry(
+                    currentDeviceId = currentDeviceId,
+                    device = device,
+                    onDelete = {
+                        itemToDelete = device
+                    },
                 )
             }
         }
-        if (showAddDeviceButton) {
-            add {
-                Button(
-                    onClick = onAddNewDevice,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .padding(top = 8.dp),
-                ) {
+
+    val bottomItems: List<@Composable () -> Unit> =
+        buildList {
+            if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
+                add {
                     Text(
-                        text = stringResource(R.string.add_new_device),
-                        style = MaterialTheme.typography.labelLarge,
-                        textAlign = TextAlign.Center,
+                        text = KOFI_URL,
+                        style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                                .clickable {
+                                    activityLauncher.startActivity(
+                                        openAdjacentIfSuitable = true,
+                                        intent = openKoFiIntent(),
+                                    )
+                                },
                     )
                 }
             }
+            if (showAddDeviceButton) {
+                add {
+                    Button(
+                        onClick = onAddNewDevice,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                                .padding(top = 8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.add_new_device),
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
         }
-    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
