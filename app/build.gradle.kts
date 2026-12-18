@@ -136,6 +136,7 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = true
+            isIncludeAndroidResources = true
         }
         managedDevices {
             allDevices {
@@ -210,6 +211,8 @@ androidComponents {
             // Only allow debug build of fdroid flavor
             variantBuilder.enable = variantBuilder.productFlavors.containsAll(listOf("store" to "fdroid"))
         }
+        // Compose Preview task generation requires unit tests to be enabled.
+        variantBuilder.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
     }
 }
 
