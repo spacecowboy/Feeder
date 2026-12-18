@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,24 +26,32 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ContentAlpha
 import androidx.compose.material.LocalContentAlpha
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +59,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +68,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -71,9 +83,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Devices.NEXUS_5
-import androidx.compose.ui.tooling.preview.Devices.PIXEL_C
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -99,7 +108,6 @@ import com.nononsenseapps.feeder.ui.compose.theme.LocalDimens
 import com.nononsenseapps.feeder.ui.compose.theme.LocalTypographySettings
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
 import com.nononsenseapps.feeder.ui.compose.utils.ImmutableHolder
-import com.nononsenseapps.feeder.ui.compose.utils.WithAllPreviewProviders
 import com.nononsenseapps.feeder.ui.compose.utils.immutableListHolderOf
 import com.nononsenseapps.feeder.ui.compose.utils.onKeyEventLikeEscape
 import com.nononsenseapps.feeder.ui.compose.utils.rememberApiPermissionState
@@ -108,6 +116,43 @@ import com.nononsenseapps.feeder.util.openGithubIssues
 import org.kodein.di.compose.LocalDI
 import org.kodein.di.instance
 import java.util.Locale
+
+// ─── Shared shape helper ─────────────────────────────────────────────────────
+
+@Composable
+@ReadOnlyComposable
+fun groupedItemShape(
+    index: Int,
+    count: Int,
+): Shape {
+    val outer = MaterialTheme.shapes.large
+    val inner = ShapeDefaults.ExtraSmall
+    return when {
+        count == 1 -> {
+            outer
+        }
+
+        index == 0 -> {
+            outer.copy(
+                bottomStart = inner.bottomStart,
+                bottomEnd = inner.bottomEnd,
+            )
+        }
+
+        index == count - 1 -> {
+            outer.copy(
+                topStart = inner.topStart,
+                topEnd = inner.topEnd,
+            )
+        }
+
+        else -> {
+            inner
+        }
+    }
+}
+
+// ─── Utilities ───────────────────────────────────────────────────────────────
 
 private fun formatFileSize(bytes: Long): String {
     val kb = bytes / 1024.0
@@ -127,26 +172,85 @@ private fun languageDisplayName(code: String): String =
             .replaceFirstChar { it.uppercase() }
     }.getOrDefault(code)
 
+// ─── Main Settings Screen ────────────────────────────────────────────────────
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onNavigateUp: () -> Unit,
     onNavigateToSyncScreen: () -> Unit,
     onNavigateToTextSettingsScreen: () -> Unit,
+    onNavigateToAppearance: () -> Unit,
+    onNavigateToSync: () -> Unit,
+    onNavigateToArticleList: () -> Unit,
+    onNavigateToReader: () -> Unit,
+    onNavigateToMoreFeatures: () -> Unit,
+    onNavigateToBackup: () -> Unit,
     settingsViewModel: SettingsViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
-
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+
+    val sectionCards: List<@Composable () -> Unit> =
+        listOf(
+            {
+                SettingsSectionCard(
+                    title = stringResource(R.string.settings_section_appearance),
+                    description = stringResource(R.string.settings_section_appearance_desc),
+                    icon = { Icon(Icons.Default.Palette, contentDescription = null) },
+                    onClick = onNavigateToAppearance,
+                )
+            },
+            {
+                SettingsSectionCard(
+                    title = stringResource(R.string.settings_section_syncing),
+                    description = stringResource(R.string.settings_section_syncing_desc),
+                    icon = { Icon(Icons.Default.Sync, contentDescription = null) },
+                    onClick = onNavigateToSync,
+                )
+            },
+            {
+                SettingsSectionCard(
+                    title = stringResource(R.string.settings_section_article_list),
+                    description = stringResource(R.string.settings_section_article_list_desc),
+                    icon = { Icon(Icons.Default.List, contentDescription = null) },
+                    onClick = onNavigateToArticleList,
+                )
+            },
+            {
+                SettingsSectionCard(
+                    title = stringResource(R.string.settings_section_reader),
+                    description = stringResource(R.string.settings_section_reader_desc),
+                    icon = { Icon(Icons.Default.Article, contentDescription = null) },
+                    onClick = onNavigateToReader,
+                )
+            },
+            {
+                SettingsSectionCard(
+                    title = stringResource(R.string.settings_section_more_features),
+                    description = stringResource(R.string.settings_section_more_features_desc),
+                    icon = { Icon(Icons.Default.Extension, contentDescription = null) },
+                    onClick = onNavigateToMoreFeatures,
+                )
+            },
+            {
+                SettingsSectionCard(
+                    title = stringResource(R.string.settings_section_backup),
+                    description = stringResource(R.string.settings_section_backup_desc),
+                    icon = { Icon(Icons.Default.Save, contentDescription = null) },
+                    onClick = onNavigateToBackup,
+                )
+            },
+        )
 
     Scaffold(
         modifier =
             modifier
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)),
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+                ),
         contentWindowInsets = WindowInsets.statusBars,
         topBar = {
             SensibleTopAppBar(
@@ -160,812 +264,1029 @@ fun SettingsScreen(
                         )
                     }
                 },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            activityLauncher.startActivity(
+                                openAdjacentIfSuitable = true,
+                                intent = openGithubIssues(),
+                            )
+                        },
+                    ) {
+                        Icon(
+                            Icons.Default.BugReport,
+                            contentDescription = stringResource(R.string.send_bug_report),
+                        )
+                    }
+                },
             )
         },
     ) { padding ->
-        SettingsList(
-            currentThemeValue = viewState.currentTheme.asThemeOption(),
-            onThemeChange = { value ->
-                settingsViewModel.setCurrentTheme(value.currentTheme)
-            },
-            currentDarkThemePreference = viewState.darkThemePreference.asDarkThemeOption(),
-            onDarkThemePreferenceChange = { value ->
-                settingsViewModel.setPreferredDarkTheme(value.darkThemePreferences)
-            },
-            currentSortingValue = viewState.currentSorting.asSortOption(),
-            onSortingChange = { value ->
-                settingsViewModel.setCurrentSorting(value.currentSorting)
-            },
-            showFabValue = viewState.showFab,
-            onShowFabChange = settingsViewModel::setShowFab,
-            feedItemStyleValue = viewState.feedItemStyle,
-            onFeedItemStyleChange = settingsViewModel::setFeedItemStyle,
-            blockListValue = ImmutableHolder(viewState.blockList.sorted()),
-            applyBlocklistToSummaries = viewState.applyBlocklistToSummaries,
-            onApplyBlocklistToSummariesChange = settingsViewModel::setApplyBlocklistToSummaries,
-            applyBlocklistToLinks = viewState.applyBlocklistToLinks,
-            onApplyBlocklistToLinksChange = settingsViewModel::setApplyBlocklistToLinks,
-            swipeAsReadValue = viewState.swipeAsRead,
-            onSwipeAsReadOptionChange = settingsViewModel::setSwipeAsRead,
-            syncOnStartupValue = viewState.syncOnResume,
-            onSyncOnStartupChange = settingsViewModel::setSyncOnResume,
-            syncOnlyOnWifiValue = viewState.syncOnlyOnWifi,
-            onSyncOnlyOnWifiChange = settingsViewModel::setSyncOnlyOnWifi,
-            syncOnlyWhenChargingValue = viewState.syncOnlyWhenCharging,
-            onSyncOnlyWhenChargingChange = settingsViewModel::setSyncOnlyWhenCharging,
-            loadImageOnlyOnWifiValue = viewState.loadImageOnlyOnWifi,
-            onLoadImageOnlyOnWifiChange = settingsViewModel::setLoadImageOnlyOnWifi,
-            showThumbnailsValue = viewState.showThumbnails,
-            onShowThumbnailsChange = settingsViewModel::setShowThumbnails,
-            useDetectLanguage = viewState.useDetectLanguage,
-            onUseDetectLanguageChange = settingsViewModel::setUseDetectLanguage,
-            maxItemsPerFeedValue = viewState.maximumCountPerFeed,
-            onMaxItemsPerFeedChange = settingsViewModel::setMaxCountPerFeed,
-            currentItemOpenerValue = viewState.itemOpener,
-            onItemOpenerChange = settingsViewModel::setItemOpener,
-            currentLinkOpenerValue = viewState.linkOpener,
-            onLinkOpenerChange = settingsViewModel::setLinkOpener,
-            currentSyncFrequencyValue = viewState.syncFrequency,
-            onSyncFrequencyChange = settingsViewModel::setSyncFrequency,
-            useInAppAudioPlayer = viewState.useInAppAudioPlayer,
-            onUseInAppAudioPlayerChange = settingsViewModel::setUseInAppAudioPlayer,
-            batteryOptimizationIgnoredValue = viewState.batteryOptimizationIgnored,
-            onOpenSyncSettings = onNavigateToSyncScreen,
-            useDynamicTheme = viewState.useDynamicTheme,
-            onUseDynamicTheme = settingsViewModel::setUseDynamicTheme,
-            onBlockListAdd = settingsViewModel::addToBlockList,
-            onBlockListRemove = settingsViewModel::removeFromBlockList,
-            feedsSettings = ImmutableHolder(viewState.feedsSettings),
-            onToggleNotification = settingsViewModel::toggleNotifications,
-            isMarkAsReadOnScroll = viewState.isMarkAsReadOnScroll,
-            onMarkAsReadOnScroll = settingsViewModel::setIsMarkAsReadOnScroll,
-            maxLines = viewState.maxLines,
-            setMaxLines = settingsViewModel::setMaxLines,
-            showOnlyTitle = viewState.showOnlyTitle,
-            onShowOnlyTitle = settingsViewModel::setShowOnlyTitles,
-            isOpenAdjacent = viewState.isOpenAdjacent,
-            onOpenAdjacent = settingsViewModel::setIsOpenAdjacent,
-            showReadingTime = viewState.showReadingTime,
-            onShowReadingTimeChange = settingsViewModel::setShowReadingTime,
-            showTitleUnreadCount = viewState.showTitleUnreadCount,
-            onShowTitleUnreadCountChange = settingsViewModel::setShowTitleUnreadCount,
-            onStartActivity = { intent ->
-                activityLauncher.startActivity(false, intent)
-            },
-            summaryAIState = viewState.summaryAIState,
-            onSummaryAIEvent = settingsViewModel::onSummaryOpenAISettingsEvent,
-            translationApiState = viewState.translationApiState,
-            onTranslationApiEvent = settingsViewModel::onTranslationApiSettingsEvent,
-            preferredTranslationLanguage = viewState.preferredTranslationLanguage,
-            onPreferredTranslationLanguageChange = settingsViewModel::setPreferredTranslationLanguage,
-            canTranslate = viewState.canTranslate,
-            isOpenDrawerOnFab = viewState.isOpenDrawerOnFab,
-            onOpenDrawerOnFab = settingsViewModel::setOpenDrawerOnFab,
-            translateArticlePreviewsByDefault = viewState.translateArticlePreviewsByDefault,
-            onTranslateArticlePreviewsByDefault = settingsViewModel::setTranslateArticlePreviewsByDefault,
-            translateArticlesByDefault = viewState.translateArticlesByDefault,
-            onTranslateArticlesByDefault = settingsViewModel::setTranslateArticlesByDefault,
-            onTextSettings = onNavigateToTextSettingsScreen,
-            currentFontSelection = viewState.font,
-            isPagingMode = viewState.isPagingMode,
-            onIsPagingModeChange = settingsViewModel::setIsPagingMode,
-            isAnimatedPaging = viewState.isAnimatedPaging,
-            onIsAnimatedPagingChange = settingsViewModel::setIsAnimatedPaging,
-            justifyText = viewState.justifyText,
-            onJustifyTextChange = settingsViewModel::setJustifyText,
-            onSendFeedback = {
-                activityLauncher.startActivity(
-                    openAdjacentIfSuitable = true,
-                    intent = openGithubIssues(),
-                )
-            },
-            downloadedLanguagePairs = viewState.translationModelPairs,
-            onDeleteLanguagePair = { source, target ->
-                settingsViewModel.deleteLanguagePair(source, target)
-            },
-            forceSingleColumn = viewState.forceSingleColumn,
-            onForceSingleColumnChange = settingsViewModel::setForceSingleColumn,
-            modifier = Modifier.padding(padding),
-        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+        ) {
+            sectionCards.forEachIndexed { index, card ->
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(groupedItemShape(index, sectionCards.size))
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    card()
+                }
+            }
+            Spacer(modifier = Modifier.navigationBarsPadding())
+        }
     }
 }
 
 @Composable
-@Preview(showBackground = true, device = PIXEL_C)
-@Preview(showBackground = true, device = NEXUS_5)
-private fun SettingsScreenPreview() {
-    WithAllPreviewProviders {
-        SettingsList(
-            currentThemeValue = ThemeOptions.SYSTEM.asThemeOption(),
-            onThemeChange = {},
-            currentDarkThemePreference = DarkThemePreferences.BLACK.asDarkThemeOption(),
-            onDarkThemePreferenceChange = {},
-            currentSortingValue = SortingOptions.NEWEST_FIRST.asSortOption(),
-            onSortingChange = {},
-            showFabValue = true,
-            onShowFabChange = {},
-            feedItemStyleValue = FeedItemStyle.CARD,
-            onFeedItemStyleChange = {},
-            blockListValue = ImmutableHolder(emptyList()),
-            applyBlocklistToSummaries = false,
-            onApplyBlocklistToSummariesChange = {},
-            applyBlocklistToLinks = false,
-            onApplyBlocklistToLinksChange = {},
-            swipeAsReadValue = SwipeAsRead.ONLY_FROM_END,
-            onSwipeAsReadOptionChange = {},
-            syncOnStartupValue = true,
-            onSyncOnStartupChange = {},
-            syncOnlyOnWifiValue = true,
-            onSyncOnlyOnWifiChange = {},
-            syncOnlyWhenChargingValue = true,
-            onSyncOnlyWhenChargingChange = {},
-            loadImageOnlyOnWifiValue = true,
-            onLoadImageOnlyOnWifiChange = {},
-            showThumbnailsValue = true,
-            onShowThumbnailsChange = {},
-            useDetectLanguage = true,
-            onUseDetectLanguageChange = {},
-            maxItemsPerFeedValue = 101,
-            onMaxItemsPerFeedChange = {},
-            currentItemOpenerValue = ItemOpener.CUSTOM_TAB,
-            onItemOpenerChange = {},
-            currentLinkOpenerValue = LinkOpener.DEFAULT_BROWSER,
-            onLinkOpenerChange = {},
-            currentSyncFrequencyValue = SyncFrequency.EVERY_12_HOURS,
-            onSyncFrequencyChange = {},
-            useInAppAudioPlayer = true,
-            onUseInAppAudioPlayerChange = {},
-            batteryOptimizationIgnoredValue = false,
-            onOpenSyncSettings = {},
-            useDynamicTheme = true,
-            onUseDynamicTheme = {},
-            onBlockListAdd = {},
-            onBlockListRemove = {},
-            feedsSettings = ImmutableHolder(emptyList()),
-            onToggleNotification = { _, _ -> },
-            isMarkAsReadOnScroll = false,
-            onMarkAsReadOnScroll = {},
-            maxLines = 2,
-            setMaxLines = {},
-            showOnlyTitle = false,
-            onShowOnlyTitle = {},
-            isOpenAdjacent = false,
-            onOpenAdjacent = {},
-            showReadingTime = false,
-            onShowReadingTimeChange = {},
-            showTitleUnreadCount = false,
-            onShowTitleUnreadCountChange = {},
-            onStartActivity = {},
-            summaryAIState = OpenAISettingsState(),
-            onSummaryAIEvent = {},
-            translationApiState = TranslationApiSettingsState(),
-            onTranslationApiEvent = {},
-            preferredTranslationLanguage = "",
-            onPreferredTranslationLanguageChange = {},
-            canTranslate = false,
-            isOpenDrawerOnFab = false,
-            onOpenDrawerOnFab = {},
-            translateArticlePreviewsByDefault = false,
-            onTranslateArticlePreviewsByDefault = {},
-            translateArticlesByDefault = false,
-            onTranslateArticlesByDefault = {},
-            onTextSettings = {},
-            currentFontSelection = FontSelection.SystemDefault,
-            isPagingMode = false,
-            onIsPagingModeChange = {},
-            isAnimatedPaging = false,
-            onIsAnimatedPagingChange = {},
-            justifyText = false,
-            onJustifyTextChange = {},
-            onSendFeedback = {},
-            downloadedLanguagePairs = emptyList(),
-            onDeleteLanguagePair = { _, _ -> },
-            forceSingleColumn = false,
-            onForceSingleColumnChange = {},
-            modifier = Modifier,
+private fun SettingsSectionCard(
+    title: String,
+    description: String,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable { onClick() }
+                .padding(horizontal = 20.dp)
+                .padding(vertical = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            CompositionLocalProvider(LocalContentAlpha provides ContentAlpha.medium) {
+                icon()
+            }
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            Icons.Default.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
+// ─── Card group wrapper ──────────────────────────────────────────────────────
+
 @Composable
-fun SettingsList(
-    currentThemeValue: ThemeOption,
-    onThemeChange: (ThemeOption) -> Unit,
-    currentDarkThemePreference: DarkThemeOption,
-    onDarkThemePreferenceChange: (DarkThemeOption) -> Unit,
-    currentSortingValue: SortOption,
-    onSortingChange: (SortOption) -> Unit,
-    showFabValue: Boolean,
-    onShowFabChange: (Boolean) -> Unit,
-    feedItemStyleValue: FeedItemStyle,
-    onFeedItemStyleChange: (FeedItemStyle) -> Unit,
-    blockListValue: ImmutableHolder<List<String>>,
-    applyBlocklistToSummaries: Boolean,
-    onApplyBlocklistToSummariesChange: (Boolean) -> Unit,
-    applyBlocklistToLinks: Boolean,
-    onApplyBlocklistToLinksChange: (Boolean) -> Unit,
-    swipeAsReadValue: SwipeAsRead,
-    onSwipeAsReadOptionChange: (SwipeAsRead) -> Unit,
-    syncOnStartupValue: Boolean,
-    onSyncOnStartupChange: (Boolean) -> Unit,
-    syncOnlyOnWifiValue: Boolean,
-    onSyncOnlyOnWifiChange: (Boolean) -> Unit,
-    syncOnlyWhenChargingValue: Boolean,
-    onSyncOnlyWhenChargingChange: (Boolean) -> Unit,
-    loadImageOnlyOnWifiValue: Boolean,
-    onLoadImageOnlyOnWifiChange: (Boolean) -> Unit,
-    showThumbnailsValue: Boolean,
-    onShowThumbnailsChange: (Boolean) -> Unit,
-    useDetectLanguage: Boolean,
-    onUseDetectLanguageChange: (Boolean) -> Unit,
-    maxItemsPerFeedValue: Int,
-    onMaxItemsPerFeedChange: (Int) -> Unit,
-    currentItemOpenerValue: ItemOpener,
-    onItemOpenerChange: (ItemOpener) -> Unit,
-    currentLinkOpenerValue: LinkOpener,
-    onLinkOpenerChange: (LinkOpener) -> Unit,
-    currentSyncFrequencyValue: SyncFrequency,
-    onSyncFrequencyChange: (SyncFrequency) -> Unit,
-    useInAppAudioPlayer: Boolean,
-    onUseInAppAudioPlayerChange: (Boolean) -> Unit,
-    batteryOptimizationIgnoredValue: Boolean,
-    onOpenSyncSettings: () -> Unit,
-    useDynamicTheme: Boolean,
-    onUseDynamicTheme: (Boolean) -> Unit,
-    onBlockListAdd: (String) -> Unit,
-    onBlockListRemove: (String) -> Unit,
-    feedsSettings: ImmutableHolder<List<UIFeedSettings>>,
-    onToggleNotification: (Long, Boolean) -> Unit,
-    isMarkAsReadOnScroll: Boolean,
-    onMarkAsReadOnScroll: (Boolean) -> Unit,
-    maxLines: Int,
-    setMaxLines: (Int) -> Unit,
-    showOnlyTitle: Boolean,
-    onShowOnlyTitle: (Boolean) -> Unit,
-    isOpenAdjacent: Boolean,
-    onOpenAdjacent: (Boolean) -> Unit,
-    showReadingTime: Boolean,
-    onShowReadingTimeChange: (Boolean) -> Unit,
-    showTitleUnreadCount: Boolean,
-    onShowTitleUnreadCountChange: (Boolean) -> Unit,
-    onStartActivity: (intent: Intent) -> Unit,
-    summaryAIState: OpenAISettingsState,
-    onSummaryAIEvent: (OpenAISettingsEvent) -> Unit,
-    translationApiState: TranslationApiSettingsState,
-    onTranslationApiEvent: (TranslationApiSettingsEvent) -> Unit,
-    preferredTranslationLanguage: String,
-    onPreferredTranslationLanguageChange: (String) -> Unit,
-    canTranslate: Boolean,
-    isOpenDrawerOnFab: Boolean,
-    onOpenDrawerOnFab: (Boolean) -> Unit,
-    translateArticlePreviewsByDefault: Boolean,
-    onTranslateArticlePreviewsByDefault: (Boolean) -> Unit,
-    translateArticlesByDefault: Boolean,
-    onTranslateArticlesByDefault: (Boolean) -> Unit,
-    currentFontSelection: FontSelection,
-    isPagingMode: Boolean,
-    onIsPagingModeChange: (Boolean) -> Unit,
-    isAnimatedPaging: Boolean,
-    onIsAnimatedPagingChange: (Boolean) -> Unit,
-    justifyText: Boolean,
-    onJustifyTextChange: (Boolean) -> Unit,
-    onTextSettings: () -> Unit,
-    onSendFeedback: () -> Unit,
-    downloadedLanguagePairs: List<LanguagePairInfo>,
-    onDeleteLanguagePair: (source: String, target: String) -> Unit,
-    forceSingleColumn: Boolean,
-    onForceSingleColumnChange: (Boolean) -> Unit,
+private fun SettingsCardGroup(
+    title: String,
+    vararg items: @Composable () -> Unit,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier =
+                Modifier.padding(
+                    start = 20.dp,
+                    top = 12.dp,
+                    end = 20.dp,
+                    bottom = 4.dp,
+                ),
+        )
+        items.forEachIndexed { index, item ->
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(groupedItemShape(index, items.size))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
+                item()
+            }
+        }
+    }
+}
+
+// ─── Sub-screen: Appearance and Preferences ──────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsAppearanceScreen(
+    onNavigateUp: () -> Unit,
+    onNavigateToTextSettingsScreen: () -> Unit,
+    settingsViewModel: SettingsViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val scrollState = rememberScrollState()
-    val dimens = LocalDimens.current
-    val isAndroidSAndAbove =
-        remember {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-        }
+    val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+    val isAndroidSAndAbove = remember { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    Scaffold(
         modifier =
             modifier
-                .padding(horizontal = dimens.margin)
-                .fillMaxWidth()
-                .verticalScroll(scrollState),
-    ) {
-        MenuSetting(
-            title = stringResource(id = R.string.theme),
-            currentValue = currentThemeValue,
-            values =
-                immutableListHolderOf(
-                    ThemeOptions.SYSTEM.asThemeOption(),
-                    ThemeOptions.DAY.asThemeOption(),
-                    ThemeOptions.NIGHT.asThemeOption(),
-                    ThemeOptions.E_INK.asThemeOption(),
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
                 ),
-            onSelection = onThemeChange,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth),
-        )
-
-        SwitchSetting(
-            title = stringResource(id = R.string.dynamic_theme_use),
-            checked = useDynamicTheme,
-            onCheckedChange = onUseDynamicTheme,
-            description =
-                when {
-                    isAndroidSAndAbove -> {
-                        null
-                    }
-
-                    else -> {
-                        stringResource(
-                            id = R.string.only_available_on_android_n,
-                            "12",
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            SensibleTopAppBar(
+                scrollBehavior = scrollBehavior,
+                title = stringResource(R.string.settings_section_appearance),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.go_back),
                         )
                     }
                 },
-            enabled = isAndroidSAndAbove,
-        )
-
-        MenuSetting(
-            title = stringResource(id = R.string.dark_theme_preference),
-            currentValue = currentDarkThemePreference,
-            values =
-                immutableListHolderOf(
-                    DarkThemePreferences.BLACK.asDarkThemeOption(),
-                    DarkThemePreferences.DARK.asDarkThemeOption(),
-                ),
-            onSelection = onDarkThemePreferenceChange,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth),
-        )
-
-        NotificationsSetting(
-            items = feedsSettings,
-            onToggleItem = onToggleNotification,
-        )
-
-        HorizontalDivider(modifier = Modifier.width(dimens.maxContentWidth))
-
-        SettingsGroup(
-            title = R.string.block_list,
-        ) {
-            ListDialogSetting(
-                title = stringResource(id = R.string.filters),
-                dialogTitle = {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.filters),
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        Text(
-                            text = stringResource(id = R.string.block_list_description),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            text = "feeder feed?r fe*er",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalTypographySettings.current.monoFontFamily),
-                        )
-                    }
-                },
-                currentValue = blockListValue,
-                showToggle = false,
-                toggleValue = false,
-                toggleLabel = "",
-                onAddItem = onBlockListAdd,
-                onRemoveItem = onBlockListRemove,
-                onToggleChange = {},
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.apply_blocklist_to_summaries),
-                checked = applyBlocklistToSummaries,
-                onCheckedChange = onApplyBlocklistToSummariesChange,
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.apply_blocklist_to_links),
-                checked = applyBlocklistToLinks,
-                onCheckedChange = onApplyBlocklistToLinksChange,
-            )
-        }
-
-        HorizontalDivider(modifier = Modifier.width(dimens.maxContentWidth))
-
-        SettingsGroup(
-            title = R.string.text,
-        ) {
-            val systemDefaultString = stringResource(R.string.system_default)
-            val currentUiFontOption =
-                remember(currentFontSelection, systemDefaultString) {
-                    UiFontOption.fromFontSelection(currentFontSelection, systemDefaultString)
-                }
-            ExternalSetting(
-                currentUiFontOption.name,
-                title = stringResource(R.string.text_settings),
-                onClick = onTextSettings,
-            )
-        }
-
-        HorizontalDivider(modifier = Modifier.width(dimens.maxContentWidth))
-
-        SettingsGroup(
-            title = R.string.synchronization,
-        ) {
-            MenuSetting(
-                title = stringResource(id = R.string.check_for_updates),
-                currentValue = currentSyncFrequencyValue.asSyncFreqOption(),
-                values =
-                    ImmutableHolder(
-                        SyncFrequency.entries.map {
-                            it.asSyncFreqOption()
+                actions = {
+                    IconButton(
+                        onClick = {
+                            activityLauncher.startActivity(
+                                openAdjacentIfSuitable = true,
+                                intent = openGithubIssues(),
+                            )
                         },
-                    ),
-                onSelection = {
-                    onSyncFrequencyChange(it.syncFrequency)
-                },
-                modifier =
-                    Modifier
-                        .width(dimens.maxContentWidth),
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.on_startup),
-                checked = syncOnStartupValue,
-                onCheckedChange = onSyncOnStartupChange,
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.only_on_wifi),
-                checked = syncOnlyOnWifiValue,
-                onCheckedChange = onSyncOnlyOnWifiChange,
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.only_when_charging),
-                checked = syncOnlyWhenChargingValue,
-                onCheckedChange = onSyncOnlyWhenChargingChange,
-            )
-
-            MenuSetting(
-                title = stringResource(id = R.string.max_feed_items),
-                currentValue = maxItemsPerFeedValue,
-                values =
-                    immutableListHolderOf(
-                        50,
-                        100,
-                        200,
-                        500,
-                        1000,
-                    ),
-                onSelection = onMaxItemsPerFeedChange,
-                modifier =
-                    Modifier
-                        .width(dimens.maxContentWidth),
-            )
-
-            ExternalSetting(
-                currentValue =
-                    when (batteryOptimizationIgnoredValue) {
-                        true -> stringResource(id = R.string.battery_optimization_disabled)
-                        false -> stringResource(id = R.string.battery_optimization_enabled)
-                    },
-                title = stringResource(id = R.string.battery_optimization),
-                {
-                    onStartActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                },
-            )
-
-            ExternalSetting(
-                currentValue = "",
-                title = stringResource(id = R.string.device_sync),
-                {
-                    onOpenSyncSettings()
-                },
-            )
-        }
-
-        HorizontalDivider(modifier = Modifier.width(dimens.maxContentWidth))
-
-        SettingsGroup(
-            title = R.string.article_list_settings,
-        ) {
-            MenuSetting(
-                title = stringResource(id = R.string.sort),
-                currentValue = currentSortingValue,
-                values =
-                    immutableListHolderOf(
-                        SortingOptions.NEWEST_FIRST.asSortOption(),
-                        SortingOptions.OLDEST_FIRST.asSortOption(),
-                    ),
-                onSelection = onSortingChange,
-                modifier =
-                    Modifier
-                        .width(dimens.maxContentWidth),
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.show_fab),
-                checked = showFabValue,
-                onCheckedChange = onShowFabChange,
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.open_drawer_on_fab),
-                checked = isOpenDrawerOnFab,
-                onCheckedChange = onOpenDrawerOnFab,
-            )
-
-            MenuSetting(
-                title = stringResource(id = R.string.feed_item_style),
-                currentValue = feedItemStyleValue.asFeedItemStyleOption(),
-                values = ImmutableHolder(FeedItemStyle.entries.map { it.asFeedItemStyleOption() }),
-                onSelection = {
-                    onFeedItemStyleChange(it.feedItemStyle)
-                },
-                modifier =
-                    Modifier
-                        .width(dimens.maxContentWidth),
-            )
-
-            MenuSetting(
-                title = stringResource(id = R.string.max_lines),
-                currentValue = maxLines,
-                values = ImmutableHolder(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)),
-                onSelection = setMaxLines,
-                modifier =
-                    Modifier
-                        .width(dimens.maxContentWidth),
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.show_only_title),
-                checked = showOnlyTitle,
-                onCheckedChange = onShowOnlyTitle,
-            )
-
-            MenuSetting(
-                title = stringResource(id = R.string.swipe_to_mark_as_read),
-                currentValue = swipeAsReadValue.asSwipeAsReadOption(),
-                values = ImmutableHolder(SwipeAsRead.entries.map { it.asSwipeAsReadOption() }),
-                onSelection = {
-                    onSwipeAsReadOptionChange(it.swipeAsRead)
-                },
-                modifier =
-                    Modifier
-                        .width(dimens.maxContentWidth),
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.mark_as_read_on_scroll),
-                checked = isMarkAsReadOnScroll,
-                onCheckedChange = onMarkAsReadOnScroll,
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.show_thumbnails),
-                checked = showThumbnailsValue,
-                onCheckedChange = onShowThumbnailsChange,
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.show_reading_time),
-                checked = showReadingTime,
-                onCheckedChange = onShowReadingTimeChange,
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.show_title_unread_count),
-                checked = showTitleUnreadCount,
-                onCheckedChange = onShowTitleUnreadCountChange,
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.force_single_column),
-                checked = forceSingleColumn,
-                onCheckedChange = onForceSingleColumnChange,
-            )
-        }
-
-        HorizontalDivider(modifier = Modifier.width(dimens.maxContentWidth))
-
-        SettingsGroup(
-            title = R.string.reader_settings,
-        ) {
-            MenuSetting(
-                title = stringResource(id = R.string.open_item_by_default_with),
-                currentValue = currentItemOpenerValue.asItemOpenerOption(),
-                values =
-                    immutableListHolderOf(
-                        ItemOpener.READER.asItemOpenerOption(),
-                        ItemOpener.CUSTOM_TAB.asItemOpenerOption(),
-                        ItemOpener.DEFAULT_BROWSER.asItemOpenerOption(),
-                    ),
-                onSelection = {
-                    onItemOpenerChange(it.itemOpener)
-                },
-                modifier =
-                    Modifier
-                        .width(dimens.maxContentWidth),
-            )
-
-            MenuSetting(
-                title = stringResource(id = R.string.open_links_with),
-                currentValue = currentLinkOpenerValue.asLinkOpenerOption(),
-                values =
-                    immutableListHolderOf(
-                        LinkOpener.CUSTOM_TAB.asLinkOpenerOption(),
-                        LinkOpener.DEFAULT_BROWSER.asLinkOpenerOption(),
-                    ),
-                onSelection = {
-                    onLinkOpenerChange(it.linkOpener)
-                },
-                modifier =
-                    Modifier
-                        .width(dimens.maxContentWidth),
-            )
-
-            SwitchSetting(
-                title = stringResource(id = R.string.use_in_app_audio_player),
-                checked = useInAppAudioPlayer,
-                onCheckedChange = onUseInAppAudioPlayerChange,
-                description = stringResource(id = R.string.use_in_app_audio_player_description),
-            )
-
-            val notCompactScreen = LocalConfiguration.current.smallestScreenWidthDp >= 600
-
-            if (notCompactScreen) {
-                SwitchSetting(
-                    title = stringResource(id = R.string.open_browser_in_split_screen),
-                    checked = isOpenAdjacent,
-                    onCheckedChange = onOpenAdjacent,
-                )
-            }
-
-            SwitchSetting(
-                title = stringResource(id = R.string.pref_paging_mode_title),
-                checked = isPagingMode,
-                onCheckedChange = onIsPagingModeChange,
-                description = stringResource(id = R.string.pref_paging_mode_description),
-            )
-
-            if (isPagingMode) {
-                SwitchSetting(
-                    title = stringResource(id = R.string.pref_animated_paging_title),
-                    checked = isAnimatedPaging,
-                    onCheckedChange = onIsAnimatedPagingChange,
-                    description = stringResource(id = R.string.pref_animated_paging_description),
-                )
-            }
-
-            SwitchSetting(
-                title = stringResource(id = R.string.justify_article_text),
-                checked = justifyText,
-                onCheckedChange = onJustifyTextChange,
-                description = stringResource(id = R.string.justify_article_text_description),
-            )
-        }
-
-        HorizontalDivider(modifier = Modifier.width(dimens.maxContentWidth))
-
-        SettingsGroup(
-            title = R.string.image_loading,
-        ) {
-            SwitchSetting(
-                title = stringResource(id = R.string.only_on_wifi),
-                checked = loadImageOnlyOnWifiValue,
-                onCheckedChange = onLoadImageOnlyOnWifiChange,
-            )
-        }
-
-        HorizontalDivider(modifier = Modifier.width(dimens.maxContentWidth))
-
-        SettingsGroup(
-            title = R.string.text_to_speech,
-        ) {
-            SwitchSetting(
-                title = stringResource(id = R.string.use_detect_language),
-                checked = useDetectLanguage,
-                onCheckedChange = onUseDetectLanguageChange,
-                description = stringResource(id = R.string.description_for_read_aloud),
-            )
-        }
-
-        HorizontalDivider(modifier = Modifier.width(dimens.maxContentWidth))
-
-        SettingsGroup(
-            title = R.string.openai_settings,
-        ) {
-            var pendingDeletedLanguagePairs by remember { mutableStateOf(emptySet<Pair<String, String>>()) }
-            val visibleDownloadedLanguagePairs =
-                remember(downloadedLanguagePairs, pendingDeletedLanguagePairs) {
-                    downloadedLanguagePairs.filterNot { pair ->
-                        pair.sourceLanguage to pair.targetLanguage in pendingDeletedLanguagePairs
-                    }
-                }
-
-            OpenAISection(
-                title = stringResource(R.string.summary_api_settings),
-                info = stringResource(R.string.summary_api_settings_info),
-                state = summaryAIState,
-                onEvent = onSummaryAIEvent,
-                section = OpenAISectionType.Summary,
-            )
-
-            TranslationApiSection(
-                title = stringResource(R.string.translation_api_settings),
-                info = stringResource(R.string.translation_api_settings_info),
-                state = translationApiState,
-                onEvent = onTranslationApiEvent,
-                preferredTranslationLanguage = preferredTranslationLanguage,
-                onPreferredTranslationLanguageChange = onPreferredTranslationLanguageChange,
-                onLocalTranslationContentSave = {
-                    pendingDeletedLanguagePairs.forEach { (source, target) ->
-                        onDeleteLanguagePair(source, target)
-                    }
-                    pendingDeletedLanguagePairs = emptySet()
-                },
-                onLocalTranslationContentDismiss = {
-                    pendingDeletedLanguagePairs = emptySet()
-                },
-                localTranslationContent = {
-                    if (canTranslate && visibleDownloadedLanguagePairs.isNotEmpty()) {
-                        DownloadedModelsSection(
-                            downloadedLanguagePairs = visibleDownloadedLanguagePairs,
-                            onDeletePair = { source, target ->
-                                pendingDeletedLanguagePairs += source to target
-                            },
-                            onDeleteAll = {
-                                pendingDeletedLanguagePairs +=
-                                    visibleDownloadedLanguagePairs.map { pair ->
-                                        pair.sourceLanguage to pair.targetLanguage
-                                    }
-                            },
+                    ) {
+                        Icon(
+                            Icons.Default.BugReport,
+                            contentDescription = stringResource(R.string.send_bug_report),
                         )
                     }
                 },
             )
+        },
+    ) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SettingsCardGroup(
+                title = stringResource(R.string.settings_subsection_appearance),
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.theme),
+                        currentValue = viewState.currentTheme.asThemeOption(),
+                        values =
+                            immutableListHolderOf(
+                                ThemeOptions.SYSTEM.asThemeOption(),
+                                ThemeOptions.DAY.asThemeOption(),
+                                ThemeOptions.NIGHT.asThemeOption(),
+                                ThemeOptions.E_INK.asThemeOption(),
+                            ),
+                        onSelection = { settingsViewModel.setCurrentTheme(it.currentTheme) },
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.dynamic_theme_use),
+                        checked = viewState.useDynamicTheme,
+                        onCheckedChange = settingsViewModel::setUseDynamicTheme,
+                        description =
+                            if (isAndroidSAndAbove) {
+                                null
+                            } else {
+                                stringResource(R.string.only_available_on_android_n, "12")
+                            },
+                        enabled = isAndroidSAndAbove,
+                    )
+                },
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.dark_theme_preference),
+                        currentValue = viewState.darkThemePreference.asDarkThemeOption(),
+                        values =
+                            immutableListHolderOf(
+                                DarkThemePreferences.BLACK.asDarkThemeOption(),
+                                DarkThemePreferences.DARK.asDarkThemeOption(),
+                            ),
+                        onSelection = { settingsViewModel.setPreferredDarkTheme(it.darkThemePreferences) },
+                    )
+                },
+                {
+                    ExternalSetting(
+                        currentValue =
+                            when (viewState.font) {
+                                is FontSelection.SystemDefault -> stringResource(R.string.system_default)
+                                is FontSelection.RobotoFlex -> "Roboto"
+                                is FontSelection.UserFont -> viewState.font.path.substringAfter('/')
+                            },
+                        title = stringResource(R.string.text_settings),
+                        onClick = onNavigateToTextSettingsScreen,
+                    )
+                },
+            )
 
-            if (canTranslate) {
-                SwitchSetting(
-                    title = stringResource(id = R.string.translate_feed_cards_by_default),
-                    checked = translateArticlePreviewsByDefault,
-                    onCheckedChange = onTranslateArticlePreviewsByDefault,
-                )
+            SettingsCardGroup(
+                title = stringResource(R.string.settings_subsection_preferences),
+                {
+                    NotificationsSetting(
+                        items = ImmutableHolder(viewState.feedsSettings),
+                        onToggleItem = settingsViewModel::toggleNotifications,
+                    )
+                },
+            )
 
-                SwitchSetting(
-                    title = stringResource(id = R.string.translate_articles_by_default),
-                    checked = translateArticlesByDefault,
-                    onCheckedChange = onTranslateArticlesByDefault,
-                )
-            }
+            SettingsCardGroup(
+                title = stringResource(R.string.block_list),
+                {
+                    ListDialogSetting(
+                        title = stringResource(id = R.string.filters),
+                        dialogTitle = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    stringResource(R.string.filters),
+                                    style = MaterialTheme.typography.titleLarge,
+                                )
+                                Text(
+                                    stringResource(R.string.block_list_description),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Text(
+                                    "feeder feed?r fe*er",
+                                    style =
+                                        MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = LocalTypographySettings.current.monoFontFamily,
+                                        ),
+                                )
+                            }
+                        },
+                        currentValue = ImmutableHolder(viewState.blockList.sorted()),
+                        showToggle = false,
+                        toggleValue = false,
+                        toggleLabel = "",
+                        onAddItem = settingsViewModel::addToBlockList,
+                        onRemoveItem = settingsViewModel::removeFromBlockList,
+                        onToggleChange = {},
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(R.string.apply_blocklist_to_summaries),
+                        checked = viewState.applyBlocklistToSummaries,
+                        onCheckedChange = settingsViewModel::setApplyBlocklistToSummaries,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(R.string.apply_blocklist_to_links),
+                        checked = viewState.applyBlocklistToLinks,
+                        onCheckedChange = settingsViewModel::setApplyBlocklistToLinks,
+                    )
+                },
+            )
+
+            Spacer(modifier = Modifier.navigationBarsPadding())
         }
-
-        HorizontalDivider(modifier = Modifier.width(dimens.maxContentWidth))
-
-        ActionSetting(
-            title = stringResource(id = R.string.send_bug_report),
-            onClick = {
-                onSendFeedback()
-            },
-            icon = {
-                Icon(
-                    Icons.Default.BugReport,
-                    contentDescription = null,
-                )
-            },
-        )
-
-        HorizontalDivider(modifier = Modifier.width(dimens.maxContentWidth))
-
-        Spacer(modifier = Modifier.navigationBarsPadding())
     }
 }
+
+// ─── Sub-screen: Syncing ─────────────────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsSyncScreen(
+    onNavigateUp: () -> Unit,
+    onNavigateToSyncScreen: () -> Unit,
+    settingsViewModel: SettingsViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+
+    Scaffold(
+        modifier =
+            modifier
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+                ),
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            SensibleTopAppBar(
+                scrollBehavior = scrollBehavior,
+                title = stringResource(R.string.settings_section_syncing),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.go_back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            activityLauncher.startActivity(
+                                openAdjacentIfSuitable = true,
+                                intent = openGithubIssues(),
+                            )
+                        },
+                    ) {
+                        Icon(
+                            Icons.Default.BugReport,
+                            contentDescription = stringResource(R.string.send_bug_report),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SettingsCardGroup(
+                title = stringResource(R.string.synchronization),
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.check_for_updates),
+                        currentValue = viewState.syncFrequency.asSyncFreqOption(),
+                        values =
+                            ImmutableHolder(
+                                SyncFrequency.entries.map { it.asSyncFreqOption() },
+                            ),
+                        onSelection = { settingsViewModel.setSyncFrequency(it.syncFrequency) },
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.on_startup),
+                        checked = viewState.syncOnResume,
+                        onCheckedChange = settingsViewModel::setSyncOnResume,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.only_on_wifi),
+                        checked = viewState.syncOnlyOnWifi,
+                        onCheckedChange = settingsViewModel::setSyncOnlyOnWifi,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.only_when_charging),
+                        checked = viewState.syncOnlyWhenCharging,
+                        onCheckedChange = settingsViewModel::setSyncOnlyWhenCharging,
+                    )
+                },
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.max_feed_items),
+                        currentValue = viewState.maximumCountPerFeed,
+                        values = immutableListHolderOf(50, 100, 200, 500, 1000),
+                        onSelection = settingsViewModel::setMaxCountPerFeed,
+                    )
+                },
+            )
+
+            SettingsCardGroup(
+                title = stringResource(R.string.settings_subsection_device),
+                {
+                    ExternalSetting(
+                        currentValue =
+                            when (viewState.batteryOptimizationIgnored) {
+                                true -> stringResource(R.string.battery_optimization_disabled)
+                                false -> stringResource(R.string.battery_optimization_enabled)
+                            },
+                        title = stringResource(R.string.battery_optimization),
+                        onClick = {
+                            activityLauncher.startActivity(
+                                false,
+                                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                            )
+                        },
+                    )
+                },
+                {
+                    ExternalSetting(
+                        currentValue = "",
+                        title = stringResource(R.string.device_sync),
+                        onClick = onNavigateToSyncScreen,
+                    )
+                },
+            )
+
+            Spacer(modifier = Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+// ─── Sub-screen: Article List ────────────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsArticleListScreen(
+    onNavigateUp: () -> Unit,
+    settingsViewModel: SettingsViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+
+    Scaffold(
+        modifier =
+            modifier
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+                ),
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            SensibleTopAppBar(
+                scrollBehavior = scrollBehavior,
+                title = stringResource(R.string.settings_section_article_list),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.go_back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            activityLauncher.startActivity(
+                                openAdjacentIfSuitable = true,
+                                intent = openGithubIssues(),
+                            )
+                        },
+                    ) {
+                        Icon(
+                            Icons.Default.BugReport,
+                            contentDescription = stringResource(R.string.send_bug_report),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SettingsCardGroup(
+                title = stringResource(R.string.article_list_settings),
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.sort),
+                        currentValue = viewState.currentSorting.asSortOption(),
+                        values =
+                            immutableListHolderOf(
+                                SortingOptions.NEWEST_FIRST.asSortOption(),
+                                SortingOptions.OLDEST_FIRST.asSortOption(),
+                            ),
+                        onSelection = { settingsViewModel.setCurrentSorting(it.currentSorting) },
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.show_fab),
+                        checked = viewState.showFab,
+                        onCheckedChange = settingsViewModel::setShowFab,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.open_drawer_on_fab),
+                        checked = viewState.isOpenDrawerOnFab,
+                        onCheckedChange = settingsViewModel::setOpenDrawerOnFab,
+                    )
+                },
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.feed_item_style),
+                        currentValue = viewState.feedItemStyle.asFeedItemStyleOption(),
+                        values =
+                            ImmutableHolder(FeedItemStyle.entries.map { it.asFeedItemStyleOption() }),
+                        onSelection = { settingsViewModel.setFeedItemStyle(it.feedItemStyle) },
+                    )
+                },
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.max_lines),
+                        currentValue = viewState.maxLines,
+                        values = ImmutableHolder(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)),
+                        onSelection = settingsViewModel::setMaxLines,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.show_only_title),
+                        checked = viewState.showOnlyTitle,
+                        onCheckedChange = settingsViewModel::setShowOnlyTitles,
+                    )
+                },
+                {
+                    MenuSetting(
+                        title = stringResource(id = R.string.swipe_to_mark_as_read),
+                        currentValue = viewState.swipeAsRead.asSwipeAsReadOption(),
+                        values =
+                            ImmutableHolder(SwipeAsRead.entries.map { it.asSwipeAsReadOption() }),
+                        onSelection = { settingsViewModel.setSwipeAsRead(it.swipeAsRead) },
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.mark_as_read_on_scroll),
+                        checked = viewState.isMarkAsReadOnScroll,
+                        onCheckedChange = settingsViewModel::setIsMarkAsReadOnScroll,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.show_thumbnails),
+                        checked = viewState.showThumbnails,
+                        onCheckedChange = settingsViewModel::setShowThumbnails,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.show_reading_time),
+                        checked = viewState.showReadingTime,
+                        onCheckedChange = settingsViewModel::setShowReadingTime,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.show_title_unread_count),
+                        checked = viewState.showTitleUnreadCount,
+                        onCheckedChange = settingsViewModel::setShowTitleUnreadCount,
+                    )
+                },
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.force_single_column),
+                        checked = viewState.forceSingleColumn,
+                        onCheckedChange = settingsViewModel::setForceSingleColumn,
+                    )
+                },
+            )
+
+            Spacer(modifier = Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+// ─── Sub-screen: Reader ──────────────────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsReaderScreen(
+    onNavigateUp: () -> Unit,
+    settingsViewModel: SettingsViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+    val notCompactScreen = LocalConfiguration.current.smallestScreenWidthDp >= 600
+
+    val readerItems: List<@Composable () -> Unit> =
+        buildList {
+            add {
+                MenuSetting(
+                    title = stringResource(id = R.string.open_item_by_default_with),
+                    currentValue = viewState.itemOpener.asItemOpenerOption(),
+                    values =
+                        immutableListHolderOf(
+                            ItemOpener.READER.asItemOpenerOption(),
+                            ItemOpener.CUSTOM_TAB.asItemOpenerOption(),
+                            ItemOpener.DEFAULT_BROWSER.asItemOpenerOption(),
+                        ),
+                    onSelection = { settingsViewModel.setItemOpener(it.itemOpener) },
+                )
+            }
+            add {
+                MenuSetting(
+                    title = stringResource(id = R.string.open_links_with),
+                    currentValue = viewState.linkOpener.asLinkOpenerOption(),
+                    values =
+                        immutableListHolderOf(
+                            LinkOpener.CUSTOM_TAB.asLinkOpenerOption(),
+                            LinkOpener.DEFAULT_BROWSER.asLinkOpenerOption(),
+                        ),
+                    onSelection = { settingsViewModel.setLinkOpener(it.linkOpener) },
+                )
+            }
+            add {
+                SwitchSetting(
+                    title = stringResource(id = R.string.use_in_app_audio_player),
+                    checked = viewState.useInAppAudioPlayer,
+                    onCheckedChange = settingsViewModel::setUseInAppAudioPlayer,
+                    description = stringResource(R.string.use_in_app_audio_player_description),
+                )
+            }
+            if (notCompactScreen) {
+                add {
+                    SwitchSetting(
+                        title = stringResource(R.string.open_browser_in_split_screen),
+                        checked = viewState.isOpenAdjacent,
+                        onCheckedChange = settingsViewModel::setIsOpenAdjacent,
+                    )
+                }
+            }
+            add {
+                SwitchSetting(
+                    title = stringResource(R.string.pref_paging_mode_title),
+                    checked = viewState.isPagingMode,
+                    onCheckedChange = settingsViewModel::setIsPagingMode,
+                    description = stringResource(R.string.pref_paging_mode_description),
+                )
+            }
+            if (viewState.isPagingMode) {
+                add {
+                    SwitchSetting(
+                        title = stringResource(R.string.pref_animated_paging_title),
+                        checked = viewState.isAnimatedPaging,
+                        onCheckedChange = settingsViewModel::setIsAnimatedPaging,
+                        description = stringResource(R.string.pref_animated_paging_description),
+                    )
+                }
+            }
+            add {
+                SwitchSetting(
+                    title = stringResource(R.string.justify_article_text),
+                    checked = viewState.justifyText,
+                    onCheckedChange = settingsViewModel::setJustifyText,
+                    description = stringResource(R.string.justify_article_text_description),
+                )
+            }
+        }
+
+    Scaffold(
+        modifier =
+            modifier
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+                ),
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            SensibleTopAppBar(
+                scrollBehavior = scrollBehavior,
+                title = stringResource(R.string.settings_section_reader),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.go_back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            activityLauncher.startActivity(
+                                openAdjacentIfSuitable = true,
+                                intent = openGithubIssues(),
+                            )
+                        },
+                    ) {
+                        Icon(
+                            Icons.Default.BugReport,
+                            contentDescription = stringResource(R.string.send_bug_report),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SettingsCardGroup(
+                title = stringResource(R.string.reader_settings),
+                *readerItems.toTypedArray(),
+            )
+
+            Spacer(modifier = Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+// ─── Sub-screen: More Features ───────────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsMoreFeaturesScreen(
+    onNavigateUp: () -> Unit,
+    settingsViewModel: SettingsViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val viewState by settingsViewModel.viewState.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+
+    var pendingDeletedLanguagePairs by remember {
+        mutableStateOf(emptySet<Pair<String, String>>())
+    }
+    val visibleDownloadedLanguagePairs =
+        remember(viewState.translationModelPairs, pendingDeletedLanguagePairs) {
+            viewState.translationModelPairs.filterNot { pair ->
+                pair.sourceLanguage to pair.targetLanguage in pendingDeletedLanguagePairs
+            }
+        }
+
+    val openaiItems: List<@Composable () -> Unit> =
+        buildList {
+            add {
+                OpenAISection(
+                    title = stringResource(R.string.summary_api_settings),
+                    info = stringResource(R.string.summary_api_settings_info),
+                    state = viewState.summaryAIState,
+                    onEvent = settingsViewModel::onSummaryOpenAISettingsEvent,
+                    section = OpenAISectionType.Summary,
+                )
+            }
+            add {
+                TranslationApiSection(
+                    title = stringResource(R.string.translation_api_settings),
+                    info = stringResource(R.string.translation_api_settings_info),
+                    state = viewState.translationApiState,
+                    onEvent = settingsViewModel::onTranslationApiSettingsEvent,
+                    preferredTranslationLanguage = viewState.preferredTranslationLanguage,
+                    onPreferredTranslationLanguageChange =
+                        settingsViewModel::setPreferredTranslationLanguage,
+                    onLocalTranslationContentSave = {
+                        pendingDeletedLanguagePairs.forEach { (source, target) ->
+                            settingsViewModel.deleteLanguagePair(source, target)
+                        }
+                        pendingDeletedLanguagePairs = emptySet()
+                    },
+                    onLocalTranslationContentDismiss = {
+                        pendingDeletedLanguagePairs = emptySet()
+                    },
+                    localTranslationContent = {
+                        if (viewState.canTranslate && visibleDownloadedLanguagePairs.isNotEmpty()) {
+                            DownloadedModelsSection(
+                                downloadedLanguagePairs = visibleDownloadedLanguagePairs,
+                                onDeletePair = { source, target ->
+                                    pendingDeletedLanguagePairs += source to target
+                                },
+                                onDeleteAll = {
+                                    pendingDeletedLanguagePairs +=
+                                        visibleDownloadedLanguagePairs.map { pair ->
+                                            pair.sourceLanguage to pair.targetLanguage
+                                        }
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+            if (viewState.canTranslate) {
+                add {
+                    SwitchSetting(
+                        title = stringResource(R.string.translate_feed_cards_by_default),
+                        checked = viewState.translateArticlePreviewsByDefault,
+                        onCheckedChange = settingsViewModel::setTranslateArticlePreviewsByDefault,
+                    )
+                }
+                add {
+                    SwitchSetting(
+                        title = stringResource(R.string.translate_articles_by_default),
+                        checked = viewState.translateArticlesByDefault,
+                        onCheckedChange = settingsViewModel::setTranslateArticlesByDefault,
+                    )
+                }
+            }
+        }
+
+    Scaffold(
+        modifier =
+            modifier
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+                ),
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            SensibleTopAppBar(
+                scrollBehavior = scrollBehavior,
+                title = stringResource(R.string.settings_section_more_features),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.go_back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            activityLauncher.startActivity(
+                                openAdjacentIfSuitable = true,
+                                intent = openGithubIssues(),
+                            )
+                        },
+                    ) {
+                        Icon(
+                            Icons.Default.BugReport,
+                            contentDescription = stringResource(R.string.send_bug_report),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SettingsCardGroup(
+                title = stringResource(R.string.image_loading),
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.only_on_wifi),
+                        checked = viewState.loadImageOnlyOnWifi,
+                        onCheckedChange = settingsViewModel::setLoadImageOnlyOnWifi,
+                    )
+                },
+            )
+
+            SettingsCardGroup(
+                title = stringResource(R.string.text_to_speech),
+                {
+                    SwitchSetting(
+                        title = stringResource(id = R.string.use_detect_language),
+                        checked = viewState.useDetectLanguage,
+                        onCheckedChange = settingsViewModel::setUseDetectLanguage,
+                        description = stringResource(R.string.description_for_read_aloud),
+                    )
+                },
+            )
+
+            SettingsCardGroup(
+                title = stringResource(R.string.openai_settings),
+                *openaiItems.toTypedArray(),
+            )
+
+            Spacer(modifier = Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+// ─── Sub-screen: Backup and Restore ──────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsBackupScreen(
+    onNavigateUp: () -> Unit,
+    onStartActivity: (Intent) -> Unit,
+    onExportFeeds: () -> Unit,
+    onExportSavedArticles: () -> Unit,
+    onImportFeeds: () -> Unit,
+    onImportSavedArticles: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+
+    Scaffold(
+        modifier =
+            modifier
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+                ),
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            SensibleTopAppBar(
+                scrollBehavior = scrollBehavior,
+                title = stringResource(R.string.settings_section_backup),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.go_back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            activityLauncher.startActivity(
+                                openAdjacentIfSuitable = true,
+                                intent = openGithubIssues(),
+                            )
+                        },
+                    ) {
+                        Icon(
+                            Icons.Default.BugReport,
+                            contentDescription = stringResource(R.string.send_bug_report),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SettingsCardGroup(
+                title = stringResource(R.string.settings_subsection_backup),
+                {
+                    ActionSetting(
+                        title = stringResource(R.string.export_feeds_to_opml),
+                        onClick = onExportFeeds,
+                    )
+                },
+                {
+                    ActionSetting(
+                        title = stringResource(R.string.export_saved_articles),
+                        onClick = onExportSavedArticles,
+                    )
+                },
+            )
+
+            SettingsCardGroup(
+                title = stringResource(R.string.settings_subsection_restore),
+                {
+                    ActionSetting(
+                        title = stringResource(R.string.import_feeds_from_opml),
+                        onClick = onImportFeeds,
+                    )
+                },
+                {
+                    ActionSetting(
+                        title = stringResource(R.string.import_saved_articles),
+                        onClick = onImportSavedArticles,
+                    )
+                },
+            )
+
+            Spacer(modifier = Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+// ─── Shared helper composables ───────────────────────────────────────────────
 
 @Composable
 fun SettingsGroup(
@@ -973,15 +1294,9 @@ fun SettingsGroup(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    GroupTitle(
-        modifier = modifier,
-    ) { innerModifier ->
-        Text(
-            stringResource(id = title),
-            modifier = innerModifier,
-        )
+    GroupTitle(modifier = modifier) { innerModifier ->
+        Text(stringResource(id = title), modifier = innerModifier)
     }
-
     content()
 }
 
@@ -994,23 +1309,14 @@ fun GroupTitle(
 ) {
     val dimens = LocalDimens.current
     Row(
-        modifier =
-            modifier
-                .width(dimens.maxContentWidth),
+        modifier = modifier.width(dimens.maxContentWidth),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (startingSpace) {
-            Box(
-                modifier =
-                    Modifier
-                        .width(64.dp)
-                        .height(height),
-            )
+            Box(modifier = Modifier.width(64.dp).height(height))
         }
         Box(
-            modifier =
-                Modifier
-                    .height(height),
+            modifier = Modifier.height(height),
             contentAlignment = Alignment.CenterStart,
         ) {
             ProvideTextStyle(
@@ -1032,15 +1338,13 @@ fun ActionSetting(
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit = {},
 ) {
-    val dimens = LocalDimens.current
     Row(
         modifier =
             modifier
-                .width(dimens.maxContentWidth)
+                .fillMaxWidth()
                 .clickable { onClick() }
-                .semantics {
-                    role = Role.Button
-                },
+                .padding(horizontal = 20.dp)
+                .semantics { role = Role.Button },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -1051,14 +1355,9 @@ fun ActionSetting(
                 icon()
             }
         }
-
         TitleAndSubtitle(
             title = {
-                Text(
-                    title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
         )
     }
@@ -1072,15 +1371,13 @@ fun ExternalSetting(
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit = {},
 ) {
-    val dimens = LocalDimens.current
     Row(
         modifier =
             modifier
-                .width(dimens.maxContentWidth)
+                .fillMaxWidth()
                 .clickable { onClick() }
-                .semantics {
-                    role = Role.Button
-                },
+                .padding(horizontal = 20.dp)
+                .semantics { role = Role.Button },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -1091,14 +1388,9 @@ fun ExternalSetting(
                 icon()
             }
         }
-
         TitleAndSubtitle(
             title = {
-                Text(
-                    title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             subtitle =
                 if (currentValue.isBlank()) {
@@ -1130,10 +1422,10 @@ fun <T> MenuSetting(
     Row(
         modifier =
             modifier
+                .fillMaxWidth()
                 .clickable { expanded = !expanded }
-                .semantics {
-                    role = Role.Button
-                },
+                .padding(horizontal = 20.dp)
+                .semantics { role = Role.Button },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -1146,14 +1438,9 @@ fun <T> MenuSetting(
                 }
             }
         }
-
         TitleAndSubtitle(
             title = {
-                Text(
-                    title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             subtitle = {
                 Text(
@@ -1163,20 +1450,15 @@ fun <T> MenuSetting(
                 )
             },
         )
-
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier =
-                Modifier.onKeyEventLikeEscape {
-                    expanded = false
-                },
+            shape = MaterialTheme.shapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.onKeyEventLikeEscape { expanded = false },
         ) {
-            // Hidden button for TalkBack
             DropdownMenuItem(
-                onClick = {
-                    expanded = false
-                },
+                onClick = { expanded = false },
                 text = {},
                 modifier =
                     Modifier
@@ -1232,15 +1514,13 @@ fun ListDialogSetting(
     onToggleChange: (Boolean) -> Unit = {},
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val dimens = LocalDimens.current
     Row(
         modifier =
             modifier
-                .width(dimens.maxContentWidth)
+                .fillMaxWidth()
                 .clickable { expanded = !expanded }
-                .semantics {
-                    role = Role.Button
-                },
+                .padding(horizontal = 20.dp)
+                .semantics { role = Role.Button },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -1251,11 +1531,8 @@ fun ListDialogSetting(
                 icon()
             }
         }
-
         TitleAndSubtitle(
-            title = {
-                Text(title)
-            },
+            title = { Text(title) },
             subtitle =
                 if (currentValue.item.isEmpty()) {
                     null
@@ -1269,7 +1546,6 @@ fun ListDialogSetting(
                     }
                 },
         )
-
         if (expanded) {
             EditableListDialog(
                 title = dialogTitle,
@@ -1277,9 +1553,7 @@ fun ListDialogSetting(
                 showToggle = showToggle,
                 toggleValue = toggleValue,
                 toggleLabel = toggleLabel,
-                onDismiss = {
-                    expanded = false
-                },
+                onDismiss = { expanded = false },
                 onRemoveItem = onRemoveItem,
                 onAddItem = onAddItem,
                 onToggleChange = onToggleChange,
@@ -1297,36 +1571,24 @@ fun NotificationsSetting(
     icon: @Composable () -> Unit = {},
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-
     val notificationsPermissionState =
         rememberApiPermissionState(
             permission = "android.permission.POST_NOTIFICATIONS",
             minimumApiLevel = 33,
-        ) { value ->
-            expanded = value
-        }
+        ) { value -> expanded = value }
 
     val shouldShowExplanationForPermission by remember {
-        derivedStateOf {
-            notificationsPermissionState.status.shouldShowRationale
-        }
+        derivedStateOf { notificationsPermissionState.status.shouldShowRationale }
     }
-
     val permissionDenied by remember {
-        derivedStateOf {
-            notificationsPermissionState.status is PermissionStatus.Denied
-        }
+        derivedStateOf { notificationsPermissionState.status is PermissionStatus.Denied }
     }
+    var permissionDismissed by rememberSaveable { mutableStateOf(true) }
 
-    var permissionDismissed by rememberSaveable {
-        mutableStateOf(true)
-    }
-
-    val dimens = LocalDimens.current
     Row(
         modifier =
             modifier
-                .width(dimens.maxContentWidth)
+                .fillMaxWidth()
                 .clickable {
                     when (notificationsPermissionState.status) {
                         is PermissionStatus.Denied -> {
@@ -1337,11 +1599,12 @@ fun NotificationsSetting(
                             }
                         }
 
-                        PermissionStatus.Granted -> expanded = true
+                        PermissionStatus.Granted -> {
+                            expanded = true
+                        }
                     }
-                }.semantics {
-                    role = Role.Button
-                },
+                }.padding(horizontal = 20.dp)
+                .semantics { role = Role.Button },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -1352,14 +1615,11 @@ fun NotificationsSetting(
                 icon()
             }
         }
-
         TitleAndSubtitle(
-            title = {
-                Text(stringResource(id = R.string.notify_for_new_items))
-            },
+            title = { Text(stringResource(id = R.string.notify_for_new_items)) },
             subtitle =
                 if (permissionDenied) {
-                    { Text(stringResource(id = R.string.explanation_permission_notifications)) }
+                    { Text(stringResource(R.string.explanation_permission_notifications)) }
                 } else if (items.item.count { it.notify } == 0) {
                     null
                 } else {
@@ -1376,13 +1636,10 @@ fun NotificationsSetting(
                     }
                 },
         )
-
         if (shouldShowExplanationForPermission && !permissionDismissed) {
             ExplainPermissionDialog(
                 explanation = R.string.explanation_permission_notifications,
-                onDismiss = {
-                    permissionDismissed = true
-                },
+                onDismiss = { permissionDismissed = true },
             ) {
                 notificationsPermissionState.launchPermissionRequest()
             }
@@ -1390,17 +1647,68 @@ fun NotificationsSetting(
             FeedNotificationsDialog(
                 title = {
                     Text(
-                        text = stringResource(id = R.string.notify_for_new_items),
+                        stringResource(R.string.notify_for_new_items),
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
                 onToggleItem = onToggleItem,
                 items = items,
-                onDismiss = {
-                    expanded = false
-                },
+                onDismiss = { expanded = false },
             )
         }
+    }
+}
+
+@Composable
+fun SwitchSetting(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    icon: @Composable (() -> Unit)? = {},
+    enabled: Boolean = true,
+) {
+    val onString = stringResource(R.string.on)
+    val offString = stringResource(R.string.off)
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(enabled = enabled, onClick = { onCheckedChange(!checked) })
+                .padding(horizontal = 20.dp)
+                .heightIn(min = 64.dp)
+                .safeSemantics(mergeDescendants = true) {
+                    stateDescription =
+                        when (checked) {
+                            true -> onString
+                            else -> offString
+                        }
+                    role = Role.Switch
+                },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Box(
+                modifier = Modifier.size(64.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                CompositionLocalProvider(LocalContentAlpha provides ContentAlpha.medium) {
+                    icon()
+                }
+            }
+        }
+        TitleAndSubtitle(
+            title = { Text(title) },
+            subtitle = description?.let { { Text(it) } },
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        SwitchExpressive(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.clearAndSetSemantics { },
+            enabled = enabled,
+        )
     }
 }
 
@@ -1419,13 +1727,13 @@ fun RadioButtonSetting(
         } else {
             stringResource(androidx.compose.ui.R.string.not_selected)
         }
-    val dimens = LocalDimens.current
     Row(
         modifier =
             modifier
-                .width(dimens.maxContentWidth)
-                .heightIn(min = minHeight)
+                .fillMaxWidth()
                 .clickable { onClick() }
+                .padding(horizontal = 20.dp)
+                .heightIn(min = minHeight)
                 .safeSemantics(mergeDescendants = true) {
                     role = Role.RadioButton
                     stateDescription = stateLabel
@@ -1460,70 +1768,6 @@ fun RadioButtonSetting(
 }
 
 @Composable
-fun SwitchSetting(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    description: String? = null,
-    icon: @Composable (() -> Unit)? = {},
-    enabled: Boolean = true,
-) {
-    val dimens = LocalDimens.current
-    val onString = stringResource(R.string.on)
-    val offString = stringResource(R.string.off)
-
-    Row(
-        modifier =
-            modifier
-                .width(dimens.maxContentWidth)
-                .heightIn(min = 64.dp)
-                .clickable(
-                    enabled = enabled,
-                    onClick = { onCheckedChange(!checked) },
-                ).safeSemantics(mergeDescendants = true) {
-                    stateDescription =
-                        when (checked) {
-                            true -> onString
-                            else -> offString
-                        }
-                    role = Role.Switch
-                },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Box(
-                modifier = Modifier.size(64.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CompositionLocalProvider(LocalContentAlpha provides ContentAlpha.medium) {
-                    icon()
-                }
-            }
-        }
-
-        TitleAndSubtitle(
-            title = {
-                Text(title)
-            },
-            subtitle =
-                description?.let {
-                    { Text(it) }
-                },
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        SwitchExpressive(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = Modifier.clearAndSetSemantics { },
-            enabled = enabled,
-        )
-    }
-}
-
-@Composable
 fun RowScope.TitleAndSubtitle(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -1533,24 +1777,18 @@ fun RowScope.TitleAndSubtitle(
         modifier = modifier.weight(1f),
         verticalArrangement = Arrangement.Center,
     ) {
-        ProvideTextStyle(value = MaterialTheme.typography.titleMedium) {
-            title()
-        }
+        ProvideTextStyle(value = MaterialTheme.typography.titleMedium) { title() }
         if (subtitle != null) {
             Spacer(modifier = Modifier.size(2.dp))
-            ProvideTextStyle(value = MaterialTheme.typography.bodyMedium) {
-                subtitle()
-            }
+            ProvideTextStyle(value = MaterialTheme.typography.bodyMedium) { subtitle() }
         }
     }
 }
 
+// ─── Option data classes ─────────────────────────────────────────────────────
+
 @Composable
-fun ThemeOptions.asThemeOption() =
-    ThemeOption(
-        currentTheme = this,
-        name = stringResource(id = stringId),
-    )
+fun ThemeOptions.asThemeOption() = ThemeOption(currentTheme = this, name = stringResource(id = stringId))
 
 @Immutable
 data class ThemeOption(
@@ -1561,11 +1799,7 @@ data class ThemeOption(
 }
 
 @Composable
-fun DarkThemePreferences.asDarkThemeOption() =
-    DarkThemeOption(
-        darkThemePreferences = this,
-        name = stringResource(id = stringId),
-    )
+fun DarkThemePreferences.asDarkThemeOption() = DarkThemeOption(darkThemePreferences = this, name = stringResource(id = stringId))
 
 @Immutable
 data class DarkThemeOption(
@@ -1576,11 +1810,7 @@ data class DarkThemeOption(
 }
 
 @Composable
-fun SortingOptions.asSortOption() =
-    SortOption(
-        currentSorting = this,
-        name = stringResource(id = stringId),
-    )
+fun SortingOptions.asSortOption() = SortOption(currentSorting = this, name = stringResource(id = stringId))
 
 @Immutable
 data class SortOption(
@@ -1615,11 +1845,7 @@ data class SyncFreqOption(
 }
 
 @Composable
-fun SyncFrequency.asSyncFreqOption() =
-    SyncFreqOption(
-        syncFrequency = this,
-        name = stringResource(id = stringId),
-    )
+fun SyncFrequency.asSyncFreqOption() = SyncFreqOption(syncFrequency = this, name = stringResource(id = stringId))
 
 @Immutable
 data class ItemOpenerOption(
@@ -1630,11 +1856,7 @@ data class ItemOpenerOption(
 }
 
 @Composable
-fun ItemOpener.asItemOpenerOption() =
-    ItemOpenerOption(
-        itemOpener = this,
-        name = stringResource(id = stringId),
-    )
+fun ItemOpener.asItemOpenerOption() = ItemOpenerOption(itemOpener = this, name = stringResource(id = stringId))
 
 @Immutable
 data class LinkOpenerOption(
@@ -1645,25 +1867,15 @@ data class LinkOpenerOption(
 }
 
 @Composable
-fun LinkOpener.asLinkOpenerOption() =
-    LinkOpenerOption(
-        linkOpener = this,
-        name = stringResource(id = stringId),
-    )
+fun LinkOpener.asLinkOpenerOption() = LinkOpenerOption(linkOpener = this, name = stringResource(id = stringId))
 
 @Composable
-fun FeedItemStyle.asFeedItemStyleOption() =
-    FeedItemStyleOption(
-        feedItemStyle = this,
-        name = stringResource(id = stringId),
-    )
+fun FeedItemStyle.asFeedItemStyleOption() = FeedItemStyleOption(feedItemStyle = this, name = stringResource(id = stringId))
 
 @Composable
-fun SwipeAsRead.asSwipeAsReadOption() =
-    SwipeAsReadOption(
-        swipeAsRead = this,
-        name = stringResource(id = stringId),
-    )
+fun SwipeAsRead.asSwipeAsReadOption() = SwipeAsReadOption(swipeAsRead = this, name = stringResource(id = stringId))
+
+// ─── DownloadedModelsSection ─────────────────────────────────────────────────
 
 @Composable
 private fun DownloadedModelsSection(
@@ -1691,11 +1903,12 @@ private fun DownloadedModelsSection(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    onDeletePair(deleteConfirmPair!!.sourceLanguage, deleteConfirmPair!!.targetLanguage)
+                    onDeletePair(
+                        deleteConfirmPair!!.sourceLanguage,
+                        deleteConfirmPair!!.targetLanguage,
+                    )
                     deleteConfirmPair = null
-                }) {
-                    Text(stringResource(R.string.delete_model_pair))
-                }
+                }) { Text(stringResource(R.string.delete_model_pair)) }
             },
             dismissButton = {
                 TextButton(onClick = { deleteConfirmPair = null }) {
@@ -1723,9 +1936,7 @@ private fun DownloadedModelsSection(
                 TextButton(onClick = {
                     onDeleteAll()
                     showDeleteAllConfirm = false
-                }) {
-                    Text(stringResource(R.string.delete_model_pair))
-                }
+                }) { Text(stringResource(R.string.delete_model_pair)) }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteAllConfirm = false }) {
@@ -1737,71 +1948,62 @@ private fun DownloadedModelsSection(
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = stringResource(R.string.downloaded_translation_models),
+            stringResource(R.string.downloaded_translation_models),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
         )
         Text(
-            text = stringResource(R.string.downloaded_translation_models_desc),
+            stringResource(R.string.downloaded_translation_models_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-
         Spacer(Modifier.height(8.dp))
-
         for (pair in downloadedLanguagePairs) {
             Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${languageDisplayName(pair.sourceLanguage)} → ${languageDisplayName(pair.targetLanguage)}",
+                        "${languageDisplayName(pair.sourceLanguage)} → ${languageDisplayName(pair.targetLanguage)}",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        text = formatFileSize(pair.sizeBytes),
+                        formatFileSize(pair.sizeBytes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = { deleteConfirmPair = pair }) {
                     Icon(
-                        imageVector = Icons.Outlined.Delete,
+                        Icons.Outlined.Delete,
                         contentDescription = stringResource(R.string.delete_model_pair),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
-
         if (downloadedLanguagePairs.size > 1) {
             val totalSize = downloadedLanguagePairs.sumOf { it.sizeBytes }
             Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.delete_all_models),
+                        stringResource(R.string.delete_all_models),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        text = formatFileSize(totalSize),
+                        formatFileSize(totalSize),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = { showDeleteAllConfirm = true }) {
                     Icon(
-                        imageVector = Icons.Outlined.Delete,
+                        Icons.Outlined.Delete,
                         contentDescription = stringResource(R.string.delete_all_models),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -39,6 +39,12 @@ class Navigator(
                 is AddFeedRoute,
                 is EditFeedRoute,
                 is SettingsRoute,
+                is SettingsAppearanceRoute,
+                is SettingsSyncRoute,
+                is SettingsArticleListRoute,
+                is SettingsReaderRoute,
+                is SettingsMoreFeaturesRoute,
+                is SettingsBackupRoute,
                 is TextSettingsRoute,
                 is SyncScreenRoute,
                 -> listOf(state.startRoute, route)

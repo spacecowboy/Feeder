@@ -435,4 +435,23 @@
   <string name="image_load_failed">Could not load image</string>
   <string name="image_retry">Retry</string>
   <string name="image_close">Close image</string>
+
+  <string name="settings_section_appearance">Appearance and preferences</string>
+  <string name="settings_section_appearance_desc">Look, notifications &amp; filters</string>
+  <string name="settings_section_syncing">Syncing</string>
+  <string name="settings_section_syncing_desc">Frequency, battery &amp; device sync</string>
+  <string name="settings_section_article_list">Article list</string>
+  <string name="settings_section_article_list_desc">Style, sorting &amp; display</string>
+  <string name="settings_section_reader">Reader</string>
+  <string name="settings_section_reader_desc">Open with, audio &amp; Paging</string>
+  <string name="settings_section_more_features">More features</string>
+  <string name="settings_section_more_features_desc">AI, translation &amp; read aloud</string>
+  <string name="settings_section_backup">Export and import</string>
+  <string name="settings_section_backup_desc">Export &amp; import feeds and articles</string>
+
+  <string name="settings_subsection_appearance">Appearance</string>
+  <string name="settings_subsection_preferences">Preferences</string>
+  <string name="settings_subsection_device">Device</string>
+  <string name="settings_subsection_backup">Export</string>
+  <string name="settings_subsection_restore">Import</string>
 </resources>

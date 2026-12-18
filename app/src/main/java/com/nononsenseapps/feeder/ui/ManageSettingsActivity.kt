@@ -48,6 +48,12 @@ class ManageSettingsActivity : DIAwareComponentActivity() {
                         )
                         finish()
                     },
+                    onNavigateToAppearance = {},
+                    onNavigateToSync = {},
+                    onNavigateToArticleList = {},
+                    onNavigateToReader = {},
+                    onNavigateToMoreFeatures = {},
+                    onNavigateToBackup = {},
                     settingsViewModel = diAwareViewModel(),
                 )
             }

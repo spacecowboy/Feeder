@@ -1,6 +1,8 @@
 package com.nononsenseapps.feeder.ui.compose.navigation
 
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -13,7 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
+import com.nononsenseapps.feeder.ApplicationCoroutineScope
 import com.nononsenseapps.feeder.db.room.ID_UNSET
+import com.nononsenseapps.feeder.model.export.exportSavedArticles
+import com.nononsenseapps.feeder.model.export.importSavedArticles
+import com.nononsenseapps.feeder.model.opml.exportOpml
+import com.nononsenseapps.feeder.model.opml.importOpml
 import com.nononsenseapps.feeder.ui.MainActivityViewModel
 import com.nononsenseapps.feeder.ui.NavigationDeepLinkViewModel
 import com.nononsenseapps.feeder.ui.compose.editfeed.CreateFeedScreen
@@ -23,16 +30,30 @@ import com.nononsenseapps.feeder.ui.compose.editfeed.EditFeedScreenViewModel
 import com.nononsenseapps.feeder.ui.compose.feed.FeedScreen
 import com.nononsenseapps.feeder.ui.compose.feedarticle.ArticleScreen
 import com.nononsenseapps.feeder.ui.compose.searchfeed.SearchFeedScreen
+import com.nononsenseapps.feeder.ui.compose.settings.SettingsAppearanceScreen
+import com.nononsenseapps.feeder.ui.compose.settings.SettingsArticleListScreen
+import com.nononsenseapps.feeder.ui.compose.settings.SettingsBackupScreen
+import com.nononsenseapps.feeder.ui.compose.settings.SettingsMoreFeaturesScreen
+import com.nononsenseapps.feeder.ui.compose.settings.SettingsReaderScreen
 import com.nononsenseapps.feeder.ui.compose.settings.SettingsScreen
+import com.nononsenseapps.feeder.ui.compose.settings.SettingsSyncScreen
 import com.nononsenseapps.feeder.ui.compose.settings.TextSettingsScreen
 import com.nononsenseapps.feeder.ui.compose.settings.TextSettingsViewModel
 import com.nononsenseapps.feeder.ui.compose.sync.SyncScreen
 import com.nononsenseapps.feeder.ui.compose.sync.SyncScreenViewModel
+import com.nononsenseapps.feeder.util.ActivityLauncher
 import com.nononsenseapps.feeder.util.DEEP_LINK_BASE_URI
 import com.nononsenseapps.feeder.util.logDebug
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import org.kodein.di.compose.LocalDI
+import org.kodein.di.instance
+import java.time.LocalDate
+import java.time.LocalTime
 
 private const val LOG_TAG = "FEEDER_NAV"
+
+// ─── Routes ──────────────────────────────────────────────────────────────────
 
 @Serializable
 data class SearchFeedRoute(
@@ -58,6 +79,24 @@ data class EditFeedRoute(
 data object SettingsRoute : NavKey
 
 @Serializable
+data object SettingsAppearanceRoute : NavKey
+
+@Serializable
+data object SettingsSyncRoute : NavKey
+
+@Serializable
+data object SettingsArticleListRoute : NavKey
+
+@Serializable
+data object SettingsReaderRoute : NavKey
+
+@Serializable
+data object SettingsMoreFeaturesRoute : NavKey
+
+@Serializable
+data object SettingsBackupRoute : NavKey
+
+@Serializable
 data class FeedRoute(
     val id: Long = ID_UNSET,
     val tag: String = "",
@@ -73,6 +112,8 @@ data class SyncScreenRoute(
     val syncCode: String = "",
     val secretKey: String = "",
 ) : NavKey
+
+// ─── Destinations ────────────────────────────────────────────────────────────
 
 object SearchFeedDestination {
     fun navigate(
@@ -218,7 +259,182 @@ object SettingsDestination {
             onNavigateToTextSettingsScreen = {
                 TextSettingsDestination.navigate(navigator)
             },
+            onNavigateToAppearance = {
+                SettingsAppearanceDestination.navigate(navigator)
+            },
+            onNavigateToSync = {
+                SettingsSyncDestination.navigate(navigator)
+            },
+            onNavigateToArticleList = {
+                SettingsArticleListDestination.navigate(navigator)
+            },
+            onNavigateToReader = {
+                SettingsReaderDestination.navigate(navigator)
+            },
+            onNavigateToMoreFeatures = {
+                SettingsMoreFeaturesDestination.navigate(navigator)
+            },
+            onNavigateToBackup = {
+                SettingsBackupDestination.navigate(navigator)
+            },
             settingsViewModel = routeAwareViewModel(),
+        )
+    }
+}
+
+object SettingsAppearanceDestination {
+    fun navigate(navigator: Navigator) {
+        navigator.navigate(SettingsAppearanceRoute)
+    }
+
+    @Composable
+    fun Render(navigator: Navigator) {
+        SettingsAppearanceScreen(
+            onNavigateUp = { navigator.goBack() },
+            onNavigateToTextSettingsScreen = {
+                TextSettingsDestination.navigate(navigator)
+            },
+            settingsViewModel = routeAwareViewModel(),
+        )
+    }
+}
+
+object SettingsSyncDestination {
+    fun navigate(navigator: Navigator) {
+        navigator.navigate(SettingsSyncRoute)
+    }
+
+    @Composable
+    fun Render(navigator: Navigator) {
+        SettingsSyncScreen(
+            onNavigateUp = { navigator.goBack() },
+            onNavigateToSyncScreen = {
+                SyncScreenDestination.navigate(
+                    navigator = navigator,
+                    syncCode = "",
+                    secretKey = "",
+                )
+            },
+            settingsViewModel = routeAwareViewModel(),
+        )
+    }
+}
+
+object SettingsArticleListDestination {
+    fun navigate(navigator: Navigator) {
+        navigator.navigate(SettingsArticleListRoute)
+    }
+
+    @Composable
+    fun Render(navigator: Navigator) {
+        SettingsArticleListScreen(
+            onNavigateUp = { navigator.goBack() },
+            settingsViewModel = routeAwareViewModel(),
+        )
+    }
+}
+
+object SettingsReaderDestination {
+    fun navigate(navigator: Navigator) {
+        navigator.navigate(SettingsReaderRoute)
+    }
+
+    @Composable
+    fun Render(navigator: Navigator) {
+        SettingsReaderScreen(
+            onNavigateUp = { navigator.goBack() },
+            settingsViewModel = routeAwareViewModel(),
+        )
+    }
+}
+
+object SettingsMoreFeaturesDestination {
+    fun navigate(navigator: Navigator) {
+        navigator.navigate(SettingsMoreFeaturesRoute)
+    }
+
+    @Composable
+    fun Render(navigator: Navigator) {
+        SettingsMoreFeaturesScreen(
+            onNavigateUp = { navigator.goBack() },
+            settingsViewModel = routeAwareViewModel(),
+        )
+    }
+}
+
+object SettingsBackupDestination {
+    fun navigate(navigator: Navigator) {
+        navigator.navigate(SettingsBackupRoute)
+    }
+
+    @Composable
+    fun Render(navigator: Navigator) {
+        val di = LocalDI.current
+        val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+
+        val opmlExporter =
+            rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("text/x-opml"),
+            ) { uri ->
+                if (uri != null) {
+                    val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
+                    applicationCoroutineScope.launch {
+                        exportOpml(di, uri)
+                    }
+                }
+            }
+
+        val savedArticleExporter =
+            rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/json"),
+            ) { uri ->
+                if (uri != null) {
+                    val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
+                    applicationCoroutineScope.launch {
+                        exportSavedArticles(di, uri)
+                    }
+                }
+            }
+
+        val opmlImporter =
+            rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument(),
+            ) { uri ->
+                if (uri != null) {
+                    val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
+                    applicationCoroutineScope.launch {
+                        importOpml(di, uri)
+                    }
+                }
+            }
+
+        val savedArticleImporter =
+            rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument(),
+            ) { uri ->
+                if (uri != null) {
+                    val applicationCoroutineScope: ApplicationCoroutineScope by di.instance()
+                    applicationCoroutineScope.launch {
+                        importSavedArticles(di, uri)
+                    }
+                }
+            }
+
+        SettingsBackupScreen(
+            onNavigateUp = { navigator.goBack() },
+            onStartActivity = { activityLauncher.startActivity(false, it) },
+            onExportFeeds = {
+                opmlExporter.launch("feeder-export-${LocalDate.now()}-${LocalTime.now().toSecondOfDay()}.opml")
+            },
+            onExportSavedArticles = {
+                savedArticleExporter.launch("feeder-saved-articles-${LocalDate.now()}-${LocalTime.now().toSecondOfDay()}.json")
+            },
+            onImportFeeds = {
+                opmlImporter.launch(arrayOf("text/xml", "text/x-opml", "application/xml", "application/json", "application/octet-stream", "*/*"))
+            },
+            onImportSavedArticles = {
+                savedArticleImporter.launch(arrayOf("text/plain", "application/octet-stream", "*/*"))
+            },
         )
     }
 }
@@ -328,6 +544,8 @@ object SyncScreenDestination {
     }
 }
 
+// ─── Transitions ─────────────────────────────────────────────────────────────
+
 fun navTransitionSpec(): androidx.compose.animation.AnimatedContentTransitionScope<*>.() -> androidx.compose.animation.ContentTransform =
     {
         fadeIn() togetherWith fadeOut()
@@ -343,6 +561,8 @@ fun navPredictivePopTransitionSpec(): androidx.compose.animation.AnimatedContent
         fadeIn() togetherWith fadeOut()
     }
 
+// ─── Deep links ──────────────────────────────────────────────────────────────
+
 fun deepLinkToRoute(uri: Uri): NavKey? {
     val base = Uri.parse(DEEP_LINK_BASE_URI)
     if (uri.scheme != base.scheme || uri.host != base.host) return null
@@ -352,22 +572,58 @@ fun deepLinkToRoute(uri: Uri): NavKey? {
             val tag = uri.getQueryParameter("tag") ?: ""
             FeedRoute(id = id, tag = tag)
         }
+
         uri.path?.startsWith("/article/") == true -> {
             val id = uri.lastPathSegment?.toLongOrNull() ?: return null
             ArticleRoute(itemId = id)
         }
+
         uri.path == "/article" -> {
             val id = uri.getQueryParameter("id")?.toLongOrNull() ?: return null
             ArticleRoute(itemId = id)
         }
+
         uri.path == "/sync/join" -> {
             SyncScreenRoute(
                 syncCode = uri.getQueryParameter("sync_code") ?: "",
                 secretKey = uri.getQueryParameter("key") ?: "",
             )
         }
-        uri.path == "/font/add" -> TextSettingsRoute
-        uri.path == "/settings" -> SettingsRoute
-        else -> null
+
+        uri.path == "/font/add" -> {
+            TextSettingsRoute
+        }
+
+        uri.path == "/settings" -> {
+            SettingsRoute
+        }
+
+        uri.path == "/settings/appearance" -> {
+            SettingsAppearanceRoute
+        }
+
+        uri.path == "/settings/sync" -> {
+            SettingsSyncRoute
+        }
+
+        uri.path == "/settings/article-list" -> {
+            SettingsArticleListRoute
+        }
+
+        uri.path == "/settings/reader" -> {
+            SettingsReaderRoute
+        }
+
+        uri.path == "/settings/features" -> {
+            SettingsMoreFeaturesRoute
+        }
+
+        uri.path == "/settings/backup" -> {
+            SettingsBackupRoute
+        }
+
+        else -> {
+            null
+        }
     }
 }
