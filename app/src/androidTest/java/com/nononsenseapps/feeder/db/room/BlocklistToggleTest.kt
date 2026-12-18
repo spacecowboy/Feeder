@@ -23,7 +23,7 @@ import java.time.ZonedDateTime
 @MediumTest
 class BlocklistToggleTest {
     @get:Rule
-    val testDb = TestDatabaseRule(ApplicationProvider.getApplicationContext())
+    val testDb = TestDatabaseRule(ApplicationProvider.getApplicationContext(), useAsAppDatabase = false)
 
     private lateinit var feedDao: FeedDao
     private lateinit var feedItemDao: FeedItemDao

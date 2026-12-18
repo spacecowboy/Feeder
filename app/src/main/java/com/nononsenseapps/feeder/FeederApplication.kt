@@ -6,6 +6,9 @@ import android.content.ContentResolver
 import android.content.SharedPreferences
 import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.preference.PreferenceManager
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -216,6 +219,13 @@ class FeederApplication :
 
     override fun onCreate() {
         super.onCreate()
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) {
+                    podcastPlayerStateHolder.showControls()
+                }
+            },
+        )
         @Suppress("DEPRECATION")
         staticFilesDir = filesDir
     }
@@ -223,7 +233,6 @@ class FeederApplication :
     override fun onTerminate() {
         applicationCoroutineScope.cancel("Application is being terminated")
         ttsStateHolder.shutdown()
-        podcastPlayerStateHolder.shutdown()
         super.onTerminate()
     }
 
