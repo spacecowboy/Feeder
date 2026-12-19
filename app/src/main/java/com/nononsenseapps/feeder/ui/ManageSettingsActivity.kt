@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.net.toUri
 import com.nononsenseapps.feeder.base.DIAwareComponentActivity
 import com.nononsenseapps.feeder.base.diAwareViewModel
-import com.nononsenseapps.feeder.ui.compose.settings.SettingsScreen
+import com.nononsenseapps.feeder.ui.compose.settings.Settings2Screen
 import com.nononsenseapps.feeder.ui.compose.utils.withAllProviders
 import com.nononsenseapps.feeder.util.DEEP_LINK_BASE_URI
 
@@ -22,7 +22,7 @@ class ManageSettingsActivity : DIAwareComponentActivity() {
 
         setContent {
             withAllProviders {
-                SettingsScreen(
+                Settings2Screen(
                     onNavigateUp = {
                         onNavigateUpFromIntentActivities()
                     },
@@ -37,18 +37,8 @@ class ManageSettingsActivity : DIAwareComponentActivity() {
                         )
                         finish()
                     },
-                    onNavigateToTextSettingsScreen = {
-                        startActivity(
-                            Intent(
-                                Intent.ACTION_VIEW,
-                                "$DEEP_LINK_BASE_URI/font/add".toUri(),
-                                this,
-                                MainActivity::class.java,
-                            ),
-                        )
-                        finish()
-                    },
                     settingsViewModel = diAwareViewModel(),
+                    textSettingsViewModel = diAwareViewModel(),
                 )
             }
         }

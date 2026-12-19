@@ -21,7 +21,6 @@ import com.nononsenseapps.feeder.ui.compose.feed.FeedScreen
 import com.nononsenseapps.feeder.ui.compose.feedarticle.ArticleScreen
 import com.nononsenseapps.feeder.ui.compose.searchfeed.SearchFeedScreen
 import com.nononsenseapps.feeder.ui.compose.settings.Settings2Screen
-import com.nononsenseapps.feeder.ui.compose.settings.SettingsScreen
 import com.nononsenseapps.feeder.ui.compose.settings.TextSettingsScreen
 import com.nononsenseapps.feeder.ui.compose.settings.TextSettingsViewModel
 import com.nononsenseapps.feeder.ui.compose.sync.SyncScreen
@@ -196,34 +195,6 @@ object EditFeedDestination {
     }
 }
 
-object SettingsDestination {
-    fun navigate(navigator: Navigator) {
-        navigator.navigate(SettingsRoute)
-    }
-
-    @Composable
-    fun Render(navigator: Navigator) {
-        SettingsScreen(
-            onNavigateUp = {
-                if (!navigator.goBack()) {
-                    FeedDestination.navigate(navigator)
-                }
-            },
-            onNavigateToSyncScreen = {
-                SyncScreenDestination.navigate(
-                    navigator = navigator,
-                    syncCode = "",
-                    secretKey = "",
-                )
-            },
-            onNavigateToTextSettingsScreen = {
-                TextSettingsDestination.navigate(navigator)
-            },
-            settingsViewModel = routeAwareViewModel(),
-        )
-    }
-}
-
 object Settings2Destination {
     fun navigate(navigator: Navigator) {
         navigator.navigate(Settings2Route)
@@ -347,7 +318,7 @@ object SyncScreenDestination {
         SyncScreen(
             onNavigateUp = {
                 if (!navigator.goBack()) {
-                    SettingsDestination.navigate(navigator)
+                    Settings2Destination.navigate(navigator)
                 }
             },
             viewModel = syncRemoteViewModel,

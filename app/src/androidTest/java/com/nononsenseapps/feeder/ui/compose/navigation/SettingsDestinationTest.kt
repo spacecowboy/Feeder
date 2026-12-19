@@ -17,7 +17,7 @@ class SettingsDestinationTest {
 
     @Test
     fun settingsNavigate() {
-        SettingsDestination.navigate(navigator)
-        verify { navigator.navigate(SettingsRoute) }
+        Settings2Destination.navigate(navigator)
+        verify { navigator.navigate(Settings2Route) }
     }
 }
