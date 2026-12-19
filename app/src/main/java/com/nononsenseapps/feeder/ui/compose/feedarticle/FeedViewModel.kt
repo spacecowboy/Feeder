@@ -136,10 +136,12 @@ class FeedViewModel(
             repository.deleteFeeds(feedIds)
         }
 
-    fun renameTag(
+    var renameTagTarget: String? = null
+
+    suspend fun renameTag(
         oldTag: String,
         newTag: String,
-    ) = applicationCoroutineScope.launch {
+    ) {
         repository.renameTag(oldTag, newTag)
     }
 
