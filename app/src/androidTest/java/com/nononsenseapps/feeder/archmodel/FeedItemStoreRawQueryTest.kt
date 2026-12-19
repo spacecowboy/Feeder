@@ -44,7 +44,7 @@ class FeedItemStoreRawQueryTest : DIAware {
     private val unreadOnly = PrefsFeedListFilter(saved = false, recentlyRead = false, read = false)
 
     @Test
-    fun markAllAsReadRawOnlyMarksTheSearchResults() =
+    fun markAllAsReadWithSearchOnlyMarksTheSearchResults() =
         runBlocking {
             val garden = insertFeed("Garden")
             val kitchen = insertFeed("Kitchen")
@@ -57,7 +57,7 @@ class FeedItemStoreRawQueryTest : DIAware {
 
             assertEquals(3, visibleCount(search = "tomato"))
 
-            store.markAllAsReadRaw(
+            store.markAllAsReadWithSearch(
                 feedId = ID_ALL_FEEDS,
                 tag = "",
                 filter = unreadOnly,

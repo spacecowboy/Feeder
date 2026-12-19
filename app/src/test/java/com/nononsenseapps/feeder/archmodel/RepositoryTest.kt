@@ -352,7 +352,7 @@ class RepositoryTest : DIAware {
         }
 
         coVerify {
-            feedItemStore.markAllAsReadRaw(
+            feedItemStore.markAllAsReadWithSearch(
                 feedId = 5L,
                 tag = "foo",
                 filter = filter,

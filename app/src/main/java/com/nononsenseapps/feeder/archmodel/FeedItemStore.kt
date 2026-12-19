@@ -240,7 +240,7 @@ class FeedItemStore(
         executeRawUpdate(queryString.toString(), args)
     }
 
-    suspend fun markAllAsReadRaw(
+    suspend fun markAllAsReadWithSearch(
         feedId: Long,
         tag: String,
         filter: FeedListFilter,

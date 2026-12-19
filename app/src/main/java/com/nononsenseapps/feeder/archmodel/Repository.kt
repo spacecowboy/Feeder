@@ -606,7 +606,7 @@ class Repository(
         when {
             // Only mark the search results which are visible in the list
             search.isNotEmpty() ->
-                feedItemStore.markAllAsReadRaw(
+                feedItemStore.markAllAsReadWithSearch(
                     feedId = feedId,
                     tag = tag,
                     filter = feedListFilter.value,
