@@ -178,9 +178,10 @@ fun ListOfFeedsAndTags(
             ) {
                 Text(
                     text = "Feeds",
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
+                    style =
+                        MaterialTheme.typography.headlineLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = onAddFeed) {
@@ -211,37 +212,53 @@ fun ListOfFeedsAndTags(
             val nextItem =
                 if (itemIndex + 1 < feedsAndTags.itemCount) feedsAndTags[itemIndex + 1] else null
 
-            val shape = when (item?.contentType) {
-                ContentType.AllFeeds ->
-                    RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+            val shape =
+                when (item?.contentType) {
+                    ContentType.AllFeeds -> {
+                        RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                    }
 
-                ContentType.SavedArticles ->
-                    RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+                    ContentType.SavedArticles -> {
+                        RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+                    }
 
-                ContentType.Tag -> {
-                    val isLastInGroup = nextItem?.contentType != ContentType.ChildFeed
-                    if (isLastInGroup) RoundedCornerShape(12.dp)
-                    else RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                    ContentType.Tag -> {
+                        val isLastInGroup = nextItem?.contentType != ContentType.ChildFeed
+                        if (isLastInGroup) {
+                            RoundedCornerShape(12.dp)
+                        } else {
+                            RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                        }
+                    }
+
+                    ContentType.ChildFeed -> {
+                        val isLastInGroup =
+                            nextItem == null ||
+                                nextItem.contentType != ContentType.ChildFeed ||
+                                nextItem.tag != item.tag
+                        if (isLastInGroup) {
+                            RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+                        } else {
+                            RoundedCornerShape(0.dp)
+                        }
+                    }
+
+                    ContentType.TopLevelFeed -> {
+                        RoundedCornerShape(12.dp)
+                    }
+
+                    null -> {
+                        RoundedCornerShape(0.dp)
+                    }
                 }
 
-                ContentType.ChildFeed -> {
-                    val isLastInGroup = nextItem == null ||
-                        nextItem.contentType != ContentType.ChildFeed ||
-                        nextItem.tag != item.tag
-                    if (isLastInGroup) RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
-                    else RoundedCornerShape(0.dp)
+            val needsTopGap =
+                when (item?.contentType) {
+                    ContentType.AllFeeds -> true
+                    ContentType.Tag -> true
+                    ContentType.TopLevelFeed -> true
+                    else -> false
                 }
-
-                ContentType.TopLevelFeed -> RoundedCornerShape(12.dp)
-                null -> RoundedCornerShape(0.dp)
-            }
-
-            val needsTopGap = when (item?.contentType) {
-                ContentType.AllFeeds -> true
-                ContentType.Tag -> true
-                ContentType.TopLevelFeed -> true
-                else -> false
-            }
             if (needsTopGap && itemIndex > 0) {
                 Spacer(Modifier.height(4.dp))
             }
@@ -312,9 +329,18 @@ fun ListOfFeedsAndTags(
 val FeedUnreadCount.contentType: ContentType
     get() =
         when (this.id) {
-            ID_UNSET -> ContentType.Tag
-            ID_ALL_FEEDS -> ContentType.AllFeeds
-            ID_SAVED_ARTICLES -> ContentType.SavedArticles
+            ID_UNSET -> {
+                ContentType.Tag
+            }
+
+            ID_ALL_FEEDS -> {
+                ContentType.AllFeeds
+            }
+
+            ID_SAVED_ARTICLES -> {
+                ContentType.SavedArticles
+            }
+
             else -> {
                 if (this.tag.isNotEmpty()) {
                     ContentType.ChildFeed
@@ -375,14 +401,15 @@ private fun ExpandableTag(
                                 val slop = 8.dp.toPx()
                                 val startX = down.position.x
                                 val startY = down.position.y
-                                val longPressJob = scope.launch {
-                                    delay(500L)
-                                    if (!cancelled) {
-                                        longPressFired = true
-                                        down.consume()
-                                        onLongClick()
+                                val longPressJob =
+                                    scope.launch {
+                                        delay(500L)
+                                        if (!cancelled) {
+                                            longPressFired = true
+                                            down.consume()
+                                            onLongClick()
+                                        }
                                     }
-                                }
                                 while (true) {
                                     val event = awaitPointerEvent(PointerEventPass.Main)
                                     if (longPressFired) {
@@ -403,9 +430,8 @@ private fun ExpandableTag(
                                 longPressJob.cancel()
                             }
                         }
-                    }
-                )
-                .padding(top = 2.dp, bottom = 2.dp, start = 12.dp, end = 16.dp)
+                    },
+                ).padding(top = 2.dp, bottom = 2.dp, start = 12.dp, end = 16.dp)
                 .fillMaxWidth()
                 .height(48.dp)
                 .safeSemantics(mergeDescendants = true) {
@@ -599,14 +625,15 @@ private fun Feed(
                                     val slop = 8.dp.toPx()
                                     val startX = down.position.x
                                     val startY = down.position.y
-                                    val longPressJob = scope.launch {
-                                        delay(500L)
-                                        if (!cancelled) {
-                                            longPressFired = true
-                                            down.consume()
-                                            onLongClick()
+                                    val longPressJob =
+                                        scope.launch {
+                                            delay(500L)
+                                            if (!cancelled) {
+                                                longPressFired = true
+                                                down.consume()
+                                                onLongClick()
+                                            }
                                         }
-                                    }
                                     while (true) {
                                         val event = awaitPointerEvent(PointerEventPass.Main)
                                         if (longPressFired) {
@@ -630,15 +657,13 @@ private fun Feed(
                         }
                     } else {
                         Modifier
-                    }
-                )
-                .padding(
+                    },
+                ).padding(
                     start = 12.dp,
                     end = 16.dp,
                     top = 2.dp,
                     bottom = 2.dp,
-                )
-                .fillMaxWidth()
+                ).fillMaxWidth()
                 .height(48.dp),
     ) {
         Box(
@@ -765,10 +790,11 @@ fun FeedLongPressDialog(
                     Button(
                         onClick = onDelete,
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
                     ) {
                         Text(stringResource(R.string.delete_feed))
                     }
