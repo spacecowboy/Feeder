@@ -59,7 +59,7 @@
     <string name="add_item">Elem hozzáadása</string>
     <string name="show_fab">Lebegő akciógomb megjelenítése</string>
     <string name="include_mobile_hotspots">Mobil hotspotokat is beleértve</string>
-    <string name="updated_feeds">Frissített hírforrások</string>
+    <string name="updated_feeds">Hírforrások frissítve</string>
     <string name="notification_channel_name">Olvasatlan hírforrások</string>
     <string name="notification_channel_description">Az értesítések csak a konfigurált hírforrások olvasatlan elemeihez jelennek meg</string>
     <string name="open_in_reader">Olvasó</string>
