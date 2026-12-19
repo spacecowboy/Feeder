@@ -30,10 +30,10 @@ class FeedWidgetSettingsActivity : DIAwareComponentActivity() {
                     val feedsAndTags = viewModel.pagedNavDrawerItems.collectAsLazyPagingItems()
                     ListOfFeedsAndTags(
                         feedsAndTags = feedsAndTags,
-                        { tag ->
+                        onToggleTagExpansion = { tag ->
                             viewModel.toggleTagExpansion(tag)
                         },
-                        rememberLazyListState(),
+                        state = rememberLazyListState(),
                         onItemClick = {
                             viewModel.selectFeedForWidget(it.id, it.tag)
                             viewModel.viewModelScope.launch {
@@ -46,6 +46,9 @@ class FeedWidgetSettingsActivity : DIAwareComponentActivity() {
                             }
                             finish()
                         },
+                        onLongPressFeed = { _, _ -> },
+                        onLongPressTag = { },
+                        onAddFeed = {},
                     )
                 }
             }
