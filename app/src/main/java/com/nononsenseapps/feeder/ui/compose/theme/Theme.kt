@@ -293,6 +293,7 @@ private fun ThemeOptions.getColorScheme(
     return if (dark && darkThemePreference == DarkThemePreferences.BLACK) {
         colorScheme.copy(
             background = Color.Black,
+            surface = Color.Black,
         )
     } else {
         colorScheme
