@@ -146,7 +146,7 @@ class FeedViewModel(
     fun markAllAsRead() =
         applicationCoroutineScope.launch {
             val (feedId, feedTag) = repository.currentFeedAndTag.value
-            repository.markAllAsReadInFeedOrTag(feedId, feedTag)
+            repository.markAllAsReadInFeedOrTag(feedId, feedTag, search = repository.search.value)
         }
 
     fun markAsUnread(itemId: Long) =
