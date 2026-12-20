@@ -88,7 +88,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
@@ -137,9 +136,7 @@ import com.nononsenseapps.feeder.ui.compose.material3.DrawerState
 import com.nononsenseapps.feeder.ui.compose.material3.DrawerValue
 import com.nononsenseapps.feeder.ui.compose.material3.rememberDrawerState
 import com.nononsenseapps.feeder.ui.compose.modifiers.trackVisibility
-import com.nononsenseapps.feeder.ui.compose.navdrawer.FeedLongPressDialog
 import com.nononsenseapps.feeder.ui.compose.navdrawer.ScreenWithNavDrawer
-import com.nononsenseapps.feeder.ui.compose.navdrawer.TagLongPressDialog
 import com.nononsenseapps.feeder.ui.compose.navigation.ArticleDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.EditFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.FeedDestination
@@ -256,9 +253,6 @@ fun FeedScreen(
 
     val focusNavDrawer = remember { FocusRequester() }
 
-    var longPressedFeed by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    var longPressedTag by remember { mutableStateOf<String?>(null) }
-
     BackHandler(
         enabled = drawerState.isOpen,
         onBack = {
@@ -293,11 +287,15 @@ fun FeedScreen(
         onDrawerItemSelect = { feedId, tag ->
             FeedDestination.navigate(navigator, feedId = feedId, tag = tag)
         },
-        onLongPressFeed = { feedId, feedTitle ->
-            longPressedFeed = feedId to feedTitle
+        onEditFeed = { feedId ->
+            EditFeedDestination.navigate(navigator, feedId = feedId)
         },
-        onLongPressTag = { tag ->
-            longPressedTag = tag
+        onDeleteFeed = { feedId ->
+            viewModel.deleteFeeds(listOf(feedId))
+        },
+        onRenameTag = { tag ->
+            viewModel.setRenameTagTarget(tag)
+            viewModel.setShowRenameTagDialog(true)
         },
         onAddFeed = { SearchFeedDestination.navigate(navigator) },
         focusRequester = focusNavDrawer,
@@ -360,6 +358,10 @@ fun FeedScreen(
                 coroutineScope.launch {
                     viewModel.renameTag(oldTag, newTag)
                     viewModel.setShowRenameTagDialog(false)
+                    viewModel.setRenameTagTarget(null)
+                    if (viewState.currentFeedOrTag.tag == oldTag) {
+                        FeedDestination.navigate(navigator, feedId = ID_UNSET, tag = newTag)
+                    }
                 }
             },
             onShowDeleteDialog = {
@@ -441,7 +443,6 @@ fun FeedScreen(
                     }
                 }
             },
-            renameTagTarget = viewModel.renameTagTarget,
             drawerState = drawerState,
             markAsUnread = { itemId, unread ->
                 if (unread) {
@@ -539,33 +540,6 @@ fun FeedScreen(
             onTranslateFeedCard = viewModel::translateFeedCardIfNeeded,
         )
     }
-
-    longPressedFeed?.let { (feedId, feedTitle) ->
-        FeedLongPressDialog(
-            title = feedTitle,
-            onEdit = {
-                EditFeedDestination.navigate(navigator, feedId = feedId)
-                longPressedFeed = null
-            },
-            onDelete = {
-                viewModel.deleteFeeds(listOf(feedId))
-                longPressedFeed = null
-            },
-            onDismiss = { longPressedFeed = null },
-        )
-    }
-
-    longPressedTag?.let { tag ->
-        TagLongPressDialog(
-            title = tag,
-            onRename = {
-                viewModel.renameTagTarget = tag
-                viewModel.setShowRenameTagDialog(true)
-                longPressedTag = null
-            },
-            onDismiss = { longPressedTag = null },
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -624,13 +598,11 @@ fun FeedScreen(
     translatedFeedCards: TranslatedFeedCards,
     onTranslateFeedCard: (FeedListItem) -> Unit,
     modifier: Modifier = Modifier,
-    renameTagTarget: String? = null,
     readAloudProgress: StateFlow<ReadAloudProgress>? = null,
     ttsOnSeekTo: (Long) -> Unit = {},
     ttsOnGoToSpokenText: () -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
     val closeMenuText = stringResource(id = R.string.close_menu)
     val focusRequester = remember { FocusRequester() }
 
@@ -683,7 +655,6 @@ fun FeedScreen(
         onDismissRenameTagDialog = onDismissRenameTagDialog,
         onDelete = onDeleteFeeds,
         onEditFeed = onEditFeed,
-        renameTagTarget = renameTagTarget,
         toolbarActions = {
             if (viewState.searchBarVisible) {
                 SearchBar(
@@ -1046,7 +1017,7 @@ fun FeedScreen(
             }
 
         when (screenType) {
-            FeedScreenType.FeedGrid ->
+            FeedScreenType.FeedGrid -> {
                 FeedGridContent(
                     viewState = viewState,
                     onOpenNavDrawer = {
@@ -1074,8 +1045,9 @@ fun FeedScreen(
                     onTranslateFeedCard = onTranslateFeedCard,
                     modifier = innerModifier,
                 )
+            }
 
-            FeedScreenType.FeedList ->
+            FeedScreenType.FeedList -> {
                 FeedListContent(
                     viewState = viewState,
                     onOpenNavDrawer = {
@@ -1103,6 +1075,7 @@ fun FeedScreen(
                     onTranslateFeedCard = onTranslateFeedCard,
                     modifier = innerModifier,
                 )
+            }
         }
     }
 }
@@ -1137,7 +1110,6 @@ fun FeedScreen(
     onEditFeed: (Long) -> Unit,
     toolbarActions: @Composable (RowScope.() -> Unit),
     modifier: Modifier = Modifier,
-    renameTagTarget: String? = null,
     readAloudProgress: StateFlow<ReadAloudProgress>? = null,
     ttsOnSeekTo: (Long) -> Unit = {},
     ttsOnGoToSpokenText: () -> Unit = {},
@@ -1366,7 +1338,7 @@ fun FeedScreen(
             )
         }
         if (viewState.showRenameTagDialog) {
-            val targetTag = renameTagTarget ?: viewState.feedScreenTitle.title ?: ""
+            val targetTag = viewState.renameTagTarget ?: viewState.feedScreenTitle.title ?: ""
             RenameTagDialog(
                 currentTagName = targetTag,
                 onDismiss = onDismissRenameTagDialog,
@@ -1449,7 +1421,9 @@ fun FeedListContent(
                             ).run {
                                 when (viewState.feedItemStyle) {
                                     FeedItemStyle.CARD -> addMargin(horizontal = LocalDimens.current.margin)
+
                                     FeedItemStyle.COMPACT_CARD -> addMargin(horizontal = LocalDimens.current.margin)
+
                                     // No margin since dividers
                                     FeedItemStyle.COMPACT, FeedItemStyle.SUPER_COMPACT -> this
                                 }
