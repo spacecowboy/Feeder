@@ -6,7 +6,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.getValue
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.viewModelScope
@@ -46,8 +45,6 @@ class FeedWidgetSettingsActivity : DIAwareComponentActivity() {
                             }
                             finish()
                         },
-                        onLongPressFeed = { _, _ -> },
-                        onLongPressTag = { },
                         onAddFeed = {},
                     )
                 }
