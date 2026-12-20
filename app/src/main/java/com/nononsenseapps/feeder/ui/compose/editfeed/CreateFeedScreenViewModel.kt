@@ -40,6 +40,11 @@ class CreateFeedScreenViewModel(
     }
     override var feedTitle: String by mutableSavedStateOf(state, "")
     override var feedTag: String by mutableSavedStateOf(state, "")
+
+    override fun onFeedTagChanged(value: String) {
+        feedTag = value
+    }
+
     override var fullTextByDefault: Boolean by mutableSavedStateOf(state, false)
     override var skipDuplicates: Boolean by mutableSavedStateOf(state, false)
     override var notify: Boolean by mutableSavedStateOf(state, false)
