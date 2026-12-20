@@ -72,7 +72,12 @@ class FeederApplication :
     DIAware,
     SingletonImageLoader.Factory {
     private val applicationCoroutineScope = ApplicationCoroutineScope()
-    private val ttsStateHolder = TTSStateHolder(this, applicationCoroutineScope)
+    private val ttsStateHolder: TTSStateHolder =
+        TTSStateHolder(this, applicationCoroutineScope) {
+            di.direct
+                .instance<Repository>()
+                .useDetectLanguage.value
+        }
     private val podcastPlayerStateHolder = PodcastPlayerStateHolder(this, applicationCoroutineScope)
 
     override val di by DI.lazy {

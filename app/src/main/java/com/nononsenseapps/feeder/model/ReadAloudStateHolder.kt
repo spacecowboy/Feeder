@@ -61,6 +61,7 @@ data class ReadAloudProgress(
 class TTSStateHolder(
     val context: Context,
     val coroutineScope: CoroutineScope,
+    private val useDetectLanguageSetting: () -> Boolean,
 ) {
     private val _ttsState = MutableStateFlow(PlaybackStatus.STOPPED)
     val ttsState = _ttsState.asStateFlow()
@@ -410,7 +411,7 @@ class TTSStateHolder(
         coroutineScope.launch(Dispatchers.Main.immediate) {
             playWhenReady = true
             if (_progress.value.error != null) {
-                request?.let { tts(listOf(AnnotatedString(it.text)), it.detectLanguage, it.articleId, it.title, it.author, it.feedTitle) }
+                request?.let { tts(listOf(AnnotatedString(it.text)), useDetectLanguageSetting(), it.articleId, it.title, it.author, it.feedTitle) }
             } else {
                 player?.let {
                     if (it.playbackState == Player.STATE_ENDED) it.seekTo(0)
@@ -447,7 +448,7 @@ class TTSStateHolder(
     fun setLanguage(lang: LocaleOverride) {
         coroutineScope.launch(Dispatchers.Main.immediate) {
             _language.value = lang
-            request?.let { tts(listOf(AnnotatedString(it.text)), it.detectLanguage, it.articleId, it.title, it.author, it.feedTitle) }
+            request?.let { tts(listOf(AnnotatedString(it.text)), useDetectLanguageSetting(), it.articleId, it.title, it.author, it.feedTitle) }
         }
     }
 
