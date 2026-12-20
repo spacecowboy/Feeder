@@ -136,7 +136,11 @@ class FeedViewModel(
             repository.deleteFeeds(feedIds)
         }
 
-    var renameTagTarget: String? = null
+    private val renameTagTarget = MutableStateFlow<String?>(null)
+
+    fun setRenameTagTarget(target: String?) {
+        renameTagTarget.value = target
+    }
 
     suspend fun renameTag(
         oldTag: String,
@@ -503,6 +507,8 @@ class FeedViewModel(
             podcastPlayerStateHolder.playerState,
             repository.forceSingleColumn,
             repository.lastSyncOutcome,
+            // 33
+            renameTagTarget,
         ) { params: Array<Any?> ->
             val haveVisibleFeedItems = (params[7] as Int) > 0
             val currentFeedOrTag = params[13] as FeedOrTag
@@ -547,6 +553,7 @@ class FeedViewModel(
                 translationModelDownloadProgress = params[28] as BergamotModelDownloadProgress?,
                 forceSingleColumn = params[31] as Boolean,
                 lastSyncOutcome = params[32] as SyncOutcome?,
+                renameTagTarget = params[33] as String?,
             )
         }.stateIn(
             viewModelScope,
@@ -706,6 +713,7 @@ data class FeedState(
     override val translationModelDownloadProgress: BergamotModelDownloadProgress? = null,
     override val forceSingleColumn: Boolean = false,
     override val lastSyncOutcome: SyncOutcome? = null,
+    override val renameTagTarget: String? = null,
 ) : FeedScreenViewState
 
 @Immutable
@@ -742,6 +750,7 @@ interface FeedScreenViewState {
     val translationModelDownloadProgress: BergamotModelDownloadProgress?
     val forceSingleColumn: Boolean
     val lastSyncOutcome: SyncOutcome?
+    val renameTagTarget: String?
 }
 
 private data class FeedCardTranslationConfig(
