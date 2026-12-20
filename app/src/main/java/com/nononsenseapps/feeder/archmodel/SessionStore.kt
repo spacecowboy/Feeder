@@ -42,4 +42,13 @@ class SessionStore {
             running
         }
     }
+
+    private val _lastSyncOutcome = MutableStateFlow<SyncOutcome?>(null)
+    val lastSyncOutcome: StateFlow<SyncOutcome?> = _lastSyncOutcome.asStateFlow()
+
+    fun setLastSyncOutcome(outcome: SyncOutcome?) {
+        _lastSyncOutcome.update {
+            outcome
+        }
+    }
 }

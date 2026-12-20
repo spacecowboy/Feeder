@@ -4,7 +4,6 @@ import android.app.Activity.RESULT_OK
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.util.Log
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -469,8 +468,6 @@ fun DualSyncScreen(
     onLeaveSyncChain: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onNavigateUp)
-
     val scrollState = rememberScrollState()
 
     LaunchedEffect(key1 = leftScreenToShow) {
@@ -549,7 +546,6 @@ fun SyncSetupScreen(
     onLeaveSyncChain: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onNavigateUp)
     val scrollState = rememberScrollState()
 
     SyncScaffold(
@@ -674,7 +670,6 @@ fun SyncJoinScreen(
     onLeaveSyncChain: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onNavigateUp)
     val scrollState = rememberScrollState()
 
     SyncScaffold(
@@ -763,7 +758,6 @@ fun SyncDeviceListScreen(
     onLeaveSyncChain: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onNavigateUp)
     val scrollState = rememberScrollState()
 
     SyncScaffold(
@@ -967,7 +961,6 @@ fun SyncAddNewDeviceScreen(
     onLeaveSyncChain: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onNavigateUp)
     val scrollState = rememberScrollState()
 
     SyncScaffold(

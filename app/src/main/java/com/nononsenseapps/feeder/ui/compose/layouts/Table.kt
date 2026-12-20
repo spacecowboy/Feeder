@@ -196,7 +196,7 @@ private fun EmptyTableShouldNotCrashPreview() {
     }
 }
 
-@Suppress("DataClassPrivateConstructor")
+@ConsistentCopyVisibility
 data class TableData private constructor(
     val cells: List<TableCell>,
 ) {

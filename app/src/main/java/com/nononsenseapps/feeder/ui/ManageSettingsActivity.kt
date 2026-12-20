@@ -1,16 +1,15 @@
 package com.nononsenseapps.feeder.ui
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.net.toUri
 import com.nononsenseapps.feeder.base.DIAwareComponentActivity
 import com.nononsenseapps.feeder.base.diAwareViewModel
-import com.nononsenseapps.feeder.ui.compose.navigation.SyncScreenDestination
-import com.nononsenseapps.feeder.ui.compose.navigation.TextSettingsDestination
-import com.nononsenseapps.feeder.ui.compose.settings.SettingsScreen
+import com.nononsenseapps.feeder.ui.compose.settings.Settings2Screen
 import com.nononsenseapps.feeder.ui.compose.utils.withAllProviders
+import com.nononsenseapps.feeder.util.DEEP_LINK_BASE_URI
 
 /**
  * Should only be opened from the MANAGE SETTINGS INTENT
@@ -23,7 +22,7 @@ class ManageSettingsActivity : DIAwareComponentActivity() {
 
         setContent {
             withAllProviders {
-                SettingsScreen(
+                Settings2Screen(
                     onNavigateUp = {
                         onNavigateUpFromIntentActivities()
                     },
@@ -31,18 +30,7 @@ class ManageSettingsActivity : DIAwareComponentActivity() {
                         startActivity(
                             Intent(
                                 Intent.ACTION_VIEW,
-                                Uri.parse(SyncScreenDestination.deepLinks.first().uriPattern),
-                                this,
-                                MainActivity::class.java,
-                            ),
-                        )
-                        finish()
-                    },
-                    onNavigateToTextSettingsScreen = {
-                        startActivity(
-                            Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse(TextSettingsDestination.deepLinks.first().uriPattern),
+                                "$DEEP_LINK_BASE_URI/sync/join".toUri(),
                                 this,
                                 MainActivity::class.java,
                             ),
@@ -50,6 +38,7 @@ class ManageSettingsActivity : DIAwareComponentActivity() {
                         finish()
                     },
                     settingsViewModel = diAwareViewModel(),
+                    textSettingsViewModel = diAwareViewModel(),
                 )
             }
         }

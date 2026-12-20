@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.DateFormat
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -23,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -42,7 +42,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
@@ -87,6 +87,7 @@ import com.nononsenseapps.feeder.ui.compose.readaloud.SpeechFollowViewport
 import com.nononsenseapps.feeder.ui.compose.readaloud.SpeechHighlight
 import com.nononsenseapps.feeder.ui.compose.readaloud.stopSpeechFollowingOnAccessibilityScroll
 import com.nononsenseapps.feeder.ui.compose.readaloud.stopSpeechFollowingOnUserScroll
+import com.nononsenseapps.feeder.ui.compose.theme.LocalDimens
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
 import com.nononsenseapps.feeder.ui.compose.utils.ImmutableHolder
 import com.nononsenseapps.feeder.ui.compose.utils.ScreenType
@@ -115,7 +116,6 @@ fun ArticleScreen(
     modifier: Modifier = Modifier,
     onNavigateToArticle: (Long) -> Unit = {},
 ) {
-    BackHandler(onBack = onNavigateUp)
     val di = LocalDI.current
     val activityLauncher: ActivityLauncher by di.instance()
 
@@ -215,6 +215,7 @@ fun ArticleScreen(
         },
         podcastOnPlay = viewModel::podcastPlay,
         podcastOnPause = viewModel::podcastPause,
+        podcastOnHide = viewModel::hidePodcastControls,
         podcastOnStop = viewModel::stopPodcastPlayback,
         podcastOnSeekBack = { viewModel.podcastSeekBy(-10_000) },
         podcastOnSeekForward = { viewModel.podcastSeekBy(10_000) },
@@ -266,6 +267,7 @@ fun ArticleScreen(
     ttsOnSelectLanguage: (LocaleOverride) -> Unit,
     podcastOnPlay: () -> Unit,
     podcastOnPause: () -> Unit,
+    podcastOnHide: () -> Unit,
     podcastOnStop: () -> Unit,
     podcastOnSeekBack: () -> Unit,
     podcastOnSeekForward: () -> Unit,
@@ -510,6 +512,7 @@ fun ArticleScreen(
                     viewState = viewState.podcastPlayerState,
                     onPlay = podcastOnPlay,
                     onPause = podcastOnPause,
+                    onHide = podcastOnHide,
                     onStop = podcastOnStop,
                     onSeekBack = podcastOnSeekBack,
                     onSeekForward = podcastOnSeekForward,
@@ -690,6 +693,7 @@ fun ArticleContent(
     val toolbarColor = MaterialTheme.colorScheme.surface.toArgb()
 
     val context = LocalContext.current
+    val dimens = LocalDimens.current
     val activityLauncher: ActivityLauncher by LocalDI.current.instance()
     val coroutineScope = rememberCoroutineScope()
 
@@ -747,15 +751,21 @@ fun ArticleContent(
         if (viewState.isTranslationLoading) {
             offsetCounter++
             viewState.translationModelDownloadProgress?.let { progress ->
-                TranslationModelDownloadProgress(progress)
-            } ?: LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth(),
+                TranslationModelDownloadProgress(
+                    progress = progress,
+                    modifier = Modifier.width(dimens.maxReaderWidth),
+                )
+            } ?: LinearWavyProgressIndicator(
+                modifier = Modifier.width(dimens.maxReaderWidth),
             )
         }
 
         if (viewState.openAiSummary !is OpenAISummaryState.Empty) {
             offsetCounter++
-            SummarySection(viewState.openAiSummary)
+            SummarySection(
+                summary = viewState.openAiSummary,
+                modifier = Modifier.width(dimens.maxReaderWidth),
+            )
         }
         // Can take a composition or two before viewstate is set to its actual values
         if (viewState.articleId > ID_UNSET) {
@@ -838,9 +848,12 @@ internal fun formatArticleDate(
     } ?: ""
 
 @Composable
-private fun TranslationModelDownloadProgress(progress: BergamotModelDownloadProgress) {
+private fun TranslationModelDownloadProgress(
+    progress: BergamotModelDownloadProgress,
+    modifier: Modifier = Modifier,
+) {
     OutlinedCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         TranslationProgressContent(
             progress = progress,
@@ -850,14 +863,17 @@ private fun TranslationModelDownloadProgress(progress: BergamotModelDownloadProg
 }
 
 @Composable
-private fun SummarySection(summary: OpenAISummaryState) {
+private fun SummarySection(
+    summary: OpenAISummaryState,
+    modifier: Modifier = Modifier,
+) {
     OutlinedCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         when (summary) {
             OpenAISummaryState.Empty -> {}
             OpenAISummaryState.Loading ->
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     modifier = Modifier.padding(16.dp).fillMaxWidth(),
                 )
             is OpenAISummaryState.Result -> {

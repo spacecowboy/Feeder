@@ -23,7 +23,6 @@ import androidx.core.app.NotificationCompat.GROUP_ALERT_SUMMARY
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import androidx.navigation.NavDeepLinkBuilder
 import com.nononsenseapps.feeder.R
 import com.nononsenseapps.feeder.archmodel.ItemOpener
 import com.nononsenseapps.feeder.archmodel.Repository
@@ -423,5 +422,3 @@ private suspend fun getItemsToNotify(di: DI): List<FeedItemWithFeed> {
         false -> feedItemDao.loadItemsToNotify(feeds)
     }
 }
-
-fun NavDeepLinkBuilder.createPendingIntent(requestCode: Int): PendingIntent? = this.createTaskStackBuilder().getPendingIntent(requestCode, PendingIntent.FLAG_UPDATE_CURRENT)

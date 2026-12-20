@@ -99,6 +99,32 @@ class RepositoryTest : DIAware {
     }
 
     @Test
+    fun swipeUsesNormalReadTimeInUnreadOnlyFeed() =
+        runBlocking {
+            val cutoff = Instant.parse("2025-01-01T12:00:00Z")
+            every { settingsStore.minReadTime } returns MutableStateFlow(cutoff)
+            every { settingsStore.feedListFilter } returns
+                MutableStateFlow(PrefsFeedListFilter(saved = false, recentlyRead = false, read = false))
+
+            repository.markAsReadAndNotified(5L, readTimeBeforeMinReadTime = true)
+
+            coVerify(exactly = 1) { feedItemStore.markAsReadAndNotified(5L, any()) }
+        }
+
+    @Test
+    fun swipeBackdatesReadTimeWhenRecentlyReadIsEnabled() =
+        runBlocking {
+            val cutoff = Instant.parse("2025-01-01T12:00:00Z")
+            every { settingsStore.minReadTime } returns MutableStateFlow(cutoff)
+            every { settingsStore.feedListFilter } returns
+                MutableStateFlow(PrefsFeedListFilter(saved = false, recentlyRead = true, read = false))
+
+            repository.markAsReadAndNotified(5L, readTimeBeforeMinReadTime = true)
+
+            coVerify(exactly = 1) { feedItemStore.markAsReadAndNotifiedAndOverwriteReadTime(5L, cutoff.minusSeconds(1)) }
+        }
+
+    @Test
     fun initialStartWillAddFeederNews() {
         every { settingsStore.addedFeederNews } returns MutableStateFlow(false)
 

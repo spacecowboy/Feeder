@@ -136,6 +136,7 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = true
+            isIncludeAndroidResources = true
         }
         managedDevices {
             allDevices {
@@ -210,6 +211,8 @@ androidComponents {
             // Only allow debug build of fdroid flavor
             variantBuilder.enable = variantBuilder.productFlavors.containsAll(listOf("store" to "fdroid"))
         }
+        // Compose Preview task generation requires unit tests to be enabled.
+        variantBuilder.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
     }
 }
 
@@ -239,6 +242,8 @@ ktlint {
 }
 
 dependencies {
+    implementation(libs.androidx.material3.adaptive)
+    implementation(libs.lifecycle.process)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
     ktlintRuleset(libs.ktlint.compose)
@@ -255,6 +260,8 @@ dependencies {
     // Dependencies
     implementation(libs.bundles.android)
     implementation(libs.bundles.compose)
+    implementation(libs.graphics.shapes)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.bundles.jvm)
     implementation(libs.bundles.okhttp.android)
     implementation(libs.bundles.kotlin)

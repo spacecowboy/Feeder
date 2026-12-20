@@ -48,7 +48,7 @@ class TestMigrationFrom39To40 : DIAware {
                 dbName,
                 TO_VERSION,
                 true,
-                MIGRATION_39_40,
+                MigrationFrom39To40,
             )
 
         db

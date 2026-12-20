@@ -106,7 +106,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
@@ -115,6 +114,7 @@ import com.nononsenseapps.feeder.ApplicationCoroutineScope
 import com.nononsenseapps.feeder.R
 import com.nononsenseapps.feeder.archmodel.FeedItemStyle
 import com.nononsenseapps.feeder.archmodel.FeedType
+import com.nononsenseapps.feeder.archmodel.SyncOutcome
 import com.nononsenseapps.feeder.db.room.FeedItemCursor
 import com.nononsenseapps.feeder.db.room.ID_SAVED_ARTICLES
 import com.nononsenseapps.feeder.db.room.ID_UNSET
@@ -146,11 +146,12 @@ import com.nononsenseapps.feeder.ui.compose.navdrawer.ScreenWithNavDrawer
 import com.nononsenseapps.feeder.ui.compose.navigation.ArticleDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.EditFeedDestination
 import com.nononsenseapps.feeder.ui.compose.navigation.FeedDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.Navigator
 import com.nononsenseapps.feeder.ui.compose.navigation.SearchFeedDestination
-import com.nononsenseapps.feeder.ui.compose.navigation.SettingsDestination
+import com.nononsenseapps.feeder.ui.compose.navigation.Settings2Destination
+import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshBox
 import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshIndicator
-import com.nononsenseapps.feeder.ui.compose.pullrefresh.pullRefresh
-import com.nononsenseapps.feeder.ui.compose.pullrefresh.rememberPullRefreshState
+import com.nononsenseapps.feeder.ui.compose.pullrefresh.PullRefreshOutcome
 import com.nononsenseapps.feeder.ui.compose.readaloud.HideableTTSPlayer
 import com.nononsenseapps.feeder.ui.compose.theme.LocalDimens
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
@@ -180,7 +181,7 @@ private const val LOG_TAG = "FEEDER_FEEDSCREEN"
 )
 @Composable
 fun FeedScreen(
-    navController: NavController,
+    navigator: Navigator,
     viewModel: FeedViewModel,
     navDrawerListState: LazyListState,
 ) {
@@ -290,7 +291,7 @@ fun FeedScreen(
             viewModel.toggleTagExpansion(tag)
         },
         onDrawerItemSelect = { feedId, tag ->
-            FeedDestination.navigate(navController, feedId = feedId, tag = tag)
+            FeedDestination.navigate(navigator, feedId = feedId, tag = tag)
         },
         focusRequester = focusNavDrawer,
         drawerState = drawerState,
@@ -326,17 +327,18 @@ fun FeedScreen(
             readAloudProgress = readAloudProgress,
             ttsOnSeekTo = viewModel::ttsSeekTo,
             ttsOnGoToSpokenText = {
-                viewModel.ttsFocusSpokenText()?.let { ArticleDestination.navigate(navController, it) }
+                viewModel.ttsFocusSpokenText()?.let { ArticleDestination.navigate(navigator, it) }
             },
             podcastOnPlay = viewModel::podcastPlay,
             podcastOnPause = viewModel::podcastPause,
+            podcastOnHide = viewModel::hidePodcastControls,
             podcastOnStop = viewModel::podcastStop,
             podcastOnSeekBack = { viewModel.podcastSeekBy(-10_000) },
             podcastOnSeekForward = { viewModel.podcastSeekBy(10_000) },
             podcastOnSeekTo = viewModel::podcastSeekTo,
-            onAddFeed = { SearchFeedDestination.navigate(navController) },
+            onAddFeed = { SearchFeedDestination.navigate(navigator) },
             onEditFeed = { feedId ->
-                EditFeedDestination.navigate(navController, feedId)
+                EditFeedDestination.navigate(navigator, feedId)
             },
             onShowEditDialog = {
                 viewModel.setShowEditDialog(true)
@@ -363,7 +365,7 @@ fun FeedScreen(
                 viewModel.setShowRenameTagDialog(false)
             },
             onSettings = {
-                SettingsDestination.navigate(navController)
+                Settings2Destination.navigate(navigator)
             },
             onImport = {
                 try {
@@ -474,7 +476,7 @@ fun FeedScreen(
                         activityLauncher.openLinkInCustomTab(articleLink, toolbarColor)
                     },
                     navigateToArticle = {
-                        ArticleDestination.navigate(navController, itemId)
+                        ArticleDestination.navigate(navigator, itemId)
                     },
                 )
             },
@@ -482,7 +484,7 @@ fun FeedScreen(
                 viewModel.openArticleInReader(
                     itemId = itemId,
                     navigateToArticle = {
-                        ArticleDestination.navigate(navController, itemId)
+                        ArticleDestination.navigate(navigator, itemId)
                     },
                 )
             },
@@ -529,6 +531,7 @@ fun FeedScreen(
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Suppress("DEPRECATION")
 @Composable
 fun FeedScreen(
     viewState: FeedScreenViewState,
@@ -543,6 +546,7 @@ fun FeedScreen(
     ttsOnSelectLanguage: (LocaleOverride) -> Unit,
     podcastOnPlay: () -> Unit,
     podcastOnPause: () -> Unit,
+    podcastOnHide: () -> Unit,
     podcastOnStop: () -> Unit,
     podcastOnSeekBack: () -> Unit,
     podcastOnSeekForward: () -> Unit,
@@ -597,9 +601,16 @@ fun FeedScreen(
         }
     }
 
+    // Only the scroll state actually being displayed participates in pull refresh.
+    val isCompact = isCompactDevice()
+    val pullRefreshListState = if (isCompact) feedListState else null
+    val pullRefreshGridState = if (isCompact) null else feedGridState
+
     FeedScreen(
         modifier = modifier,
         viewState = viewState,
+        pullRefreshListState = pullRefreshListState,
+        pullRefreshGridState = pullRefreshGridState,
         onRefreshVisible = onRefreshVisible,
         onOpenNavDrawer = {
             coroutineScope.launch {
@@ -621,6 +632,7 @@ fun FeedScreen(
         ttsOnGoToSpokenText = ttsOnGoToSpokenText,
         podcastOnPlay = podcastOnPlay,
         podcastOnPause = podcastOnPause,
+        podcastOnHide = podcastOnHide,
         podcastOnStop = podcastOnStop,
         podcastOnSeekBack = podcastOnSeekBack,
         podcastOnSeekForward = podcastOnSeekForward,
@@ -1183,6 +1195,7 @@ fun FeedScreen(
     ttsOnSelectLanguage: (LocaleOverride) -> Unit,
     podcastOnPlay: () -> Unit,
     podcastOnPause: () -> Unit,
+    podcastOnHide: () -> Unit,
     podcastOnStop: () -> Unit,
     podcastOnSeekBack: () -> Unit,
     podcastOnSeekForward: () -> Unit,
@@ -1199,6 +1212,8 @@ fun FeedScreen(
     readAloudProgress: StateFlow<ReadAloudProgress>? = null,
     ttsOnSeekTo: (Long) -> Unit = {},
     ttsOnGoToSpokenText: () -> Unit = {},
+    pullRefreshListState: LazyListState? = null,
+    pullRefreshGridState: LazyStaggeredGridState? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     var manuallyTriggeredRefresh by rememberSaveable {
@@ -1207,6 +1222,13 @@ fun FeedScreen(
     val isRefreshing =
         remember(manuallyTriggeredRefresh, viewState.currentlySyncing) {
             (manuallyTriggeredRefresh || viewState.currentlySyncing)
+        }
+
+    val pullRefreshOutcome =
+        when (viewState.lastSyncOutcome) {
+            SyncOutcome.Success -> PullRefreshOutcome.Success
+            SyncOutcome.Failure -> PullRefreshOutcome.Failure
+            null -> null
         }
 
     LaunchedEffect(viewState.currentlySyncing) {
@@ -1257,15 +1279,6 @@ fun FeedScreen(
         }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(topAppBarState)
 
-    val pullRefreshState =
-        rememberPullRefreshState(
-            refreshing = isRefreshing,
-            onRefresh = {
-                manuallyTriggeredRefresh = true
-                onRefreshVisible()
-            },
-        )
-
     Scaffold(
         topBar = {
             SensibleTopAppBar(
@@ -1311,6 +1324,7 @@ fun FeedScreen(
                     viewState = viewState.podcastPlayerState,
                     onPlay = podcastOnPlay,
                     onPause = podcastOnPause,
+                    onHide = podcastOnHide,
                     onStop = podcastOnStop,
                     onSeekBack = podcastOnSeekBack,
                     onSeekForward = podcastOnSeekForward,
@@ -1350,8 +1364,6 @@ fun FeedScreen(
         },
         modifier =
             modifier
-                // The order is important! PullToRefresh MUST come first
-                .pullRefresh(state = pullRefreshState)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)),
         contentWindowInsets = WindowInsets.statusBars,
@@ -1361,17 +1373,29 @@ fun FeedScreen(
                 Modifier
                     .padding(padding),
         ) {
-            content(
-                Modifier,
-            )
-
-            PullRefreshIndicator(
-                isRefreshing,
-                pullRefreshState,
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter),
-            )
+            PullRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = {
+                    manuallyTriggeredRefresh = true
+                    onRefreshVisible()
+                },
+                outcome = pullRefreshOutcome,
+                listState = pullRefreshListState,
+                gridState = pullRefreshGridState,
+                modifier = Modifier.fillMaxSize(),
+                indicator = { state ->
+                    PullRefreshIndicator(
+                        state = state,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        successColor = MaterialTheme.colorScheme.primary,
+                        failureColor = MaterialTheme.colorScheme.error,
+                        contentDescription = stringResource(id = R.string.syncing),
+                    )
+                },
+            ) {
+                content(Modifier)
+            }
 
             viewState.translationModelDownloadProgress?.let { progress ->
                 TranslationModelDownloadProgress(
@@ -2007,6 +2031,7 @@ private val PLACEHOLDER_ITEM =
     )
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("DEPRECATION")
 @Composable
 fun PlainTooltipBox(
     tooltip: @Composable () -> Unit,

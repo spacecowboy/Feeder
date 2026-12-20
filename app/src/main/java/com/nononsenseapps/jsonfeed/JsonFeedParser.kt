@@ -90,7 +90,7 @@ class JsonFeedParser(
             throw IOException("Failed to download feed: $response")
         }
 
-        return response.body?.let { body ->
+        return response.body.let { body ->
             val contentType = body.contentType()
             when (contentType?.type) {
                 "application", "text" -> {
@@ -109,7 +109,7 @@ class JsonFeedParser(
                     throw IOException("Incorrect type: ${contentType?.type}/${contentType?.subtype}")
                 }
             }
-        } ?: throw IOException("Failed to parse feed: body was NULL")
+        }
     }
 
     /**

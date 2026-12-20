@@ -1,18 +1,14 @@
 package com.nononsenseapps.feeder.ui.compose.navigation
 
-import androidx.navigation.NavController
 import io.mockk.MockKAnnotations
 import io.mockk.impl.annotations.MockK
 import io.mockk.verify
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
-import kotlin.test.assertEquals
 
-@Ignore
 class SearchFeedDestinationTest {
     @MockK
-    private lateinit var navController: NavController
+    private lateinit var navigator: Navigator
 
     @Before
     fun setup() {
@@ -20,33 +16,14 @@ class SearchFeedDestinationTest {
     }
 
     @Test
-    fun searchFeedHasCorrectRoute() {
-        assertEquals(
-            "search/feed?feedUrl={feedUrl}",
-            SearchFeedDestination.route,
-        )
-    }
-
-    @Test
     fun searchFeedNavigateDefaults() {
-        SearchFeedDestination.navigate(
-            navController,
-        )
-
-        verify {
-            navController.navigate("search/feed")
-        }
+        SearchFeedDestination.navigate(navigator)
+        verify { navigator.navigate(SearchFeedRoute()) }
     }
 
     @Test
     fun searchFeedNavigateFeed() {
-        SearchFeedDestination.navigate(
-            navController,
-            "https://cowboyprogrammer.org",
-        )
-
-        verify {
-            navController.navigate("search/feed?feedUrl=https%3A%2F%2Fcowboyprogrammer.org")
-        }
+        SearchFeedDestination.navigate(navigator, "https://cowboyprogrammer.org")
+        verify { navigator.navigate(SearchFeedRoute(feedUrl = "https://cowboyprogrammer.org")) }
     }
 }

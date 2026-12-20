@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom20To21 {
+class TestMigrationFrom20To21 {
     private val dbName = "testDb"
 
     @Rule
@@ -43,7 +43,7 @@ class MigrationFrom20To21 {
             )
         }
 
-        val db = testHelper.runMigrationsAndValidate(dbName, 21, true, MIGRATION_20_21)
+        val db = testHelper.runMigrationsAndValidate(dbName, 21, true, MigrationFrom20To21)
 
         db
             .query(

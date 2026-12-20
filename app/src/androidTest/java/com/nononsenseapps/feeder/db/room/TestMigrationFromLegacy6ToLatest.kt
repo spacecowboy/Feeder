@@ -56,7 +56,7 @@ import java.time.ZonedDateTime
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFromLegacy6ToLatest {
+class TestMigrationFromLegacy6ToLatest {
     private val feederApplication: FeederApplication = getApplicationContext()
     private val di: DI by closestDI(feederApplication)
 
@@ -181,7 +181,7 @@ class MigrationFromLegacy6ToLatest {
                 testDbName,
                 7,
                 true,
-                MIGRATION_6_7,
+                MigrationFrom6To7,
             )
 
             roomDb.let { db ->
@@ -208,7 +208,7 @@ class MigrationFromLegacy6ToLatest {
                 testDbName,
                 7,
                 true,
-                MIGRATION_6_7,
+                MigrationFrom6To7,
             )
 
             roomDb.let { db ->
@@ -235,7 +235,7 @@ class MigrationFromLegacy6ToLatest {
                 testDbName,
                 7,
                 true,
-                MIGRATION_6_7,
+                MigrationFrom6To7,
             )
 
             roomDb.let { db ->
@@ -269,7 +269,7 @@ class MigrationFromLegacy6ToLatest {
                 testDbName,
                 7,
                 true,
-                MIGRATION_6_7,
+                MigrationFrom6To7,
             )
 
             roomDb.let { db ->

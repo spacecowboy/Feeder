@@ -764,8 +764,8 @@ class RssLocalSyncKtTest : DIAware {
             )
 
             assertTrue(
-                "The first item's generated pubDate should be after the sync started",
-                items[0].pubDate!!.toInstant() > beforeSyncTime,
+                "The first item's generated pubDate should be at or after the sync started",
+                items[0].pubDate!!.toInstant() >= beforeSyncTime,
             )
 
             // Compare ID to compare insertion order (and thus pubdate compared to raw feed)

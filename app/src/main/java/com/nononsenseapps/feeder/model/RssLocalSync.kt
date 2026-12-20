@@ -3,6 +3,7 @@ package com.nononsenseapps.feeder.model
 import android.app.Application
 import android.util.Log
 import com.nononsenseapps.feeder.archmodel.Repository
+import com.nononsenseapps.feeder.archmodel.SyncOutcome
 import com.nononsenseapps.feeder.background.runOnceFullTextSync
 import com.nononsenseapps.feeder.blob.blobFile
 import com.nononsenseapps.feeder.blob.blobFullFile
@@ -73,20 +74,28 @@ class RssLocalSync(
         logDebug(LOG_TAG, "${Thread.currentThread().name}: Taking sync mutex")
         return syncMutex.withLock {
             withContext(singleThreadedSync) {
+                var succeeded = false
                 try {
                     repository.setSyncWorkerRunning(true)
 
-                    syncFeeds(
-                        feedId = feedId,
-                        feedTag = feedTag,
-                        maxFeedItemCount = repository.maximumCountPerFeed.value,
-                        forceNetwork = forceNetwork,
-                        minFeedAgeMinutes = minFeedAgeMinutes,
-                        debugReallyForceNetwork = debugReallyForceNetwork,
-                    )
+                    succeeded =
+                        syncFeeds(
+                            feedId = feedId,
+                            feedTag = feedTag,
+                            maxFeedItemCount = repository.maximumCountPerFeed.value,
+                            forceNetwork = forceNetwork,
+                            minFeedAgeMinutes = minFeedAgeMinutes,
+                            debugReallyForceNetwork = debugReallyForceNetwork,
+                        )
                 } finally {
+                    // Publish the outcome before clearing the running flag. Observers combine
+                    // both, and must never see a finished refresh without its result.
+                    repository.setLastSyncOutcome(
+                        if (succeeded) SyncOutcome.Success else SyncOutcome.Failure,
+                    )
                     repository.setSyncWorkerRunning(false)
                 }
+                succeeded
             }
         }
     }
@@ -268,12 +277,12 @@ class RssLocalSync(
             }.flatMap { response ->
                 response.use {
                     if (response.isSuccessful) {
-                        response.body?.let { responseBody ->
+                        response.body.let { responseBody ->
                             feedParser.parseFeedResponse(
                                 response.request.url.toUrl(),
                                 responseBody,
                             )
-                        } ?: NoBody(url = url.toString()).left()
+                        }
                     } else {
                         response.retryAfterSeconds?.let { retryAfterSeconds ->
                             logDebug(LOG_TAG, "$url, Retry after: $retryAfterSeconds")
@@ -402,7 +411,7 @@ class RssLocalSync(
                                     Log.i(LOG_TAG, "Duplicate story ignored: [${item.title}] [${feed.title}]")
                                     null
                                 }
-                            } ?: emptyList()
+                            }
 
                     val existingItemsById = existingItems.values.associateBy { it.id }
                     // Repeated entries can target the same row; retain their original last-write order.

@@ -41,12 +41,12 @@ class JsonFeedParserTest {
         assertEquals(2, feed.items?.size)
 
         assertEquals("2", feed.items!![0].id)
-        assertEquals("This is a second item.", feed.items!![0].content_text)
-        assertEquals("https://example.org/second-item", feed.items!![0].url)
+        assertEquals("This is a second item.", feed.items[0].content_text)
+        assertEquals("https://example.org/second-item", feed.items[0].url)
 
-        assertEquals("1", feed.items!![1].id)
-        assertEquals("<p>Hello, world!</p>", feed.items!![1].content_html)
-        assertEquals("https://example.org/initial-post", feed.items!![1].url)
+        assertEquals("1", feed.items[1].id)
+        assertEquals("<p>Hello, world!</p>", feed.items[1].content_html)
+        assertEquals("https://example.org/initial-post", feed.items[1].url)
     }
 
     @Test
@@ -82,11 +82,11 @@ class JsonFeedParserTest {
         assertEquals(1, feed.items?.size)
 
         assertEquals("1", feed.items!![0].id)
-        assertEquals("<p>Hello, world!</p>", feed.items!![0].content_html)
-        assertEquals("https://example.org/initial-post", feed.items!![0].url)
+        assertEquals("<p>Hello, world!</p>", feed.items[0].content_html)
+        assertEquals("https://example.org/initial-post", feed.items[0].url)
 
-        assertEquals("2010-02-07T14:04:00-05:00", feed.items!![0].date_published)
-        assertEquals("2012-03-08T15:05:01+09:00", feed.items!![0].date_modified)
+        assertEquals("2010-02-07T14:04:00-05:00", feed.items[0].date_published)
+        assertEquals("2012-03-08T15:05:01+09:00", feed.items[0].date_modified)
     }
 
     @Test

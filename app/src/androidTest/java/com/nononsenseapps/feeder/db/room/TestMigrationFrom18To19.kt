@@ -5,14 +5,13 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom19To20 {
+class TestMigrationFrom18To19 {
     private val dbName = "testDb"
 
     @Rule
@@ -26,26 +25,18 @@ class MigrationFrom19To20 {
         )
 
     @Test
-    fun migrate() {
-        testHelper.createDatabase(dbName, 19).execSQL(
-            """
-            INSERT INTO sync_remote(id, url, sync_chain_id, latest_message_timestamp)
-            VALUES (1, '', '', 0)
-            """.trimIndent(),
-        )
+    fun migrate15to16() {
+        testHelper.createDatabase(dbName, 18)
 
-        val db = testHelper.runMigrationsAndValidate(dbName, 20, true, MIGRATION_19_20)
+        val db = testHelper.runMigrationsAndValidate(dbName, 19, true, MigrationFrom18To19)
 
         db
             .query(
                 """
-                SELECT device_id, device_name FROM sync_remote WHERE id IS 1
+                SELECT * FROM remote_read_mark
                 """.trimIndent(),
             ).use {
-                assert(it.count == 1)
-                assert(it.moveToFirst())
-                Assert.assertEquals(ID_UNSET, it.getLong(0))
-                Assert.assertEquals("", it.getString(1))
+                assert(it.count == 0)
             }
     }
 }

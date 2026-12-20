@@ -1,18 +1,14 @@
 package com.nononsenseapps.feeder.ui.compose.navigation
 
-import androidx.navigation.NavController
 import io.mockk.MockKAnnotations
 import io.mockk.impl.annotations.MockK
 import io.mockk.verify
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
-import kotlin.test.assertEquals
 
-@Ignore
 class AddFeedDestinationTest {
     @MockK
-    private lateinit var navController: NavController
+    private lateinit var navigator: Navigator
 
     @Before
     fun setup() {
@@ -20,61 +16,20 @@ class AddFeedDestinationTest {
     }
 
     @Test
-    fun addFeedHasCorrectRoute() {
-        assertEquals(
-            "add/feed/{feedUrl}?feedTitle={feedTitle}",
-            AddFeedDestination.route,
-        )
-    }
-
-    @Test
-    fun addFeedNavigateNoTitle() {
+    fun addFeedNavigate() {
         AddFeedDestination.navigate(
-            navController,
-            "https://cowboyprogrammer.org",
+            navigator = navigator,
+            feedUrl = "https://cowboyprogrammer.org",
+            feedTitle = "A feed",
         )
 
         verify {
-            navController.navigate("add/feed/https%3A%2F%2Fcowboyprogrammer.org")
-        }
-    }
-
-    @Test
-    fun addFeedNavigateWithEmptyTitle() {
-        AddFeedDestination.navigate(
-            navController,
-            "https://cowboyprogrammer.org",
-            "",
-        )
-
-        verify {
-            navController.navigate("add/feed/https%3A%2F%2Fcowboyprogrammer.org")
-        }
-    }
-
-    @Test
-    fun addFeedNavigateWithBlankTitle() {
-        AddFeedDestination.navigate(
-            navController,
-            "https://cowboyprogrammer.org",
-            " ",
-        )
-
-        verify {
-            navController.navigate("add/feed/https%3A%2F%2Fcowboyprogrammer.org?feedTitle=+")
-        }
-    }
-
-    @Test
-    fun addFeedNavigateWithTitle() {
-        AddFeedDestination.navigate(
-            navController,
-            "https://cowboyprogrammer.org",
-            "A feed",
-        )
-
-        verify {
-            navController.navigate("add/feed/https%3A%2F%2Fcowboyprogrammer.org?feedTitle=A+feed")
+            navigator.navigate(
+                AddFeedRoute(
+                    feedUrl = "https://cowboyprogrammer.org",
+                    feedTitle = "A feed",
+                ),
+            )
         }
     }
 }

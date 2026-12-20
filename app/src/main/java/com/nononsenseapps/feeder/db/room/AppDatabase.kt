@@ -104,24 +104,24 @@ abstract class AppDatabase : RoomDatabase() {
 // 17-20 were never part of any release, just made for easier testing
 fun getAllMigrations(di: DI) =
     arrayOf(
-        MIGRATION_5_7,
-        MIGRATION_6_7,
-        MIGRATION_7_8,
-        MIGRATION_8_9,
-        MIGRATION_9_10,
-        MIGRATION_10_11,
-        MIGRATION_11_12,
-        MIGRATION_12_13,
-        MIGRATION_13_14,
-        MIGRATION_14_15,
-        MIGRATION_15_16,
-        MIGRATION_16_17,
-        MIGRATION_17_18,
-        MIGRATION_18_19,
-        MIGRATION_19_20,
-        MIGRATION_20_21,
-        MIGRATION_21_22,
-        MIGRATION_22_23,
+        MigrationFrom5To7,
+        MigrationFrom6To7,
+        MigrationFrom7To8,
+        MigrationFrom8To9,
+        MigrationFrom9To10,
+        MigrationFrom10To11,
+        MigrationFrom11To12,
+        MigrationFrom12To13,
+        MigrationFrom13To14,
+        MigrationFrom14To15,
+        MigrationFrom15To16,
+        MigrationFrom16To17,
+        MigrationFrom17To18,
+        MigrationFrom18To19,
+        MigrationFrom19To20,
+        MigrationFrom20To21,
+        MigrationFrom21To22,
+        MigrationFrom22To23,
         MigrationFrom23To24(di),
         MigrationFrom24To25(di),
         MigrationFrom25To26(di),
@@ -137,9 +137,9 @@ fun getAllMigrations(di: DI) =
         MigrationFrom35To36(di),
         MigrationFrom36To37(di),
         MigrationFrom37To38(di),
-        MIGRATION_38_39,
-        MIGRATION_39_40,
-        MIGRATION_40_41,
+        MigrationFrom38To39,
+        MigrationFrom39To40,
+        MigrationFrom40To41,
     )
 
 /*
@@ -206,8 +206,7 @@ class MigrationFrom37To38(
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_38_39 : Migration(38, 39) {
+object MigrationFrom38To39 : Migration(38, 39) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -217,8 +216,7 @@ object MIGRATION_38_39 : Migration(38, 39) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_39_40 : Migration(39, 40) {
+object MigrationFrom39To40 : Migration(39, 40) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -233,8 +231,7 @@ object MIGRATION_39_40 : Migration(39, 40) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_40_41 : Migration(40, 41) {
+object MigrationFrom40To41 : Migration(40, 41) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -505,8 +502,7 @@ class MigrationFrom23To24(
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_22_23 : Migration(22, 23) {
+object MigrationFrom22To23 : Migration(22, 23) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -516,8 +512,7 @@ object MIGRATION_22_23 : Migration(22, 23) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_21_22 : Migration(21, 22) {
+object MigrationFrom21To22 : Migration(21, 22) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -527,8 +522,7 @@ object MIGRATION_21_22 : Migration(21, 22) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_20_21 : Migration(20, 21) {
+object MigrationFrom20To21 : Migration(20, 21) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -580,8 +574,7 @@ object MIGRATION_20_21 : Migration(20, 21) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_19_20 : Migration(19, 20) {
+object MigrationFrom19To20 : Migration(19, 20) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -613,8 +606,7 @@ object MIGRATION_19_20 : Migration(19, 20) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_18_19 : Migration(18, 19) {
+object MigrationFrom18To19 : Migration(18, 19) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -644,8 +636,7 @@ object MIGRATION_18_19 : Migration(18, 19) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_17_18 : Migration(17, 18) {
+object MigrationFrom17To18 : Migration(17, 18) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -670,8 +661,7 @@ object MIGRATION_17_18 : Migration(17, 18) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_16_17 : Migration(16, 17) {
+object MigrationFrom16To17 : Migration(16, 17) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -681,8 +671,7 @@ object MIGRATION_16_17 : Migration(16, 17) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_15_16 : Migration(15, 16) {
+object MigrationFrom15To16 : Migration(15, 16) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -692,8 +681,7 @@ object MIGRATION_15_16 : Migration(15, 16) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_14_15 : Migration(14, 15) {
+object MigrationFrom14To15 : Migration(14, 15) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -703,8 +691,7 @@ object MIGRATION_14_15 : Migration(14, 15) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_13_14 : Migration(13, 14) {
+object MigrationFrom13To14 : Migration(13, 14) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -714,8 +701,7 @@ object MIGRATION_13_14 : Migration(13, 14) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_12_13 : Migration(12, 13) {
+object MigrationFrom12To13 : Migration(12, 13) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -725,8 +711,7 @@ object MIGRATION_12_13 : Migration(12, 13) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_11_12 : Migration(11, 12) {
+object MigrationFrom11To12 : Migration(11, 12) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -736,8 +721,7 @@ object MIGRATION_11_12 : Migration(11, 12) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_10_11 : Migration(10, 11) {
+object MigrationFrom10To11 : Migration(10, 11) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -747,8 +731,7 @@ object MIGRATION_10_11 : Migration(10, 11) {
     }
 }
 
-@Suppress("ClassName")
-object MIGRATION_9_10 : Migration(9, 10) {
+object MigrationFrom9To10 : Migration(9, 10) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -818,8 +801,8 @@ object MIGRATION_9_10 : Migration(9, 10) {
     }
 }
 
-@Suppress("ktlint:standard:property-naming", "ClassName")
-object MIGRATION_8_9 : Migration(8, 9) {
+@Suppress("ktlint:standard:property-naming")
+object MigrationFrom8To9 : Migration(8, 9) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -829,8 +812,8 @@ object MIGRATION_8_9 : Migration(8, 9) {
     }
 }
 
-@Suppress("ktlint:standard:property-naming", "ClassName")
-object MIGRATION_7_8 : Migration(7, 8) {
+@Suppress("ktlint:standard:property-naming")
+object MigrationFrom7To8 : Migration(7, 8) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -840,15 +823,15 @@ object MIGRATION_7_8 : Migration(7, 8) {
     }
 }
 
-@Suppress("ktlint:standard:property-naming", "ClassName")
-object MIGRATION_6_7 : Migration(6, 7) {
+@Suppress("ktlint:standard:property-naming")
+object MigrationFrom6To7 : Migration(6, 7) {
     override fun migrate(db: SupportSQLiteDatabase) {
         legacyMigration(db, 6)
     }
 }
 
-@Suppress("ktlint:standard:property-naming", "ClassName")
-object MIGRATION_5_7 : Migration(5, 7) {
+@Suppress("ktlint:standard:property-naming")
+object MigrationFrom5To7 : Migration(5, 7) {
     override fun migrate(db: SupportSQLiteDatabase) {
         legacyMigration(db, 5)
     }

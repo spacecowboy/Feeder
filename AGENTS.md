@@ -109,7 +109,7 @@ Instrumented tests (`connectedCheck`) use a Gradle-managed virtual device (`pixe
 
 **Every change to the Room schema MUST include:**
 
-1. A migration in `db/room/AppDatabase.kt` (add a `MIGRATION_N_N+1` object and register it).
+1. A migration in `db/room/AppDatabase.kt` (add a `MigrationFromNToN+1` object and register it).
 2. A migration test in `app/src/androidTest/java/com/nononsenseapps/feeder/db/room/`.
 
 There is no exception to this rule. Feeder has a long history of users upgrading across many versions, and data loss from a missing migration is a critical bug.

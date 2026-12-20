@@ -2,12 +2,9 @@ package com.nononsenseapps.feeder.db.room
 
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
-import com.nononsenseapps.feeder.FeederApplication
-import com.nononsenseapps.feeder.blob.blobInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -15,7 +12,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom9To10 {
+class TestMigrationFrom10To11 {
     private val dbName = "testDb"
 
     @Rule
@@ -29,8 +26,8 @@ class MigrationFrom9To10 {
         )
 
     @Test
-    fun migrate9to10() {
-        var db = testHelper.createDatabase(dbName, 9)
+    fun migrate10to11() {
+        var db = testHelper.createDatabase(dbName, 10)
 
         db.use {
             db.execSQL(
@@ -42,47 +39,23 @@ class MigrationFrom9To10 {
 
             db.execSQL(
                 """
-                INSERT INTO feed_items(id, guid, title, plain_title, plain_snippet, unread, notified, feed_id, description)
-                VALUES(8, 'http://item', 'title', 'ptitle', 'psnippet', 1, 0, 1, '$bigBody')
+                INSERT INTO feed_items(id, guid, title, plain_title, plain_snippet, unread, notified, feed_id)
+                VALUES(8, 'http://item', 'title', 'ptitle', 'psnippet', 1, 0, 1)
                 """.trimIndent(),
             )
         }
 
-        db = testHelper.runMigrationsAndValidate(dbName, 10, true, MIGRATION_9_10)
+        db = testHelper.runMigrationsAndValidate(dbName, 11, true, MigrationFrom10To11)
 
         db
             .query(
                 """
-                SELECT response_hash FROM feeds WHERE id IS 1
+                SELECT first_synced_time FROM feed_items
                 """.trimIndent(),
             ).use {
                 assert(it.count == 1)
                 assert(it.moveToFirst())
                 assertEquals(0L, it.getLong(0))
             }
-
-        db
-            .query(
-                """
-                SELECT id, title FROM feed_items
-                """.trimIndent(),
-            ).use {
-                assert(it.count == 1)
-                assert(it.moveToFirst())
-                assertEquals(8L, it.getLong(0))
-                assertEquals("title", it.getString(1))
-            }
-
-        blobInputStream(
-            itemId = 8,
-            filesDir = ApplicationProvider.getApplicationContext<FeederApplication>().filesDir,
-        ).bufferedReader().useLines {
-            val lines = it.toList()
-            assertEquals(1, lines.size)
-            assertEquals(bigBody.take(999_999), lines.first())
-        }
     }
-
-    // 4MB field
-    private val bigBody: String = "a".repeat(4 * 1024 * 1024)
 }

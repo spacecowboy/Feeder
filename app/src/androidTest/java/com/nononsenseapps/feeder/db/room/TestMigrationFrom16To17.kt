@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom16To17 {
+class TestMigrationFrom16To17 {
     private val dbName = "testDb"
 
     @Rule
@@ -28,7 +28,7 @@ class MigrationFrom16To17 {
     fun migrate15to16() {
         testHelper.createDatabase(dbName, 16)
 
-        val db = testHelper.runMigrationsAndValidate(dbName, 17, true, MIGRATION_16_17)
+        val db = testHelper.runMigrationsAndValidate(dbName, 17, true, MigrationFrom16To17)
 
         db
             .query(

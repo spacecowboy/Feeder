@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom11To12 {
+class TestMigrationFrom15To16 {
     private val dbName = "testDb"
 
     @Rule
@@ -26,31 +26,31 @@ class MigrationFrom11To12 {
         )
 
     @Test
-    fun migrate11to12() {
-        var db = testHelper.createDatabase(dbName, 11)
+    fun migrate15to16() {
+        var db = testHelper.createDatabase(dbName, 15)
 
         db.use {
             db.execSQL(
                 """
-                INSERT INTO feeds(id, title, url, custom_title, tag, notify, last_sync, response_hash)
-                VALUES(1, 'feed', 'http://url', '', '', 0, 0, 666)
+                INSERT INTO feeds(id, title, url, custom_title, tag, notify, last_sync, response_hash, fulltext_by_default, open_articles_with, alternate_id)
+                VALUES(1, 'feed', 'http://url', '', '', 0, 0, 666, 0, '', 0)
                 """.trimIndent(),
             )
 
             db.execSQL(
                 """
-                INSERT INTO feed_items(id, guid, title, plain_title, plain_snippet, unread, notified, feed_id, first_synced_time)
-                VALUES(8, 'http://item', 'title', 'ptitle', 'psnippet', 1, 0, 1, 0)
+                INSERT INTO feed_items(id, guid, title, plain_title, plain_snippet, unread, notified, feed_id, first_synced_time, primary_sort_time)
+                VALUES(8, 'http://item', 'title', 'ptitle', 'psnippet', 1, 0, 1, 0, 0)
                 """.trimIndent(),
             )
         }
 
-        db = testHelper.runMigrationsAndValidate(dbName, 12, true, MIGRATION_11_12)
+        db = testHelper.runMigrationsAndValidate(dbName, 16, true, MigrationFrom15To16)
 
         db
             .query(
                 """
-                SELECT primary_sort_time FROM feed_items
+                SELECT currently_syncing FROM feeds
                 """.trimIndent(),
             ).use {
                 assert(it.count == 1)

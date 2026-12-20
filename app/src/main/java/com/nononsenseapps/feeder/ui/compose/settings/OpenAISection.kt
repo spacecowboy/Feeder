@@ -201,6 +201,69 @@ fun OpenAISection(
 }
 
 @Composable
+fun SummaryApiSettingsContent(
+    state: OpenAISettingsState,
+    onEvent: (OpenAISettingsEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val section = OpenAISectionType.Summary
+    val sanitizedSettings = remember(section, state.settings) { section.sanitizeSettings(state.settings) }
+    var current by remember(state.settings) { mutableStateOf(sanitizedSettings) }
+    var provider by remember(state.settings) { mutableStateOf(AIProviderPreset.fromSettings(sanitizedSettings)) }
+    val context = LocalContext.current
+    val matchingModelsResult =
+        remember(current, state.modelsResult) {
+            state.modelsResult.takeIf { it.matches(current) } ?: OpenAIModelsState.None
+        }
+    val validationMessage =
+        remember(current, provider, matchingModelsResult, context) {
+            current.validationMessage(
+                provider = provider,
+                modelsResult = matchingModelsResult,
+                context = context,
+            )
+        }
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        OpenAISectionEdit(
+            info = stringResource(R.string.summary_api_settings_info),
+            modelsResult = matchingModelsResult,
+            current = current,
+            provider = provider,
+            section = section,
+            validationMessage = validationMessage,
+            preferredTranslationLanguage = "",
+            showModelsError = state.showModelsError,
+            onEvent = {
+                if (it is OpenAISettingsEvent.UpdateSettings) {
+                    current = it.settings
+                } else {
+                    onEvent(it)
+                }
+            },
+            onProviderChange = { selected ->
+                provider = selected
+                current = selected.applyTo(current)
+            },
+            onPreferredTranslationLanguageChange = {},
+            modifier = Modifier.fillMaxWidth(),
+            scrollEnabled = false,
+        )
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Button(
+                onClick = {
+                    onEvent(OpenAISettingsEvent.UpdateSettings(current))
+                },
+                enabled = validationMessage == null,
+            ) {
+                Text(text = stringResource(R.string.save))
+            }
+        }
+    }
+}
+
+@Composable
 fun TranslationApiSection(
     title: String,
     info: String,
@@ -286,6 +349,7 @@ private fun OpenAISectionEdit(
     onProviderChange: (AIProviderPreset) -> Unit,
     onPreferredTranslationLanguageChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    scrollEnabled: Boolean = true,
     localTranslationContent: @Composable () -> Unit = {},
 ) {
     val latestOnEvent by rememberUpdatedState(onEvent)
@@ -315,7 +379,7 @@ private fun OpenAISectionEdit(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     Column(
-        modifier = modifier.verticalScroll(scrollState),
+        modifier = if (scrollEnabled) modifier.verticalScroll(scrollState) else modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
@@ -690,7 +754,7 @@ private fun BergamotLanguagesOnlySwitch(
 }
 
 @Composable
-private fun preferredTranslationLanguageDescription(
+internal fun preferredTranslationLanguageDescription(
     provider: AIProviderPreset,
     selectedLanguage: TranslationLanguageOption?,
 ): String {
@@ -709,7 +773,7 @@ private fun preferredTranslationLanguageDescription(
     }
 }
 
-private data class TranslationLanguageOption(
+internal data class TranslationLanguageOption(
     val code: String,
     val name: String,
 ) {
@@ -722,7 +786,7 @@ private data class TranslationLanguageOption(
         }
 }
 
-private fun translationLanguageOptions(
+internal fun translationLanguageOptions(
     provider: AIProviderPreset,
     showOnlyBergamotLanguages: Boolean,
 ): List<TranslationLanguageOption> {
@@ -740,7 +804,7 @@ private fun translationLanguageOptions(
     }
 }
 
-private fun translationLanguageOption(
+internal fun translationLanguageOption(
     provider: AIProviderPreset,
     language: String,
 ): TranslationLanguageOption? {
@@ -770,7 +834,7 @@ private fun translationLanguageOption(
     return null
 }
 
-private fun isoLanguageOptions(): List<TranslationLanguageOption> =
+internal fun isoLanguageOptions(): List<TranslationLanguageOption> =
     Locale
         .getISOLanguages()
         .mapNotNull { code ->
@@ -783,7 +847,7 @@ private fun isoLanguageOptions(): List<TranslationLanguageOption> =
         }.distinctBy { it.code.lowercase(Locale.ROOT) }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, TranslationLanguageOption::name))
 
-private fun deepLTargetLanguageOptions(): List<TranslationLanguageOption> =
+internal fun deepLTargetLanguageOptions(): List<TranslationLanguageOption> =
     listOf(
         TranslationLanguageOption("ACE", "Acehnese"),
         TranslationLanguageOption("AF", "Afrikaans"),
@@ -1093,7 +1157,7 @@ private fun OpenAIModelsStatus(
     }
 }
 
-private enum class AIProviderPreset(
+internal enum class AIProviderPreset(
     val titleRes: Int,
     val supportsSummary: Boolean,
     val supportsTranslation: Boolean,
@@ -1148,6 +1212,8 @@ private enum class AIProviderPreset(
         endpoint = "",
     ),
     ;
+
+    fun toSettings(existing: OpenAISettings): OpenAISettings = applyTo(existing)
 
     fun applyTo(settings: OpenAISettings): OpenAISettings =
         when (this) {
@@ -1261,7 +1327,7 @@ private fun TranslationApiSectionEditPreview() {
     )
 }
 
-private fun OpenAISettings.validationMessage(
+internal fun OpenAISettings.validationMessage(
     provider: AIProviderPreset,
     modelsResult: OpenAIModelsState,
     context: Context,
@@ -1324,7 +1390,7 @@ private fun OpenAISettings.validationMessage(
     }
 }
 
-private fun OpenAIModelsState.matches(settings: OpenAISettings): Boolean =
+internal fun OpenAIModelsState.matches(settings: OpenAISettings): Boolean =
     when (this) {
         is OpenAIModelsState.Error -> this.settings == settings
         is OpenAIModelsState.Loading -> this.settings == settings

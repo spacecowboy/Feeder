@@ -515,7 +515,7 @@ class Repository(
         readTimeBeforeMinReadTime: Boolean = false,
     ) {
         minReadTime.value.let { minReadTimeValue ->
-            if (readTimeBeforeMinReadTime && minReadTimeValue.isAfter(Instant.EPOCH)) {
+            if (readTimeBeforeMinReadTime && feedListFilter.value.recentlyRead && minReadTimeValue.isAfter(Instant.EPOCH)) {
                 // If read time is not EPOCH, one second before so swipe can get rid of it
                 feedItemStore.markAsReadAndNotifiedAndOverwriteReadTime(
                     itemId,
@@ -895,6 +895,12 @@ class Repository(
 
     fun setSyncWorkerRunning(running: Boolean) {
         sessionStore.setSyncWorkerRunning(running)
+    }
+
+    val lastSyncOutcome: StateFlow<SyncOutcome?> = sessionStore.lastSyncOutcome
+
+    fun setLastSyncOutcome(outcome: SyncOutcome?) {
+        sessionStore.setLastSyncOutcome(outcome)
     }
 
     val isSyncChainConfigured: Boolean

@@ -2,6 +2,7 @@ package com.nononsenseapps.feeder.util
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import java.net.URLEncoder
 
@@ -22,13 +23,9 @@ fun currentlyCharging(context: Context): Boolean {
 
 fun currentlyConnected(context: Context): Boolean {
     val connManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager?
-
-    val net = connManager?.activeNetwork
-
-    @Suppress("DEPRECATION")
-    val netInfo = connManager?.getNetworkInfo(net)
-    @Suppress("DEPRECATION")
-    return netInfo != null && netInfo.isConnected
+    val net = connManager?.activeNetwork ?: return false
+    val capabilities = connManager.getNetworkCapabilities(net) ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }
 
 fun String.urlEncode(): String = URLEncoder.encode(this, "UTF-8")

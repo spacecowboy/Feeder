@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MigrationFrom14To15 {
+class TestMigrationFrom13To14 {
     private val dbName = "testDb"
 
     @Rule
@@ -26,14 +26,14 @@ class MigrationFrom14To15 {
         )
 
     @Test
-    fun migrate14to15() {
-        var db = testHelper.createDatabase(dbName, 14)
+    fun migrate13to14() {
+        var db = testHelper.createDatabase(dbName, 13)
 
         db.use {
             db.execSQL(
                 """
-                INSERT INTO feeds(id, title, url, custom_title, tag, notify, last_sync, response_hash, fulltext_by_default, open_articles_with)
-                VALUES(1, 'feed', 'http://url', '', '', 0, 0, 666, 0, '')
+                INSERT INTO feeds(id, title, url, custom_title, tag, notify, last_sync, response_hash, fulltext_by_default)
+                VALUES(1, 'feed', 'http://url', '', '', 0, 0, 666, 0)
                 """.trimIndent(),
             )
 
@@ -45,12 +45,12 @@ class MigrationFrom14To15 {
             )
         }
 
-        db = testHelper.runMigrationsAndValidate(dbName, 15, true, MIGRATION_14_15)
+        db = testHelper.runMigrationsAndValidate(dbName, 14, true, MigrationFrom13To14)
 
         db
             .query(
                 """
-                SELECT alternate_id FROM feeds
+                SELECT open_articles_with FROM feeds
                 """.trimIndent(),
             ).use {
                 assert(it.count == 1)

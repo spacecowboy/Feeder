@@ -3,7 +3,7 @@ package com.nononsenseapps.feeder.ui.compose.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,14 +45,14 @@ fun TranslationProgressContent(
             style = MaterialTheme.typography.bodySmall,
         )
         if (progress.isIndeterminate) {
-            LinearProgressIndicator(
+            LinearWavyProgressIndicator(
                 modifier =
                     Modifier
                         .padding(top = 8.dp)
                         .fillMaxWidth(),
             )
         } else {
-            LinearProgressIndicator(
+            LinearWavyProgressIndicator(
                 progress = { progress.fraction },
                 modifier =
                     Modifier

@@ -1,20 +1,19 @@
 package com.nononsenseapps.feeder.ui.compose.navigation
 
-import androidx.navigation.NavController
+import android.net.Uri
 import com.nononsenseapps.feeder.db.room.ID_ALL_FEEDS
 import com.nononsenseapps.feeder.util.DEEP_LINK_BASE_URI
 import io.mockk.MockKAnnotations
 import io.mockk.impl.annotations.MockK
 import io.mockk.verify
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
-@Ignore
 class FeedDestinationTest {
     @MockK
-    private lateinit var navController: NavController
+    private lateinit var navigator: Navigator
 
     @Before
     fun setup() {
@@ -22,68 +21,36 @@ class FeedDestinationTest {
     }
 
     @Test
-    fun feedHasCorrectRoute() {
-        assertEquals(
-            "feed?id={id}&tag={tag}",
-            FeedDestination.route,
-        )
+    fun feedDeepLinkParsesIdAndTag() {
+        val route = deepLinkToRoute(Uri.parse("$DEEP_LINK_BASE_URI/feed?id=6&tag=foo+bar%2Bcop"))
+        assertEquals(FeedRoute(id = 6L, tag = "foo bar+cop"), route)
     }
 
     @Test
-    fun feedHasCorrectDeeplinks() {
-        assertEquals(
-            listOf(
-                "$DEEP_LINK_BASE_URI/feed?id={id}&tag={tag}",
-            ),
-            FeedDestination.deepLinks.map { it.uriPattern },
-        )
+    fun feedDeepLinkDefaultsWhenParamsMissing() {
+        val route = deepLinkToRoute(Uri.parse("$DEEP_LINK_BASE_URI/feed"))
+        assertEquals(FeedRoute(), route)
+    }
+
+    @Test
+    fun feedDeepLinkRejectsWrongHost() {
+        val route = deepLinkToRoute(Uri.parse("https://example.com/feed?id=6"))
+        assertNull(route)
     }
 
     @Test
     fun feedNavigateDefaults() {
-        FeedDestination.navigate(
-            navController,
-        )
-
-        verify {
-            navController.navigate("feed")
-        }
-    }
-
-    @Test
-    fun feedNavigateId() {
-        FeedDestination.navigate(
-            navController,
-            feedId = 6L,
-        )
-
-        verify {
-            navController.navigate("feed?id=6")
-        }
-    }
-
-    @Test
-    fun feedNavigateTag() {
-        FeedDestination.navigate(
-            navController,
-            tag = "foo bar+cop",
-        )
-
-        verify {
-            navController.navigate("feed?tag=foo+bar%2Bcop")
-        }
+        FeedDestination.navigate(navigator)
+        verify { navigator.navigate(FeedRoute()) }
     }
 
     @Test
     fun feedNavigateIdAndTag() {
         FeedDestination.navigate(
-            navController,
+            navigator = navigator,
             feedId = ID_ALL_FEEDS,
             tag = "foo bar+cop",
         )
-
-        verify {
-            navController.navigate("feed?id=-10&tag=foo+bar%2Bcop")
-        }
+        verify { navigator.navigate(FeedRoute(id = ID_ALL_FEEDS, tag = "foo bar+cop")) }
     }
 }

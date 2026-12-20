@@ -158,12 +158,18 @@ class ReadAloudPlaybackTest {
                     delay(500)
                     assertTrue(holder.progress.value.preparationProgress != null || holder.progress.value.isDurationEstimated)
                     @Suppress("DEPRECATION")
-                    val service =
-                        app
-                            .getSystemService(ActivityManager::class.java)
-                            .getRunningServices(Int.MAX_VALUE)
-                            .first { service -> service.service.className == ReadAloudService::class.java.name }
-                    assertTrue(service.foreground)
+                    withTimeout(5000) {
+                        while (
+                            app
+                                .getSystemService(ActivityManager::class.java)
+                                .getRunningServices(Int.MAX_VALUE)
+                                .none { service ->
+                                    service.service.className == ReadAloudService::class.java.name && service.foreground
+                                }
+                        ) {
+                            delay(50)
+                        }
+                    }
                     val future =
                         withContext(Dispatchers.Main) {
                             MediaController.Builder(app, SessionToken(app, ComponentName(app, ReadAloudService::class.java))).buildAsync()

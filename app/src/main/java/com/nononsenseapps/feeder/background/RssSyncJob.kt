@@ -75,6 +75,10 @@ fun runOnceRssSync(
     val context: Application by di.instance()
     val jobScheduler: JobScheduler? = context.getSystemService()
 
+    // A new refresh is being requested; hide any outcome from the previous one until this
+    // sync reports back.
+    repository.setLastSyncOutcome(null)
+
     if (jobScheduler == null) {
         Log.e(RssSyncJob.LOG_TAG, "JobScheduler not available")
         return

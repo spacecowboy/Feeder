@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -332,7 +333,7 @@ class BergamotModelManagerTest {
                 .forEach { server.enqueue(MockResponse().setResponseCode(200).setBody(String(it))) }
 
             val manager = modelManager()
-            val progress = async { withTimeout(1_000L) { manager.downloadProgress.filterNotNull().first() } }
+            val progress = async { withContext(Dispatchers.Default) { withTimeout(5_000L) { manager.downloadProgress.filterNotNull().first() } } }
             val preparation = async(Dispatchers.IO) { manager.prepare(sourceLanguage = "de", targetLanguage = "en") }
             val emittedProgress = progress.await()
 

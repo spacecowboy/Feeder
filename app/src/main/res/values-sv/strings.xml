@@ -87,7 +87,7 @@
     <string name="sort_newest_first">Senaste först</string>
     <string name="sort_oldest_first">Äldst först</string>
     <string name="sort">Ordna efter</string>
-    <string name="send_bug_report">Skicka fel rapport</string>
+    <string name="send_bug_report">Skicka felrapport</string>
     <string name="no_email_client">Kunde inte öppna e-postklient</string>
     <string name="touch_to_play_video">Tryck för att spela upp video</string>
     <string name="javascript">JavaScript</string>
@@ -356,7 +356,7 @@
     <string name="apply_blocklist_to_links">Applicera på länkar</string>
     <string name="filters">Filter</string>
     <string name="use_in_app_audio_player">Spela ljudlänkar med inbyggd spelare</string>
-    <string name="use_in_app_audio_player_description">Öppnar länkar med din standard-app om avstängd</string>
+    <string name="use_in_app_audio_player_description">Länkar kommer öppnas med din standard-ljudspelare</string>
     <string name="justify_article_text">Marginaljustera artikeltext</string>
     <string name="justify_article_text_description">Justera artikelstyckena mot både vänster- och högerkanten</string>
     <string name="trust_all_certificates">Lita på alla certifikat</string>
@@ -419,4 +419,18 @@
     <string name="image_load_failed">Kunde inte läsa in bilden</string>
     <string name="image_retry">Försök igen</string>
     <string name="image_close">Stäng bild</string>
+    <string name="appearance">Utseeende</string>
+  <string name="audio_files">Ljudfiler</string>
+  <string name="marking_as_read">Läsmarkering</string>
+  <string name="marking_as_read_anywhere_description">Att svepa från var som helst kan störa andra UI-element.</string>
+  <string name="articles">Artiklar</string>
+  <string name="open">Öppna</string>
+  <string name="use_detect_language_disabled_description">Appens språk kommer att användas</string>
+  <string name="notifications">Notifieringar</string>
+  <string name="apply_filter_description">Filter appliceras alltid på titlar</string>
+  <string name="translation">Översättning</string>
+  <string name="max_feed_items_description">Feeder kommer alltid att behålla åtminstone så många artiklar som finns i flödet</string>
+  <string name="battery_optimization_on_description">Android bestämmer när Feeder får lov att synka</string>
+  <string name="azure_description">Endast nödvändigt för Azure-specifika modeller</string>
+  <string name="deepl_automatic_endpoint">URL väljs automatiskt med hjälp av nyckeln</string>
 </resources>
