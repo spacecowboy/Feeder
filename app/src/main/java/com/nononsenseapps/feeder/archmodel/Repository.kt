@@ -146,6 +146,7 @@ class Repository(
         newTag: String,
     ) {
         feedStore.renameTag(oldTag, newTag)
+        sessionStore.renameExpandedTag(oldTag, newTag)
         val (currentFeedId, currentTag) = currentFeedAndTag.value
         if (currentFeedId == ID_UNSET && currentTag == oldTag) {
             setCurrentFeedAndTag(ID_UNSET, newTag)
@@ -675,6 +676,8 @@ class Repository(
     fun ensurePeriodicSyncConfigured() {
         schedulePeriodicRssSync(di = di, replace = false)
     }
+
+    fun getFeedFlow(feedId: Long): Flow<Feed?> = feedStore.loadFeedFlow(feedId)
 
     fun getFeedsItemsWithDefaultFullTextNeedingDownload(): Flow<List<FeedItemIdWithLink>> = feedItemStore.getFeedsItemsWithDefaultFullTextNeedingDownload()
 
