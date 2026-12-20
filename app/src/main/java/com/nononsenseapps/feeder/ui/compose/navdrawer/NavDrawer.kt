@@ -3,9 +3,9 @@ package com.nononsenseapps.feeder.ui.compose.navdrawer
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,26 +28,26 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.minimumInteractiveComponentSize
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -64,8 +64,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
@@ -84,7 +84,6 @@ import com.nononsenseapps.feeder.ui.compose.material3.DismissibleNavigationDrawe
 import com.nononsenseapps.feeder.ui.compose.material3.DrawerState
 import com.nononsenseapps.feeder.ui.compose.utils.onKeyEventLikeEscape
 import com.nononsenseapps.feeder.util.logDebug
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
@@ -93,8 +92,9 @@ fun ScreenWithNavDrawer(
     feedsAndTags: LazyPagingItems<FeedUnreadCount>,
     onToggleTagExpansion: (String) -> Unit,
     onDrawerItemSelect: (Long, String) -> Unit,
-    onLongPressFeed: (Long, String) -> Unit,
-    onLongPressTag: (String) -> Unit,
+    onEditFeed: (Long) -> Unit,
+    onDeleteFeed: (Long) -> Unit,
+    onRenameTag: (String) -> Unit,
     onAddFeed: () -> Unit,
     drawerState: DrawerState,
     focusRequester: FocusRequester,
@@ -131,8 +131,9 @@ fun ScreenWithNavDrawer(
                             drawerState.close()
                         }
                     },
-                    onLongPressFeed = onLongPressFeed,
-                    onLongPressTag = onLongPressTag,
+                    onEditFeed = onEditFeed,
+                    onDeleteFeed = onDeleteFeed,
+                    onRenameTag = onRenameTag,
                     onAddFeed = onAddFeed,
                     modifier =
                         Modifier
@@ -144,15 +145,16 @@ fun ScreenWithNavDrawer(
     )
 }
 
-@ExperimentalAnimationApi
+@OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun ListOfFeedsAndTags(
     feedsAndTags: LazyPagingItems<FeedUnreadCount>,
     onToggleTagExpansion: (String) -> Unit,
     state: LazyListState,
     onItemClick: (FeedIdTag) -> Unit,
-    onLongPressFeed: (Long, String) -> Unit,
-    onLongPressTag: (String) -> Unit,
+    onEditFeed: (Long) -> Unit = {},
+    onDeleteFeed: (Long) -> Unit = {},
+    onRenameTag: (String) -> Unit = {},
     onAddFeed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -294,7 +296,7 @@ fun ListOfFeedsAndTags(
                             title = item.tag,
                             shape = shape,
                             onItemClick = { onItemClick(item) },
-                            onLongClick = { onLongPressTag(item.tag) },
+                            onRename = { onRenameTag(item.tag) },
                         )
                     }
 
@@ -305,7 +307,9 @@ fun ListOfFeedsAndTags(
                             imageUrl = item.imageUrl?.toString(),
                             shape = shape,
                             onItemClick = { onItemClick(item) },
-                            onLongClick = { onLongPressFeed(item.id, item.displayTitle) },
+                            feedId = item.id,
+                            onEdit = onEditFeed,
+                            onDelete = onDeleteFeed,
                         )
                     }
 
@@ -316,7 +320,9 @@ fun ListOfFeedsAndTags(
                             imageUrl = item.imageUrl?.toString(),
                             shape = shape,
                             onItemClick = { onItemClick(item) },
-                            onLongClick = { onLongPressFeed(item.id, item.displayTitle) },
+                            feedId = item.id,
+                            onEdit = onEditFeed,
+                            onDelete = onDeleteFeed,
                         )
                     }
                 }
@@ -357,7 +363,7 @@ enum class ContentType {
     TopLevelFeed,
 }
 
-@ExperimentalAnimationApi
+@OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
 @Preview(showBackground = true)
 @Composable
 private fun ExpandableTag(
@@ -366,7 +372,7 @@ private fun ExpandableTag(
     expanded: Boolean = true,
     onToggleExpansion: (String) -> Unit = {},
     onItemClick: () -> Unit = {},
-    onLongClick: () -> Unit = {},
+    onRename: (String) -> Unit = {},
     shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) {
     val angle: Float by animateFloatAsState(
@@ -379,106 +385,84 @@ private fun ExpandableTag(
     val expandedLabel = stringResource(id = R.string.expanded_tag)
     val contractedLabel = stringResource(id = R.string.contracted_tag)
 
-    val scope = rememberCoroutineScope()
+    var showMenu by remember { mutableStateOf(false) }
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .padding(horizontal = 8.dp)
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .clickable(onClick = onItemClick)
-                .then(
-                    Modifier.pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val down = awaitFirstDown()
-                                var longPressFired = false
-                                var cancelled = false
-                                val slop = 8.dp.toPx()
-                                val startX = down.position.x
-                                val startY = down.position.y
-                                val longPressJob =
-                                    scope.launch {
-                                        delay(500L)
-                                        if (!cancelled) {
-                                            longPressFired = true
-                                            down.consume()
-                                            onLongClick()
-                                        }
-                                    }
-                                while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Main)
-                                    if (longPressFired) {
-                                        event.changes.forEach { it.consume() }
-                                    }
-                                    event.changes.forEach { change ->
-                                        if (!cancelled && change.pressed) {
-                                            val dx = change.position.x - startX
-                                            val dy = change.position.y - startY
-                                            if (dx * dx + dy * dy > slop * slop) {
-                                                cancelled = true
-                                                longPressJob.cancel()
-                                            }
-                                        }
-                                    }
-                                    if (event.changes.none { it.pressed }) break
-                                }
-                                longPressJob.cancel()
-                            }
-                        }
-                    },
-                ).padding(top = 2.dp, bottom = 2.dp, start = 12.dp, end = 16.dp)
-                .fillMaxWidth()
-                .height(48.dp)
-                .safeSemantics(mergeDescendants = true) {
-                    stateDescription =
-                        if (expanded) expandedLabel else contractedLabel
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(toggleExpandLabel) {
-                                onToggleExpansion(title)
-                                true
-                            },
-                        )
-                },
-    ) {
-        ExpandArrow(
-            degrees = angle,
-            onClick = { onToggleExpansion(title) },
-        )
-        Box(
+    Box {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
-                    .fillMaxHeight()
-                    .weight(1.0f, fill = true),
+                    .padding(horizontal = 8.dp)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .combinedClickable(
+                        onClick = onItemClick,
+                        onLongClick = { showMenu = true },
+                    ).padding(top = 2.dp, bottom = 2.dp, start = 12.dp, end = 16.dp)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .safeSemantics(mergeDescendants = true) {
+                        stateDescription =
+                            if (expanded) expandedLabel else contractedLabel
+                        customActions =
+                            listOf(
+                                CustomAccessibilityAction(toggleExpandLabel) {
+                                    onToggleExpansion(title)
+                                    true
+                                },
+                            )
+                    },
         ) {
-            Text(
-                text = title,
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.CenterStart),
+            ExpandArrow(
+                degrees = angle,
+                onClick = { onToggleExpansion(title) },
             )
-        }
-        if (unreadCount > 0) {
-            val unreadLabel =
-                LocalContext.current.resources.getQuantityString(
-                    R.plurals.n_unread_articles,
-                    unreadCount,
-                    unreadCount,
-                )
-            Text(
-                text = "%d".format(LocalConfiguration.current.locales[0], unreadCount),
-                maxLines = 1,
+            Box(
                 modifier =
                     Modifier
-                        .semantics {
-                            contentDescription = unreadLabel
-                        },
+                        .fillMaxHeight()
+                        .weight(1.0f, fill = true),
+            ) {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.CenterStart),
+                )
+            }
+            if (unreadCount > 0) {
+                val unreadLabel =
+                    LocalContext.current.resources.getQuantityString(
+                        R.plurals.n_unread_articles,
+                        unreadCount,
+                        unreadCount,
+                    )
+                Text(
+                    text = "%d".format(LocalConfiguration.current.locales[0], unreadCount),
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .semantics {
+                                contentDescription = unreadLabel
+                            },
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = showMenu,
+            onDismissRequest = { showMenu = false },
+            offset = DpOffset(40.dp, 0.dp),
+        ) {
+            DropdownMenuItem(
+                onClick = {
+                    showMenu = false
+                    onRename(title)
+                },
+                text = { Text(stringResource(R.string.rename_tag)) },
             )
         }
     }
@@ -492,7 +476,7 @@ private fun ExpandArrow(
     IconButton(onClick = onClick, modifier = Modifier.clearAndSetSemantics { }) {
         Icon(
             Icons.Filled.ExpandLess,
-            contentDescription = stringResource(id = R.string.toggle_tag_expansion),
+            contentDescription = stringResource(R.string.toggle_tag_expansion),
             modifier = Modifier.rotate(degrees = degrees),
         )
     }
@@ -521,6 +505,7 @@ private fun SavedArticles(
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Preview(showBackground = true)
 @Composable
 private fun TopLevelFeed(
@@ -528,18 +513,23 @@ private fun TopLevelFeed(
     unreadCount: Int = 99,
     onItemClick: () -> Unit = {},
     imageUrl: String? = null,
-    onLongClick: () -> Unit = {},
+    feedId: Long = 1L,
+    onEdit: (Long) -> Unit = {},
+    onDelete: (Long) -> Unit = {},
     shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) = Feed(
     title = title,
     imageUrl = imageUrl,
     unreadCount = unreadCount,
     onItemClick = onItemClick,
-    onLongClick = onLongClick,
+    feedId = feedId,
+    onEdit = onEdit,
+    onDelete = onDelete,
     shape = shape,
     longPressEnabled = true,
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Preview(showBackground = true)
 @Composable
 private fun ChildFeed(
@@ -547,7 +537,9 @@ private fun ChildFeed(
     imageUrl: String? = null,
     unreadCount: Int = 99,
     onItemClick: () -> Unit = {},
-    onLongClick: () -> Unit = {},
+    feedId: Long = 1L,
+    onEdit: (Long) -> Unit = {},
+    onDelete: (Long) -> Unit = {},
     shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) {
     Feed(
@@ -555,7 +547,9 @@ private fun ChildFeed(
         imageUrl = imageUrl,
         unreadCount = unreadCount,
         onItemClick = onItemClick,
-        onLongClick = onLongClick,
+        feedId = feedId,
+        onEdit = onEdit,
+        onDelete = onDelete,
         shape = shape,
         longPressEnabled = true,
     )
@@ -592,129 +586,118 @@ private fun AllFeeds(
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Feed(
     title: String,
     image: (@Composable () -> Unit),
     unreadCount: Int,
     onItemClick: () -> Unit,
-    onLongClick: () -> Unit = {},
+    feedId: Long = ID_UNSET,
+    onEdit: (Long) -> Unit = {},
+    onDelete: (Long) -> Unit = {},
     shape: RoundedCornerShape = RoundedCornerShape(12.dp),
     longPressEnabled: Boolean = false,
 ) {
-    val scope = rememberCoroutineScope()
+    var showMenu by remember { mutableStateOf(false) }
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .padding(horizontal = 8.dp)
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .clickable(onClick = onItemClick)
-                .then(
-                    if (longPressEnabled) {
-                        Modifier.pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val down = awaitFirstDown()
-                                    var longPressFired = false
-                                    var cancelled = false
-                                    val slop = 8.dp.toPx()
-                                    val startX = down.position.x
-                                    val startY = down.position.y
-                                    val longPressJob =
-                                        scope.launch {
-                                            delay(500L)
-                                            if (!cancelled) {
-                                                longPressFired = true
-                                                down.consume()
-                                                onLongClick()
-                                            }
-                                        }
-                                    while (true) {
-                                        val event = awaitPointerEvent(PointerEventPass.Main)
-                                        if (longPressFired) {
-                                            event.changes.forEach { it.consume() }
-                                        }
-                                        event.changes.forEach { change ->
-                                            if (!cancelled && change.pressed) {
-                                                val dx = change.position.x - startX
-                                                val dy = change.position.y - startY
-                                                if (dx * dx + dy * dy > slop * slop) {
-                                                    cancelled = true
-                                                    longPressJob.cancel()
-                                                }
-                                            }
-                                        }
-                                        if (event.changes.none { it.pressed }) break
-                                    }
-                                    longPressJob.cancel()
-                                }
-                            }
-                        }
-                    } else {
+    Box {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier
+                    .padding(horizontal = 8.dp)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .combinedClickable(
+                        onClick = onItemClick,
+                        onLongClick = { if (longPressEnabled) showMenu = true },
+                    ).padding(
+                        start = 12.dp,
+                        end = 16.dp,
+                        top = 2.dp,
+                        bottom = 2.dp,
+                    ).fillMaxWidth()
+                    .height(48.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .minimumInteractiveComponentSize(),
+            ) {
+                image()
+            }
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxHeight()
+                        .weight(1.0f, fill = true),
+            ) {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    modifier =
                         Modifier
-                    },
-                ).padding(
-                    start = 12.dp,
-                    end = 16.dp,
-                    top = 2.dp,
-                    bottom = 2.dp,
-                ).fillMaxWidth()
-                .height(48.dp),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier =
-                Modifier
-                    .minimumInteractiveComponentSize(),
-        ) {
-            image()
-        }
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxHeight()
-                    .weight(1.0f, fill = true),
-        ) {
-            Text(
-                text = title,
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.CenterStart),
-            )
-        }
-        if (unreadCount > 0) {
-            val unreadLabel =
-                LocalContext.current.resources.getQuantityString(
-                    R.plurals.n_unread_articles,
-                    unreadCount,
-                    unreadCount,
+                            .fillMaxWidth()
+                            .align(Alignment.CenterStart),
                 )
-            Text(
-                text = "%d".format(LocalConfiguration.current.locales[0], unreadCount),
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .semantics {
-                            contentDescription = unreadLabel
-                        },
-            )
+            }
+            if (unreadCount > 0) {
+                val unreadLabel =
+                    LocalContext.current.resources.getQuantityString(
+                        R.plurals.n_unread_articles,
+                        unreadCount,
+                        unreadCount,
+                    )
+                Text(
+                    text = "%d".format(LocalConfiguration.current.locales[0], unreadCount),
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .semantics {
+                                contentDescription = unreadLabel
+                            },
+                )
+            }
+        }
+
+        if (longPressEnabled) {
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                offset = DpOffset(40.dp, 0.dp),
+            ) {
+                DropdownMenuItem(
+                    onClick = {
+                        showMenu = false
+                        onEdit(feedId)
+                    },
+                    text = { Text(stringResource(R.string.edit_feed)) },
+                )
+                DropdownMenuItem(
+                    onClick = {
+                        showMenu = false
+                        onDelete(feedId)
+                    },
+                    text = { Text(stringResource(R.string.delete_feed)) },
+                )
+            }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Feed(
     title: String,
     imageUrl: String?,
     unreadCount: Int,
     onItemClick: () -> Unit,
-    onLongClick: () -> Unit = {},
+    feedId: Long = ID_UNSET,
+    onEdit: (Long) -> Unit = {},
+    onDelete: (Long) -> Unit = {},
     shape: RoundedCornerShape = RoundedCornerShape(12.dp),
     longPressEnabled: Boolean = false,
 ) {
@@ -722,7 +705,9 @@ private fun Feed(
         title = title,
         unreadCount = unreadCount,
         onItemClick = onItemClick,
-        onLongClick = onLongClick,
+        feedId = feedId,
+        onEdit = onEdit,
+        onDelete = onDelete,
         shape = shape,
         longPressEnabled = longPressEnabled,
         image =
@@ -756,110 +741,4 @@ private fun Feed(
                 }
             },
     )
-}
-
-// ─── Long-press action dialogs ───────────────────────────────────────────────
-
-@Composable
-fun FeedLongPressDialog(
-    title: String,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val shape = RoundedCornerShape(24.dp)
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(20.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Button(
-                        onClick = onDelete,
-                        modifier = Modifier.weight(1f),
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError,
-                            ),
-                    ) {
-                        Text(stringResource(R.string.delete_feed))
-                    }
-                    Button(
-                        onClick = onEdit,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.edit_feed))
-                    }
-                }
-                Row(
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Button(
-                        onClick = onDismiss,
-                    ) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun TagLongPressDialog(
-    title: String,
-    onRename: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val shape = RoundedCornerShape(24.dp)
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(20.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Button(
-                        onClick = onRename,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.rename_tag))
-                    }
-                }
-                Row(
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Button(
-                        onClick = onDismiss,
-                    ) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                }
-            }
-        }
-    }
 }
