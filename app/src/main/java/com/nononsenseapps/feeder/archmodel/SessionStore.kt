@@ -24,6 +24,15 @@ class SessionStore {
     private val _expandedTags = MutableStateFlow(emptySet<String>())
     val expandedTags: StateFlow<Set<String>> = _expandedTags.asStateFlow()
 
+    fun renameExpandedTag(
+        oldTag: String,
+        newTag: String,
+    ) {
+        _expandedTags.update { current ->
+            if (oldTag in current) (current - oldTag) + newTag else current
+        }
+    }
+
     fun toggleTagExpansion(tag: String) {
         _expandedTags.update {
             if (tag in expandedTags.value) {
