@@ -81,6 +81,8 @@ class FeedStore(
             feedDao.getPagedNavDrawerItems(expandedTags)
         }.flow
 
+    fun loadFeedFlow(feedId: Long): Flow<Feed?> = feedDao.loadFeedFlow(feedId)
+
     fun getFeedTitles(
         feedId: Long,
         tag: String,
