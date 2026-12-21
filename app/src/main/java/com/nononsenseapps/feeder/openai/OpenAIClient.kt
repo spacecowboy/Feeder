@@ -45,6 +45,7 @@ private fun OpenAISettings.toOpenAIConfig(): OpenAIConfig =
         timeout = Timeout(socket = timeoutSeconds.coerceIn(30, 600).seconds),
         logging = LoggingConfig(logLevel = LogLevel.Headers, sanitize = !BuildConfig.DEBUG),
         host = toOpenAIHost(withAzureDeploymentId = false),
+        headers = if (isPerplexity) mapOf("X-Pplx-Integration" to "feeder") else emptyMap(),
         httpClientConfig = {
             if (isAzure) {
                 install(HttpSend)
