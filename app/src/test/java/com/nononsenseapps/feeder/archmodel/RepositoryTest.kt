@@ -341,6 +341,36 @@ class RepositoryTest : DIAware {
     }
 
     @Test
+    fun markAllAsReadWhileSearchingOnlyMarksSearchResults() {
+        val cutoff = Instant.parse("2025-01-01T12:00:00Z")
+        val filter = PrefsFeedListFilter(saved = false, recentlyRead = true, read = false)
+        every { settingsStore.minReadTime } returns MutableStateFlow(cutoff)
+        every { settingsStore.feedListFilter } returns MutableStateFlow(filter)
+
+        runBlocking {
+            repository.markAllAsReadInFeedOrTag(5L, "foo", search = "bar")
+        }
+
+        coVerify {
+            feedItemStore.markAllAsReadWithSearch(
+                feedId = 5L,
+                tag = "foo",
+                filter = filter,
+                search = "bar",
+                minReadTime = cutoff,
+            )
+        }
+        coVerify(exactly = 0) {
+            feedItemStore.markAllAsReadInFeed(any())
+            feedItemStore.markAllAsReadInTag(any())
+            feedItemStore.markAllAsRead()
+        }
+        verify {
+            settingsStore.setMinReadTime(any())
+        }
+    }
+
+    @Test
     fun getScreenTitleForCurrentFeedOrTagAll() {
         val result =
             runBlocking {

@@ -601,8 +601,18 @@ class Repository(
     suspend fun markAllAsReadInFeedOrTag(
         feedId: Long,
         tag: String,
+        search: String = "",
     ) {
         when {
+            // Only mark the search results which are visible in the list
+            search.isNotEmpty() ->
+                feedItemStore.markAllAsReadWithSearch(
+                    feedId = feedId,
+                    tag = tag,
+                    filter = feedListFilter.value,
+                    search = search,
+                    minReadTime = minReadTime.value,
+                )
             feedId > ID_UNSET -> feedItemStore.markAllAsReadInFeed(feedId)
             tag.isNotBlank() -> feedItemStore.markAllAsReadInTag(tag)
             else -> feedItemStore.markAllAsRead()

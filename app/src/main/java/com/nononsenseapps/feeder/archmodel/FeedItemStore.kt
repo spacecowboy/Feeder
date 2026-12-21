@@ -237,10 +237,45 @@ class FeedItemStore(
             append(")\n")
         }
 
-        // Room does not support writable raw queries
+        executeRawUpdate(queryString.toString(), args)
+    }
+
+    suspend fun markAllAsReadWithSearch(
+        feedId: Long,
+        tag: String,
+        filter: FeedListFilter,
+        search: String,
+        minReadTime: Instant,
+    ) {
+        val queryString = StringBuilder()
+        val args = mutableListOf<Any?>()
+
+        queryString.apply {
+            append("UPDATE feed_items SET read_time = coalesce(read_time, ?), notified = 1\n").also {
+                args.add(Instant.now().toEpochMilli())
+            }
+            append("WHERE id IN (\n")
+
+            append("SELECT feed_items.id FROM feed_items\n")
+            append("LEFT JOIN feeds ON feed_items.feed_id = feeds.id\n")
+            append("WHERE\n")
+            rawQueryFilter(filter, search, args, minReadTime, feedId, tag)
+
+            // where id in (
+            append(")\n")
+        }
+
+        executeRawUpdate(queryString.toString(), args)
+    }
+
+    // Room does not support writable raw queries
+    private suspend fun executeRawUpdate(
+        query: String,
+        args: List<Any?>,
+    ) {
         withContext(Dispatchers.IO) {
             appDatabase.openHelper.writableDatabase.execSQL(
-                queryString.toString(),
+                query,
                 args.toTypedArray(),
             )
             appDatabase.invalidationTracker.refreshVersionsAsync()
