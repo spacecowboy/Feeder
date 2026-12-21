@@ -3,6 +3,7 @@ package com.nononsenseapps.feeder.model.gofeed
 import com.nononsenseapps.feeder.model.EnclosureImage
 import com.nononsenseapps.feeder.model.MediaImage
 import com.nononsenseapps.feeder.model.ThumbnailImage
+import com.nononsenseapps.feeder.model.resolveAtomGofeedUrl
 import com.nononsenseapps.feeder.ui.text.HtmlToPlainTextConverter
 import com.nononsenseapps.feeder.util.findFirstImageInHtml
 import com.nononsenseapps.feeder.util.relativeLinkIntoAbsolute
@@ -15,6 +16,15 @@ class FeederGoItem(
     private val goItem: GoItem,
     private val feedAuthor: GoPerson?,
     private val feedBaseUrl: URL,
+    private val documentBaseUrl: URL = feedBaseUrl,
+    private val linkBaseUrl: URL = feedBaseUrl,
+    private val idBaseUrl: URL = feedBaseUrl,
+    private val contentBaseUrl: URL? = null,
+    private val contentBaseIsRelativeToDocument: Boolean = false,
+    private val baseIsRelativeToDocument: Boolean = false,
+    private val linkBaseIsRelativeToDocument: Boolean = baseIsRelativeToDocument,
+    private val idBaseIsRelativeToDocument: Boolean = baseIsRelativeToDocument,
+    private val enclosureBases: List<Pair<URL, Boolean>> = emptyList(),
 ) {
     val title: String? by lazy {
         goItem.title?.let {
@@ -58,16 +68,31 @@ class FeederGoItem(
     val snippet: String by lazy { plainContent.take(200) }
 
     val link: String? by lazy {
-        val rawLink =
-            goItem.link ?: goItem.guid?.takeIf { guid ->
+        val rawLink = goItem.link
+        if (rawLink != null) {
+            return@lazy resolveAtomGofeedUrl(
+                documentUrl = documentBaseUrl,
+                effectiveBase = linkBaseUrl,
+                baseIsRelativeToDocument = linkBaseIsRelativeToDocument,
+                rawUrl = rawLink,
+            )
+        }
+        goItem.guid
+            ?.takeIf { guid ->
                 try {
                     val uri = URI(guid)
                     uri.isAbsolute && (uri.scheme == "http" || uri.scheme == "https")
                 } catch (_: Exception) {
                     false
                 }
+            }?.let {
+                resolveAtomGofeedUrl(
+                    documentUrl = documentBaseUrl,
+                    effectiveBase = idBaseUrl,
+                    baseIsRelativeToDocument = idBaseIsRelativeToDocument,
+                    rawUrl = it,
+                )
             }
-        rawLink?.let { relativeLinkIntoAbsolute(feedBaseUrl, it) }
     }
 
     val updated: String?
@@ -80,7 +105,25 @@ class FeederGoItem(
         get() = goItem.author ?: feedAuthor
 
     val guid: String? by lazy {
-        (goItem.guid ?: goItem.link)?.let { relativeLinkIntoAbsolute(feedBaseUrl, it) }
+        when {
+            goItem.guid != null ->
+                resolveAtomGofeedUrl(
+                    documentUrl = documentBaseUrl,
+                    effectiveBase = idBaseUrl,
+                    baseIsRelativeToDocument = idBaseIsRelativeToDocument,
+                    rawUrl = goItem.guid,
+                )
+
+            goItem.link != null ->
+                resolveAtomGofeedUrl(
+                    documentUrl = documentBaseUrl,
+                    effectiveBase = linkBaseUrl,
+                    baseIsRelativeToDocument = linkBaseIsRelativeToDocument,
+                    rawUrl = goItem.link,
+                )
+
+            else -> null
+        }
     }
 
     val categories: List<String>?
@@ -88,6 +131,23 @@ class FeederGoItem(
 
     val enclosures: List<GoEnclosure>?
         get() = goItem.enclosures?.filterNotNull()
+
+    val resolvedEnclosures: List<GoEnclosure>? by lazy {
+        enclosures?.mapIndexed { index, enclosure ->
+            val (encBase, encRelative) = enclosureBases.getOrNull(index) ?: (feedBaseUrl to baseIsRelativeToDocument)
+            enclosure.copy(
+                url =
+                    enclosure.url?.let {
+                        resolveAtomGofeedUrl(
+                            documentUrl = documentBaseUrl,
+                            effectiveBase = encBase,
+                            baseIsRelativeToDocument = encRelative,
+                            rawUrl = it,
+                        )
+                    },
+            )
+        }
+    }
 
     val dublinCoreExt: GoDublinCoreExtension?
         get() = goItem.dublinCoreExt
@@ -120,12 +180,12 @@ class FeederGoItem(
                     }
                 }
 
-                enclosures?.forEach { enclosure ->
+                resolvedEnclosures?.forEach { enclosure ->
                     if (enclosure.type?.startsWith("image/") == true) {
                         enclosure.url?.let { url ->
                             yield(
                                 EnclosureImage(
-                                    url = relativeLinkIntoAbsolute(feedBaseUrl, url),
+                                    url = url,
                                     length = enclosure.length?.toLongOrDefault(0L) ?: 0L,
                                 ),
                             )
@@ -138,8 +198,18 @@ class FeederGoItem(
     }
 
     val bodyThumbnail: ThumbnailImage? by lazy {
-        // Now we are resolving against original, not the feed
-        val baseUrl: String = linkToHtml(feedBaseUrl, link) ?: feedBaseUrl.toString()
+        // Prefer an explicit xml:base on <content>, otherwise resolve against the entry's
+        // xml:base when one differs from the document URL, falling back to the article link.
+        // When the active xml:base chain was relative to the document URL, gofeed already
+        // prepended the relative path segments so we resolve against documentBaseUrl.
+        val baseUrl: String =
+            when {
+                contentBaseUrl != null && contentBaseIsRelativeToDocument -> documentBaseUrl.toString()
+                contentBaseUrl != null -> contentBaseUrl.toString()
+                baseIsRelativeToDocument -> documentBaseUrl.toString()
+                feedBaseUrl != documentBaseUrl -> feedBaseUrl.toString()
+                else -> linkToHtml(feedBaseUrl, link) ?: feedBaseUrl.toString()
+            }
         findFirstImageInHtml(this.content, baseUrl)
     }
 
@@ -162,10 +232,11 @@ suspend fun SequenceScope<ThumbnailImage>.recursiveExtensionThumbnailCandidates(
     baseURL: URL,
 ) {
     extension.attrs?.get("url")?.let { url ->
-        if (pointsToImage(url)) {
+        val resolvedUrl = relativeLinkIntoAbsolute(baseURL, url)
+        if (pointsToImage(resolvedUrl)) {
             yield(
                 MediaImage(
-                    url = relativeLinkIntoAbsolute(baseURL, url),
+                    url = resolvedUrl,
                     height = extension.attrs["height"]?.toIntOrNull(),
                     width = extension.attrs["width"]?.toIntOrNull(),
                 ),
@@ -175,10 +246,11 @@ suspend fun SequenceScope<ThumbnailImage>.recursiveExtensionThumbnailCandidates(
 
     if (extension.name.equals("thumbnail", ignoreCase = true)) {
         extension.value?.let { value ->
-            if (pointsToImage(value)) {
+            val resolvedUrl = relativeLinkIntoAbsolute(baseURL, value)
+            if (pointsToImage(resolvedUrl)) {
                 yield(
                     MediaImage(
-                        url = relativeLinkIntoAbsolute(baseURL, value),
+                        url = resolvedUrl,
                     ),
                 )
             }
