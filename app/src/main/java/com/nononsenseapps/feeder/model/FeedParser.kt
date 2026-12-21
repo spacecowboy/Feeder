@@ -242,7 +242,10 @@ class FeedParser(
     private fun parseFeedBytes(
         url: URL,
         body: ByteArray,
-    ): ParsedFeed? = goFeedAdapter.parseBody(body)?.asFeed(url)
+    ): ParsedFeed? {
+        val atomXmlBase = parseAtomXmlBase(url, body)
+        return goFeedAdapter.parseBody(body)?.asFeed(url, atomXmlBase)
+    }
 
     /**
      * Takes body as bytes to handle encoding correctly
@@ -295,21 +298,67 @@ class FeedParser(
     }
 }
 
-private fun GoFeed.asFeed(url: URL): ParsedFeed =
+private fun GoFeed.asFeed(
+    url: URL,
+    atomXmlBase: AtomXmlBaseContext? = null,
+): ParsedFeed =
     ParsedFeed(
         title = title,
-        home_page_url = link?.let { relativeLinkIntoAbsolute(url, it) },
+        home_page_url =
+            link?.let {
+                if (atomXmlBase != null) {
+                    resolveAtomGofeedUrl(
+                        documentUrl = atomXmlBase.documentUrl,
+                        effectiveBase = atomXmlBase.feedLinkBase ?: atomXmlBase.feedBase,
+                        baseIsRelativeToDocument = atomXmlBase.feedLinkBaseIsRelative,
+                        rawUrl = it,
+                    )
+                } else {
+                    relativeLinkIntoAbsolute(url, it)
+                }
+            },
         // NEVER set the feed url to the feedLink in the feed. While the specs all say this is what should be done,
         // a huge amount of feeds are just misconfigured and the selfLink is not valid.
         feed_url = url.toString(),
         description = description,
         user_comment = "",
         next_url = "",
-        icon = image?.url?.let { relativeLinkIntoAbsolute(url, it) },
+        icon =
+            image?.url?.let {
+                if (atomXmlBase != null) {
+                    resolveAtomGofeedUrl(
+                        documentUrl = atomXmlBase.documentUrl,
+                        effectiveBase = atomXmlBase.feedImageBase ?: atomXmlBase.feedBase,
+                        baseIsRelativeToDocument = atomXmlBase.feedImageBaseIsRelative,
+                        rawUrl = it,
+                    )
+                } else {
+                    relativeLinkIntoAbsolute(url, it)
+                }
+            },
         favicon = null,
         author = author?.asParsedAuthor(),
         expired = null,
-        items = items?.mapNotNull { it?.let { FeederGoItem(it, author, url).asParsedArticle() } },
+        items =
+            items?.mapIndexedNotNull { index, item ->
+                item?.let {
+                    val entryXmlBase = atomXmlBase?.entries?.getOrNull(index)
+                    FeederGoItem(
+                        goItem = it,
+                        feedAuthor = author,
+                        feedBaseUrl = entryXmlBase?.entryBase ?: atomXmlBase?.feedBase ?: url,
+                        documentBaseUrl = atomXmlBase?.documentUrl ?: url,
+                        linkBaseUrl = entryXmlBase?.linkBase ?: entryXmlBase?.entryBase ?: atomXmlBase?.feedBase ?: url,
+                        idBaseUrl = entryXmlBase?.idBase ?: entryXmlBase?.entryBase ?: atomXmlBase?.feedBase ?: url,
+                        contentBaseUrl = entryXmlBase?.contentBase,
+                        contentBaseIsRelativeToDocument = entryXmlBase?.contentBaseIsRelative ?: entryXmlBase?.entryBaseIsRelative ?: atomXmlBase?.feedBaseIsRelative ?: false,
+                        baseIsRelativeToDocument = entryXmlBase?.entryBaseIsRelative ?: atomXmlBase?.feedBaseIsRelative ?: false,
+                        linkBaseIsRelativeToDocument = entryXmlBase?.linkBaseIsRelative ?: entryXmlBase?.entryBaseIsRelative ?: atomXmlBase?.feedBaseIsRelative ?: false,
+                        idBaseIsRelativeToDocument = entryXmlBase?.idBaseIsRelative ?: entryXmlBase?.entryBaseIsRelative ?: atomXmlBase?.feedBaseIsRelative ?: false,
+                        enclosureBases = entryXmlBase?.enclosureBases.orEmpty(),
+                    ).asParsedArticle()
+                }
+            },
     )
 
 private fun FeederGoItem.asParsedArticle() =
@@ -326,7 +375,7 @@ private fun FeederGoItem.asParsedArticle() =
         date_modified = updated,
         author = author?.asParsedAuthor(),
         tags = categories,
-        attachments = enclosures?.map { it.asParsedEnclosure() },
+        attachments = resolvedEnclosures?.map { it.asParsedEnclosure() },
         hasFeedImage = thumbnail?.fromBody == false,
     )
 
