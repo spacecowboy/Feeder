@@ -335,6 +335,9 @@ private fun TextEntryDialog(
                     onValueChange = { text = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = item.singleLine,
+                    // Limit the height of multi-line fields so that long texts scroll inside the field.
+                    minLines = if (item.singleLine) 1 else 3,
+                    maxLines = if (item.singleLine) 1 else 10,
                     placeholder = item.placeholder?.let { ph -> { Text(ph) } },
                     keyboardOptions = KeyboardOptions(keyboardType = item.keyboardType),
                     isError = validationError != null,

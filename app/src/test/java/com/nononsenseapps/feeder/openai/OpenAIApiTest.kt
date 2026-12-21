@@ -20,12 +20,18 @@ import kotlin.test.assertTrue
 class OpenAIClientMock(
     private val chatCompletion: ChatCompletion,
 ) : OpenAIClient {
+    var lastRequest: ChatCompletionRequest? = null
+        private set
+
     override suspend fun models(requestOptions: RequestOptions?): List<Model> = emptyList()
 
     override suspend fun chatCompletion(
         request: ChatCompletionRequest,
         requestOptions: RequestOptions?,
-    ): ChatCompletion = chatCompletion
+    ): ChatCompletion {
+        lastRequest = request
+        return chatCompletion
+    }
 }
 
 class OpenAIApiTest {
@@ -74,6 +80,87 @@ class OpenAIApiTest {
                 assertEquals("DeepL-Auth-Key deep-key", request.getHeader("Authorization"))
                 assertTrue(request.body.readUtf8().contains("\"target_lang\":\"DE\""))
             }
+        }
+
+    @Test
+    fun testSummaryResponseWithoutLangLineKeepsFirstLine() =
+        runTest {
+            val chatCompletion = createResponse("First line of summary\n\nSecond paragraph")
+            val api = createApi(response = chatCompletion)
+            val actual = api.summarize("My content", OpenAISettings(key = "test", modelId = "test-model-id"))
+            val expected = createResult("First line of summary\n\nSecond paragraph", "")
+            assertEquals(expected, actual)
+        }
+
+    @Test
+    fun testSummaryResponseWithMarkdownLangLineIsNotStripped() =
+        runTest {
+            val chatCompletion = createResponse("**Lang: en**\nMy summary")
+            val api = createApi(response = chatCompletion)
+            val actual = api.summarize("My content", OpenAISettings(key = "test", modelId = "test-model-id"))
+            val expected = createResult("**Lang: en**\nMy summary", "")
+            assertEquals(expected, actual)
+        }
+
+    @Test
+    fun emptyCustomPromptUsesBuiltInPrompt() =
+        runTest {
+            val client = OpenAIClientMock(createResponse("Lang: en\nMy summary"))
+            val api = OpenAIApi("lang") { client }
+
+            api.summarize("My content", OpenAISettings(key = "test", modelId = "test-model-id", summaryPrompt = ""))
+
+            assertEquals(api.builtInSummaryPrompt(), client.systemMessage())
+        }
+
+    @Test
+    fun blankCustomPromptUsesBuiltInPrompt() =
+        runTest {
+            val client = OpenAIClientMock(createResponse("Lang: en\nMy summary"))
+            val api = OpenAIApi("lang") { client }
+
+            api.summarize("My content", OpenAISettings(key = "test", modelId = "test-model-id", summaryPrompt = "  \n "))
+
+            assertEquals(api.builtInSummaryPrompt(), client.systemMessage())
+        }
+
+    @Test
+    fun builtInPromptContainsAppLanguageAndLangInstruction() {
+        val prompt = OpenAIApi("swe") { error("not used") }.builtInSummaryPrompt()
+
+        assertTrue(prompt.startsWith("You are an assistant in an RSS reader app, summarizing article content. The app language is 'swe'."))
+        assertTrue(prompt.contains("First line must be exactly: 'Lang: \"ISO code\"'"))
+    }
+
+    @Test
+    fun builtInPromptIsUnchanged() {
+        val expected =
+            "You are an assistant in an RSS reader app, summarizing article content. " +
+                "The app language is 'swe'. " +
+                "Provide summaries in the article's language if 99% recognizable; otherwise, use the app language. " +
+                "First line must be exactly: 'Lang: \"ISO code\"' with NO markdown formatting around the Lang line whatsoever. " +
+                "Keep summaries up to 100 words, 3 paragraphs, with up to 3 bullet points per paragraph. " +
+                "For readability use markdown formatting: **bold** for emphasis, *italics* for quotes, bullet points (-) for lists, # headers for sections, and > for block quotes. " +
+                "Use markdown to structure content and improve readability. " +
+                "Use only single language. " +
+                "Keep full quotes if any."
+
+        assertEquals(expected, OpenAIApi("swe") { error("not used") }.builtInSummaryPrompt())
+    }
+
+    @Test
+    fun customPromptReplacesBuiltInPrompt() =
+        runTest {
+            val client = OpenAIClientMock(createResponse("Lang: en\nMy summary"))
+            val api = OpenAIApi("lang") { client }
+
+            api.summarize(
+                "My content",
+                OpenAISettings(key = "test", modelId = "test-model-id", summaryPrompt = "Summarize in one sentence."),
+            )
+
+            assertEquals("Summarize in one sentence.", client.systemMessage())
+            assertEquals("Summarize:\n\nMy content", client.userMessage())
         }
 
     @Test
@@ -150,6 +237,10 @@ class OpenAIApiTest {
     }
 
     private fun createApi(response: ChatCompletion) = OpenAIApi("lang") { OpenAIClientMock(response) }
+
+    private fun OpenAIClientMock.systemMessage(): String? = lastRequest?.messages?.first { it.role == ChatRole.System }?.content
+
+    private fun OpenAIClientMock.userMessage(): String? = lastRequest?.messages?.first { it.role == ChatRole.User }?.content
 
     private fun createTranslationApi() = OpenAIApi("en") { error("OpenAI client should not be used for translation-only providers") }
 
