@@ -302,7 +302,7 @@
     <string name="no_article_link_browser">Nu se poate deschide articolul în browser</string>
     <string name="no_article_link_custom_tab">Nu se poate deschide articolul într-o filă personalizată</string>
     <string name="use_in_app_audio_player">Redați linkurile audio cu ajutorul playerului încorporat</string>
-    <string name="use_in_app_audio_player_description">Când această opțiune este dezactivată, linkurile audio se deschid în aplicația dumneavoastră implicită</string>
+    <string name="use_in_app_audio_player_description">Linkurile se vor deschide cu playerul audio implicit</string>
     <string name="failed_to_import_saved_articles">Nu s-au putut importa articolele salvate</string>
     <string name="failed_to_fetch_full_article_too_large">Articolul este prea mare. Doriți să îl deschideți în browser?</string>
     <string name="pref_paging_mode_title">Mod de a da pagina</string>
@@ -419,4 +419,22 @@
     <string name="image_close">Închideți imaginea</string>
     <string name="trust_all_certificates">Acceptați toate certificatele</string>
     <string name="trust_all_certificates_desc">Ocoliți verificarea certificatului SSL pentru acest flux</string>
+    <string name="hide_audio_controls">Ascundeți comenzile audio</string>
+    <string name="add_filter">Adăugați un filtru</string>
+    <string name="apply_filters_to">Aplicați filtrele pentru</string>
+    <string name="no_filters">Încă nu există filtre</string>
+    <string name="audio_files">Fișiere audio</string>
+    <string name="marking_as_read_anywhere_description">Glisarea din orice zonă a ecranului poate interfera cu alte elemente ale interfeței.</string>
+    <string name="appearance">Aspect</string>
+    <string name="articles">Articole</string>
+    <string name="open">Deschideți</string>
+    <string name="use_detect_language_disabled_description">Se va folosi limba aplicației</string>
+    <string name="notifications">Notificări</string>
+    <string name="apply_filter_description">Filtrele se aplică întotdeauna titlurilor</string>
+    <string name="translation">Traducere</string>
+    <string name="max_feed_items_description">Feeder va păstra întotdeauna cel puțin atâtea elemente câte există în flux</string>
+    <string name="battery_optimization_on_description">Android va determina când Feeder are permisiunea să sincronizeze</string>
+    <string name="azure_description">Necesar doar pentru modelele specifice Azure</string>
+    <string name="deepl_automatic_endpoint">Endpointul este selectat automat pe baza cheii.</string>
+    <string name="marking_as_read">Marcare ca fiind citit</string>
 </resources>

@@ -348,7 +348,7 @@
     <string name="seek_back_10_seconds">Перемотати назад на 10 секунд</string>
     <string name="open_settings">Відкрити налаштування</string>
     <string name="use_in_app_audio_player">Відтворювати аудіопосилання у вбудованому програвачі</string>
-    <string name="use_in_app_audio_player_description">Якщо вимкнено, посилання на аудіо відкриватимуться у вашому основному плеєрі</string>
+    <string name="use_in_app_audio_player_description">Посилання відкриватимуться у вашому типовому програвачі</string>
     <string name="preparing_offline_translation_model">Підготовка офлайн-моделі перекладу з %1$s на %2$s…</string>
     <string name="downloading_offline_translation_model">Завантаження офлайн-моделі перекладу %1$s на %2$s: %3$d%%</string>
     <string name="offline_translation_model_download_hint">Перше завантаження може займати 20–50 МБ і тривати кілька хвилин. Надалі переклад працюватиме офлайн.</string>
@@ -419,4 +419,22 @@
     <string name="image_close">Закрити зображення</string>
     <string name="trust_all_certificates">Довіряти всім сертифікатам</string>
     <string name="trust_all_certificates_desc">Ігнорувати перевірку SSL-сертифіката для цієї стрічки</string>
+    <string name="hide_audio_controls">Сховати керування звуком</string>
+    <string name="add_filter">Додати фільтр</string>
+    <string name="apply_filters_to">Застосувати фільтри до</string>
+    <string name="audio_files">Аудіо-файли</string>
+    <string name="marking_as_read">Позначення як прочитане</string>
+    <string name="appearance">Вигляд</string>
+    <string name="articles">Статті</string>
+    <string name="open">Відкрити</string>
+    <string name="use_detect_language_disabled_description">Мова програми, яка використовуватиметься</string>
+    <string name="notifications">Сповіщення</string>
+    <string name="apply_filter_description">Фільтри завжди застосовуватимуться до заголовків</string>
+    <string name="translation">Переклад</string>
+    <string name="battery_optimization_on_description">Android визначатиме, коли Feeder може синхронізуватися</string>
+    <string name="deepl_automatic_endpoint">Кінцева точка вибирається автоматично з ключа.</string>
+    <string name="no_filters">Без фільтрів поки що</string>
+    <string name="marking_as_read_anywhere_description">Проведення в будь-якому місці може перешкоджати іншим елементам інтерфейсу.</string>
+    <string name="max_feed_items_description">Feeder завжди зберігатиме щонайменше стільки елементів скільки є у стрічці</string>
+    <string name="azure_description">Лише для моделей, повʼязаних з Azure</string>
 </resources>

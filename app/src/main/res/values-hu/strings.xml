@@ -59,7 +59,7 @@
     <string name="add_item">Elem hozzáadása</string>
     <string name="show_fab">Lebegő akciógomb megjelenítése</string>
     <string name="include_mobile_hotspots">Mobil hotspotokat is beleértve</string>
-    <string name="updated_feeds">Frissített hírforrások</string>
+    <string name="updated_feeds">Hírforrások frissítve</string>
     <string name="notification_channel_name">Olvasatlan hírforrások</string>
     <string name="notification_channel_description">Az értesítések csak a konfigurált hírforrások olvasatlan elemeihez jelennek meg</string>
     <string name="open_in_reader">Olvasó</string>
@@ -379,7 +379,7 @@
     <string name="delete_button_text">Törlés</string>
     <string name="cancel">Mégse</string>
     <string name="use_in_app_audio_player">Hanghivatkozások lejátszása a beépített lejátszóval</string>
-    <string name="use_in_app_audio_player_description">Ha ez a beállítás ki van kapcsolva, akkor a hanghivatkozások az alapértelmezett alkalmazásban nyílnak meg</string>
+    <string name="use_in_app_audio_player_description">Hivatkozások megnyitása az alapértelmezett hanglejátszóval</string>
     <string name="force_single_column">Egy oszlopos elrendezés kikényszerítése</string>
     <string name="apply_blocklist_to_links">Használat a hivatkozásokhoz</string>
     <string name="filters">Szűrők</string>
@@ -419,4 +419,22 @@
     <string name="image_close">Kép bezárása</string>
     <string name="trust_all_certificates">Megbízás az összes tanúsítványban</string>
     <string name="trust_all_certificates_desc">SSL-tanúsítvány-ellenőrzés megkerülése ennél a hírforrásnál</string>
+    <string name="hide_audio_controls">Hangvezérlők elrejtése</string>
+    <string name="add_filter">Szűrő hozzáadása</string>
+    <string name="apply_filters_to">Szűrők alkalmazása erre:</string>
+    <string name="no_filters">Még nincsenek szűrők</string>
+    <string name="audio_files">Hangfájlok</string>
+    <string name="marking_as_read">Megjelölés olvasottként</string>
+    <string name="appearance">Megjelenés</string>
+    <string name="articles">Cikkek</string>
+    <string name="open">Megnyitás</string>
+    <string name="use_detect_language_disabled_description">Az alkalmazás nyelve lesz használva</string>
+    <string name="notifications">Értesítések</string>
+    <string name="apply_filter_description">A szűrők mindig a cikkcímekre vannak alkalmazva</string>
+    <string name="translation">Fordítás</string>
+    <string name="max_feed_items_description">A Feeder mindig legalább annyi elemet fog megőrizni, amennyi a hírforrásban található</string>
+    <string name="battery_optimization_on_description">Az Android fogja meghatározni, hogy a Feeder mikor szinkronizálhat</string>
+    <string name="azure_description">Csak az Azure-specifikus modellekhez szükséges</string>
+    <string name="deepl_automatic_endpoint">A végpont automatikusan lesz kiválasztva a kulcsból.</string>
+    <string name="marking_as_read_anywhere_description">A képernyő bármely részéről történő húzási mozdulat zavarhatja a felhasználói felület más elemeit.</string>
 </resources>

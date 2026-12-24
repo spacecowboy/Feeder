@@ -21,7 +21,7 @@
     <string name="sort">Поредак</string>
     <string name="sort_oldest_first">Прво најстарије</string>
     <string name="sort_newest_first">Прво најновије</string>
-    <string name="theme">Изглед</string>
+    <string name="theme">Тема</string>
     <string name="theme_night">Ноћ</string>
     <string name="theme_day">Дан</string>
     <string name="theme_automatic">Аутоматски</string>
@@ -227,7 +227,7 @@
     <string name="failed_to_parse_full_article">Комплетан чланак није могао да се парсира</string>
     <string name="no_url">Нема URL адресе</string>
     <string name="add_anyway">Ипак додај</string>
-    <string name="theme_e_ink">E Ink</string>
+    <string name="theme_e_ink">E-Ink</string>
     <string name="failed_to_export_saved_articles">Није успео извоз сачуваних чланака</string>
     <string name="few_words">%1$s речи</string>
     <string name="skip_duplicate_articles_desc">Чланци са линковима или насловом који су идентични са већ постојећим чланцима се игноришу</string>
@@ -379,7 +379,7 @@
     <string name="delete_button_text">Обрши</string>
     <string name="cancel">Откажи</string>
     <string name="use_in_app_audio_player">Пуштај аудио линкове уграђеним плејером</string>
-    <string name="use_in_app_audio_player_description">Када је искључено, аудио линкови се отварају вашом подразумеваном апликацијом</string>
+    <string name="use_in_app_audio_player_description">Линкови ће се отворити вашим подразумеванм аудио плејером</string>
     <string name="force_single_column">Форсирај једну колону</string>
     <string name="apply_blocklist_to_links">Примени на линкове</string>
     <string name="filters">Филтери</string>
@@ -419,4 +419,22 @@
     <string name="image_close">Затвори слику</string>
     <string name="trust_all_certificates">Веруј свим сертификатима</string>
     <string name="trust_all_certificates_desc">Заобиђи потврђивање SSL сертификата за овај довод</string>
+    <string name="hide_audio_controls">Сакриј аудио контроле</string>
+    <string name="add_filter">Додај филтер</string>
+    <string name="apply_filters_to">Примени филтере на</string>
+    <string name="no_filters">Још увек нема филтера</string>
+    <string name="audio_files">Аудио фајлови</string>
+    <string name="marking_as_read_anywhere_description">Превлачење прстом било где може да омета остале елементе КИ-а.</string>
+    <string name="marking_as_read">Означава се као прочитано</string>
+    <string name="appearance">Изглед</string>
+    <string name="articles">Чланци</string>
+    <string name="open">Отвори</string>
+    <string name="use_detect_language_disabled_description">Користиће се језик апликације</string>
+    <string name="notifications">Обавештења</string>
+    <string name="apply_filter_description">Филтери се увек примењују на наслове</string>
+    <string name="translation">Превод</string>
+    <string name="max_feed_items_description">Feeder ће увек задржати барем онолико ставки колико их има у доводу</string>
+    <string name="battery_optimization_on_description">Андроид ће одредити када Feeder може да се синхронизује</string>
+    <string name="azure_description">Неопходно је само за Azure специфичне моделе</string>
+    <string name="deepl_automatic_endpoint">Крајња тачка се аутоматски бира према кључу.</string>
 </resources>
