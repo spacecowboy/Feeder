@@ -5,11 +5,12 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.espresso.Espresso.pressBack
 import com.nononsenseapps.feeder.R
 import com.nononsenseapps.feeder.archmodel.Repository
@@ -103,10 +104,16 @@ class DeletedFeedNavigationTest {
     }
 
     private fun deleteFirstFeed() {
-        rule.onNodeWithContentDescription(rule.activity.getString(R.string.open_menu)).performClick()
-        rule.onNodeWithText(rule.activity.getString(R.string.delete_feed)).performClick()
-        rule.onNode(hasText(firstTitle) and hasAnyAncestor(isDialog())).performClick()
-        rule.onNodeWithText(rule.activity.getString(android.R.string.ok)).performClick()
+        rule
+            .onNodeWithContentDescription(
+                rule.activity.getString(R.string.navigation_drawer_open),
+            ).performClick()
+        val feedItem = hasText(firstTitle) and hasAnyAncestor(hasTestTag("feedsAndTags"))
+        rule.waitUntilExactlyOneExists(feedItem, 5_000)
+        rule.onNode(feedItem).performTouchInput { longClick() }
+        val deleteLabel = rule.activity.getString(R.string.delete_feed)
+        rule.waitUntilExactlyOneExists(hasText(deleteLabel), 5_000)
+        rule.onNodeWithText(deleteLabel).performClick()
         rule.waitUntil(5_000) { repository.currentFeedAndTag.value.first == ID_ALL_FEEDS }
     }
 

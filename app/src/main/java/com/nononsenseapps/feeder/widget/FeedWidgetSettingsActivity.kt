@@ -6,7 +6,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.getValue
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.viewModelScope
@@ -30,10 +29,10 @@ class FeedWidgetSettingsActivity : DIAwareComponentActivity() {
                     val feedsAndTags = viewModel.pagedNavDrawerItems.collectAsLazyPagingItems()
                     ListOfFeedsAndTags(
                         feedsAndTags = feedsAndTags,
-                        { tag ->
+                        onToggleTagExpansion = { tag ->
                             viewModel.toggleTagExpansion(tag)
                         },
-                        rememberLazyListState(),
+                        state = rememberLazyListState(),
                         onItemClick = {
                             viewModel.selectFeedForWidget(it.id, it.tag)
                             viewModel.viewModelScope.launch {
@@ -46,6 +45,7 @@ class FeedWidgetSettingsActivity : DIAwareComponentActivity() {
                             }
                             finish()
                         },
+                        onAddFeed = {},
                     )
                 }
             }

@@ -3,11 +3,14 @@ package com.nononsenseapps.feeder.ui.compose.navdrawer
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,21 +22,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.minimumInteractiveComponentSize
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -51,7 +62,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
@@ -79,6 +92,10 @@ fun ScreenWithNavDrawer(
     feedsAndTags: LazyPagingItems<FeedUnreadCount>,
     onToggleTagExpansion: (String) -> Unit,
     onDrawerItemSelect: (Long, String) -> Unit,
+    onEditFeed: (Long) -> Unit,
+    onDeleteFeed: (Long) -> Unit,
+    onRenameTag: (String) -> Unit,
+    onAddFeed: () -> Unit,
     drawerState: DrawerState,
     focusRequester: FocusRequester,
     navDrawerListState: LazyListState,
@@ -114,6 +131,10 @@ fun ScreenWithNavDrawer(
                             drawerState.close()
                         }
                     },
+                    onEditFeed = onEditFeed,
+                    onDeleteFeed = onDeleteFeed,
+                    onRenameTag = onRenameTag,
+                    onAddFeed = onAddFeed,
                     modifier =
                         Modifier
                             .focusRequester(focusRequester),
@@ -124,13 +145,17 @@ fun ScreenWithNavDrawer(
     )
 }
 
-@ExperimentalAnimationApi
+@OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun ListOfFeedsAndTags(
     feedsAndTags: LazyPagingItems<FeedUnreadCount>,
     onToggleTagExpansion: (String) -> Unit,
     state: LazyListState,
     onItemClick: (FeedIdTag) -> Unit,
+    onEditFeed: (Long) -> Unit = {},
+    onDeleteFeed: (Long) -> Unit = {},
+    onRenameTag: (String) -> Unit = {},
+    onAddFeed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -144,6 +169,30 @@ fun ListOfFeedsAndTags(
                     collectionInfo = CollectionInfo(feedsAndTags.itemCount, 1)
                 },
     ) {
+        item(key = "header") {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Feeds",
+                    style =
+                        MaterialTheme.typography.headlineLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onAddFeed) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = stringResource(R.string.add_feed),
+                    )
+                }
+            }
+        }
         items(
             count = feedsAndTags.itemCount,
             key =
@@ -161,13 +210,61 @@ fun ListOfFeedsAndTags(
                 },
         ) { itemIndex ->
             val item = feedsAndTags[itemIndex]
-            val showFeedsDivider = itemIndex == 2 && item?.contentType?.isFeedListItem == true
+            val nextItem =
+                if (itemIndex + 1 < feedsAndTags.itemCount) feedsAndTags[itemIndex + 1] else null
 
-            Column {
-                if (showFeedsDivider) {
-                    HorizontalDivider(modifier = Modifier.fillMaxWidth())
+            val shape =
+                when (item?.contentType) {
+                    ContentType.AllFeeds -> {
+                        RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                    }
+
+                    ContentType.SavedArticles -> {
+                        RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+                    }
+
+                    ContentType.Tag -> {
+                        val isLastInGroup = nextItem?.contentType != ContentType.ChildFeed
+                        if (isLastInGroup) {
+                            RoundedCornerShape(12.dp)
+                        } else {
+                            RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                        }
+                    }
+
+                    ContentType.ChildFeed -> {
+                        val isLastInGroup =
+                            nextItem == null ||
+                                nextItem.contentType != ContentType.ChildFeed ||
+                                nextItem.tag != item.tag
+                        if (isLastInGroup) {
+                            RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+                        } else {
+                            RoundedCornerShape(0.dp)
+                        }
+                    }
+
+                    ContentType.TopLevelFeed -> {
+                        RoundedCornerShape(12.dp)
+                    }
+
+                    null -> {
+                        RoundedCornerShape(0.dp)
+                    }
                 }
 
+            val needsTopGap =
+                when (item?.contentType) {
+                    ContentType.AllFeeds -> true
+                    ContentType.Tag -> true
+                    ContentType.TopLevelFeed -> true
+                    else -> false
+                }
+            if (needsTopGap && itemIndex > 0) {
+                Spacer(Modifier.height(4.dp))
+            }
+
+            Column {
                 when (item?.contentType) {
                     null -> {
                         Placeholder()
@@ -177,9 +274,8 @@ fun ListOfFeedsAndTags(
                         AllFeeds(
                             unreadCount = item.unreadCount,
                             title = stringResource(id = R.string.all_feeds),
-                            onItemClick = {
-                                onItemClick(item)
-                            },
+                            shape = shape,
+                            onItemClick = { onItemClick(item) },
                         )
                     }
 
@@ -187,9 +283,8 @@ fun ListOfFeedsAndTags(
                         SavedArticles(
                             unreadCount = item.unreadCount,
                             title = stringResource(id = R.string.saved_articles),
-                            onItemClick = {
-                                onItemClick(item)
-                            },
+                            shape = shape,
+                            onItemClick = { onItemClick(item) },
                         )
                     }
 
@@ -199,9 +294,9 @@ fun ListOfFeedsAndTags(
                             onToggleExpansion = onToggleTagExpansion,
                             unreadCount = item.unreadCount,
                             title = item.tag,
-                            onItemClick = {
-                                onItemClick(item)
-                            },
+                            shape = shape,
+                            onItemClick = { onItemClick(item) },
+                            onRename = { onRenameTag(item.tag) },
                         )
                     }
 
@@ -210,9 +305,11 @@ fun ListOfFeedsAndTags(
                             unreadCount = item.unreadCount,
                             title = item.displayTitle,
                             imageUrl = item.imageUrl?.toString(),
-                            onItemClick = {
-                                onItemClick(item)
-                            },
+                            shape = shape,
+                            onItemClick = { onItemClick(item) },
+                            feedId = item.id,
+                            onEdit = onEditFeed,
+                            onDelete = onDeleteFeed,
                         )
                     }
 
@@ -221,9 +318,11 @@ fun ListOfFeedsAndTags(
                             unreadCount = item.unreadCount,
                             title = item.displayTitle,
                             imageUrl = item.imageUrl?.toString(),
-                            onItemClick = {
-                                onItemClick(item)
-                            },
+                            shape = shape,
+                            onItemClick = { onItemClick(item) },
+                            feedId = item.id,
+                            onEdit = onEditFeed,
+                            onDelete = onDeleteFeed,
                         )
                     }
                 }
@@ -235,9 +334,18 @@ fun ListOfFeedsAndTags(
 val FeedUnreadCount.contentType: ContentType
     get() =
         when (this.id) {
-            ID_UNSET -> ContentType.Tag
-            ID_ALL_FEEDS -> ContentType.AllFeeds
-            ID_SAVED_ARTICLES -> ContentType.SavedArticles
+            ID_UNSET -> {
+                ContentType.Tag
+            }
+
+            ID_ALL_FEEDS -> {
+                ContentType.AllFeeds
+            }
+
+            ID_SAVED_ARTICLES -> {
+                ContentType.SavedArticles
+            }
+
             else -> {
                 if (this.tag.isNotEmpty()) {
                     ContentType.ChildFeed
@@ -255,20 +363,7 @@ enum class ContentType {
     TopLevelFeed,
 }
 
-private val ContentType.isFeedListItem: Boolean
-    get() =
-        when (this) {
-            ContentType.Tag,
-            ContentType.ChildFeed,
-            ContentType.TopLevelFeed,
-            -> true
-
-            ContentType.AllFeeds,
-            ContentType.SavedArticles,
-            -> false
-        }
-
-@ExperimentalAnimationApi
+@OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
 @Preview(showBackground = true)
 @Composable
 private fun ExpandableTag(
@@ -277,6 +372,8 @@ private fun ExpandableTag(
     expanded: Boolean = true,
     onToggleExpansion: (String) -> Unit = {},
     onItemClick: () -> Unit = {},
+    onRename: (String) -> Unit = {},
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) {
     val angle: Float by animateFloatAsState(
         targetValue = if (expanded) 0f else 180f,
@@ -288,67 +385,84 @@ private fun ExpandableTag(
     val expandedLabel = stringResource(id = R.string.expanded_tag)
     val contractedLabel = stringResource(id = R.string.contracted_tag)
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .padding(top = 2.dp, bottom = 2.dp, end = 16.dp)
-                .fillMaxWidth()
-                .height(48.dp)
-                .safeSemantics(mergeDescendants = true) {
-                    stateDescription =
-                        if (expanded) {
-                            expandedLabel
-                        } else {
-                            contractedLabel
-                        }
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(toggleExpandLabel) {
-                                onToggleExpansion(title)
-                                true
-                            },
-                        )
-                },
-    ) {
-        ExpandArrow(
-            degrees = angle,
-            onClick = {
-                onToggleExpansion(title)
-            },
-        )
-        Box(
+    var showMenu by remember { mutableStateOf(false) }
+
+    Box {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
-                    .clickable(onClick = onItemClick)
-                    .fillMaxHeight()
-                    .weight(1.0f, fill = true),
+                    .padding(horizontal = 8.dp)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .combinedClickable(
+                        onClick = onItemClick,
+                        onLongClick = { showMenu = true },
+                    ).padding(top = 2.dp, bottom = 2.dp, start = 12.dp, end = 16.dp)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .safeSemantics(mergeDescendants = true) {
+                        stateDescription =
+                            if (expanded) expandedLabel else contractedLabel
+                        customActions =
+                            listOf(
+                                CustomAccessibilityAction(toggleExpandLabel) {
+                                    onToggleExpansion(title)
+                                    true
+                                },
+                            )
+                    },
         ) {
-            Text(
-                text = title,
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.CenterStart),
+            ExpandArrow(
+                degrees = angle,
+                onClick = { onToggleExpansion(title) },
             )
-        }
-        if (unreadCount > 0) {
-            val unreadLabel =
-                LocalContext.current.resources.getQuantityString(
-                    R.plurals.n_unread_articles,
-                    unreadCount,
-                    unreadCount,
-                )
-            Text(
-                text = "%d".format(LocalConfiguration.current.locales[0], unreadCount),
-                maxLines = 1,
+            Box(
                 modifier =
                     Modifier
-                        .semantics {
-                            contentDescription = unreadLabel
-                        },
+                        .fillMaxHeight()
+                        .weight(1.0f, fill = true),
+            ) {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.CenterStart),
+                )
+            }
+            if (unreadCount > 0) {
+                val unreadLabel =
+                    LocalContext.current.resources.getQuantityString(
+                        R.plurals.n_unread_articles,
+                        unreadCount,
+                        unreadCount,
+                    )
+                Text(
+                    text = "%d".format(LocalConfiguration.current.locales[0], unreadCount),
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .semantics {
+                                contentDescription = unreadLabel
+                            },
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = showMenu,
+            onDismissRequest = { showMenu = false },
+            offset = DpOffset(40.dp, 0.dp),
+        ) {
+            DropdownMenuItem(
+                onClick = {
+                    showMenu = false
+                    onRename(title)
+                },
+                text = { Text(stringResource(R.string.rename_tag)) },
             )
         }
     }
@@ -362,7 +476,7 @@ private fun ExpandArrow(
     IconButton(onClick = onClick, modifier = Modifier.clearAndSetSemantics { }) {
         Icon(
             Icons.Filled.ExpandLess,
-            contentDescription = stringResource(id = R.string.toggle_tag_expansion),
+            contentDescription = stringResource(R.string.toggle_tag_expansion),
             modifier = Modifier.rotate(degrees = degrees),
         )
     }
@@ -374,11 +488,13 @@ private fun SavedArticles(
     title: String = "Bar",
     unreadCount: Int = 10,
     onItemClick: () -> Unit = {},
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) {
     Feed(
         title = title,
         unreadCount = unreadCount,
         onItemClick = onItemClick,
+        shape = shape,
         image = {
             Icon(
                 Icons.Default.Star,
@@ -389,6 +505,7 @@ private fun SavedArticles(
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Preview(showBackground = true)
 @Composable
 private fun TopLevelFeed(
@@ -396,13 +513,23 @@ private fun TopLevelFeed(
     unreadCount: Int = 99,
     onItemClick: () -> Unit = {},
     imageUrl: String? = null,
+    feedId: Long = 1L,
+    onEdit: (Long) -> Unit = {},
+    onDelete: (Long) -> Unit = {},
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) = Feed(
     title = title,
     imageUrl = imageUrl,
     unreadCount = unreadCount,
     onItemClick = onItemClick,
+    feedId = feedId,
+    onEdit = onEdit,
+    onDelete = onDelete,
+    shape = shape,
+    longPressEnabled = true,
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Preview(showBackground = true)
 @Composable
 private fun ChildFeed(
@@ -410,12 +537,21 @@ private fun ChildFeed(
     imageUrl: String? = null,
     unreadCount: Int = 99,
     onItemClick: () -> Unit = {},
+    feedId: Long = 1L,
+    onEdit: (Long) -> Unit = {},
+    onDelete: (Long) -> Unit = {},
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) {
     Feed(
         title = title,
         imageUrl = imageUrl,
         unreadCount = unreadCount,
         onItemClick = onItemClick,
+        feedId = feedId,
+        onEdit = onEdit,
+        onDelete = onDelete,
+        shape = shape,
+        longPressEnabled = true,
     )
 }
 
@@ -437,94 +573,143 @@ private fun AllFeeds(
     title: String = "All Feeds",
     unreadCount: Int = 99,
     onItemClick: () -> Unit = {},
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
 ) {
     Feed(
         title = title,
         unreadCount = unreadCount,
         onItemClick = onItemClick,
+        shape = shape,
         image = {
             Box(modifier = Modifier.size(24.dp)) {}
         },
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Feed(
     title: String,
     image: (@Composable () -> Unit),
     unreadCount: Int,
     onItemClick: () -> Unit,
+    feedId: Long = ID_UNSET,
+    onEdit: (Long) -> Unit = {},
+    onDelete: (Long) -> Unit = {},
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
+    longPressEnabled: Boolean = false,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .clickable(onClick = onItemClick)
-                .padding(
-                    start = 0.dp,
-                    end = 16.dp,
-                    top = 2.dp,
-                    bottom = 2.dp,
-                ).fillMaxWidth()
-                .height(48.dp),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
+    var showMenu by remember { mutableStateOf(false) }
+
+    Box {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
-                    .minimumInteractiveComponentSize(),
-            //                    .height(48.dp)
-//                    // Taking 4dp spacing into account
-//                    .width(44.dp),
+                    .padding(horizontal = 8.dp)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .combinedClickable(
+                        onClick = onItemClick,
+                        onLongClick = { if (longPressEnabled) showMenu = true },
+                    ).padding(
+                        start = 12.dp,
+                        end = 16.dp,
+                        top = 2.dp,
+                        bottom = 2.dp,
+                    ).fillMaxWidth()
+                    .height(48.dp),
         ) {
-            image()
-        }
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxHeight()
-                    .weight(1.0f, fill = true),
-        ) {
-            Text(
-                text = title,
-                maxLines = 1,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.CenterStart),
-            )
-        }
-        if (unreadCount > 0) {
-            val unreadLabel =
-                LocalContext.current.resources.getQuantityString(
-                    R.plurals.n_unread_articles,
-                    unreadCount,
-                    unreadCount,
-                )
-            Text(
-                text = "%d".format(LocalConfiguration.current.locales[0], unreadCount),
-                maxLines = 1,
+                        .minimumInteractiveComponentSize(),
+            ) {
+                image()
+            }
+            Box(
                 modifier =
-                    Modifier.semantics {
-                        contentDescription = unreadLabel
+                    Modifier
+                        .fillMaxHeight()
+                        .weight(1.0f, fill = true),
+            ) {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.CenterStart),
+                )
+            }
+            if (unreadCount > 0) {
+                val unreadLabel =
+                    LocalContext.current.resources.getQuantityString(
+                        R.plurals.n_unread_articles,
+                        unreadCount,
+                        unreadCount,
+                    )
+                Text(
+                    text = "%d".format(LocalConfiguration.current.locales[0], unreadCount),
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .semantics {
+                                contentDescription = unreadLabel
+                            },
+                )
+            }
+        }
+
+        if (longPressEnabled) {
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                offset = DpOffset(40.dp, 0.dp),
+            ) {
+                DropdownMenuItem(
+                    onClick = {
+                        showMenu = false
+                        onEdit(feedId)
                     },
-            )
+                    text = { Text(stringResource(R.string.edit_feed)) },
+                )
+                DropdownMenuItem(
+                    onClick = {
+                        showMenu = false
+                        onDelete(feedId)
+                    },
+                    text = { Text(stringResource(R.string.delete_feed)) },
+                )
+            }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Feed(
     title: String,
     imageUrl: String?,
     unreadCount: Int,
     onItemClick: () -> Unit,
+    feedId: Long = ID_UNSET,
+    onEdit: (Long) -> Unit = {},
+    onDelete: (Long) -> Unit = {},
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
+    longPressEnabled: Boolean = false,
 ) {
     Feed(
         title = title,
         unreadCount = unreadCount,
         onItemClick = onItemClick,
+        feedId = feedId,
+        onEdit = onEdit,
+        onDelete = onDelete,
+        shape = shape,
+        longPressEnabled = longPressEnabled,
         image =
             if (imageUrl != null) {
                 {

@@ -217,7 +217,7 @@ fun EditFeedScreen(
                     IconButton(onClick = onNavigateUp) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.go_back),
+                            contentDescription = stringResource(id = R.string.go_back),
                         )
                     }
                 },
@@ -379,7 +379,7 @@ fun ColumnScope.LeftContent(
     AnimatedVisibility(visible = viewState.isNotValidUrl) {
         Text(
             textAlign = TextAlign.Center,
-            text = stringResource(R.string.invalid_url),
+            text = stringResource(id = R.string.invalid_url),
             style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.error),
         )
     }
@@ -426,7 +426,7 @@ fun ColumnScope.LeftContent(
         displaySuggestions = showTagSuggestions,
         suggestions = filteredTags,
         onSuggestionClick = { tag ->
-            viewState.feedTag = tag
+            viewState.onFeedTagChanged(tag)
             rightFocusRequester.requestFocus()
             showTagSuggestions = false
         },
@@ -448,7 +448,7 @@ fun ColumnScope.LeftContent(
     ) {
         OutlinedTextField(
             value = viewState.feedTag,
-            onValueChange = { viewState.feedTag = it },
+            onValueChange = { viewState.onFeedTagChanged(it) },
             label = {
                 Text(stringResource(id = R.string.tag))
             },
@@ -710,6 +710,8 @@ interface EditFeedScreenState {
     val allTags: List<String>
     val defaultTitle: String
     val feedImage: String
+
+    fun onFeedTagChanged(value: String)
 }
 
 fun EditFeedScreenState(): EditFeedScreenState = ScreenState()
@@ -740,6 +742,10 @@ private class ScreenState(
     override var trustAllCertificates: Boolean by mutableStateOf(false)
     override var blockRules: String by mutableStateOf("")
     override var allowRules: String by mutableStateOf("")
+
+    override fun onFeedTagChanged(value: String) {
+        feedTag = value
+    }
 }
 
 @Preview("Edit Feed Phone")

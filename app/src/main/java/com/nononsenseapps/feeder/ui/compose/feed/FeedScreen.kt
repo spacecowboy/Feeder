@@ -40,13 +40,10 @@ import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridS
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Menu
@@ -91,7 +88,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
@@ -291,6 +287,17 @@ fun FeedScreen(
         onDrawerItemSelect = { feedId, tag ->
             FeedDestination.navigate(navigator, feedId = feedId, tag = tag)
         },
+        onEditFeed = { feedId ->
+            EditFeedDestination.navigate(navigator, feedId = feedId)
+        },
+        onDeleteFeed = { feedId ->
+            viewModel.deleteFeeds(listOf(feedId))
+        },
+        onRenameTag = { tag ->
+            viewModel.setRenameTagTarget(tag)
+            viewModel.setShowRenameTagDialog(true)
+        },
+        onAddFeed = { SearchFeedDestination.navigate(navigator) },
         focusRequester = focusNavDrawer,
         drawerState = drawerState,
         navDrawerListState = navDrawerListStateToUse,
@@ -336,7 +343,7 @@ fun FeedScreen(
             podcastOnSeekTo = viewModel::podcastSeekTo,
             onAddFeed = { SearchFeedDestination.navigate(navigator) },
             onEditFeed = { feedId ->
-                EditFeedDestination.navigate(navigator, feedId)
+                EditFeedDestination.navigate(navigator, feedId = feedId)
             },
             onShowEditDialog = {
                 viewModel.setShowEditDialog(true)
@@ -348,7 +355,14 @@ fun FeedScreen(
                 viewModel.deleteFeeds(feedIds.toList())
             },
             onRenameTag = { oldTag, newTag ->
-                viewModel.renameTag(oldTag, newTag)
+                coroutineScope.launch {
+                    viewModel.renameTag(oldTag, newTag)
+                    viewModel.setShowRenameTagDialog(false)
+                    viewModel.setRenameTagTarget(null)
+                    if (viewState.currentFeedOrTag.tag == oldTag) {
+                        FeedDestination.navigate(navigator, feedId = ID_UNSET, tag = newTag)
+                    }
+                }
             },
             onShowDeleteDialog = {
                 viewModel.setShowDeleteDialog(true)
@@ -589,7 +603,6 @@ fun FeedScreen(
     ttsOnGoToSpokenText: () -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
     val closeMenuText = stringResource(id = R.string.close_menu)
     val focusRequester = remember { FocusRequester() }
 
@@ -904,74 +917,6 @@ fun FeedScreen(
                             DropdownMenuItem(
                                 onClick = {
                                     onShowToolbarMenu(false)
-                                    onAddFeed()
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Default.Add,
-                                        contentDescription = null,
-                                    )
-                                },
-                                text = {
-                                    Text(stringResource(id = R.string.add_feed))
-                                },
-                            )
-                            DropdownMenuItem(
-                                onClick = {
-                                    if (viewState.visibleFeeds.size == 1) {
-                                        onEditFeed(viewState.visibleFeeds.first().id)
-                                    } else {
-                                        onShowEditDialog()
-                                    }
-                                    onShowToolbarMenu(false)
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Default.Edit,
-                                        contentDescription = null,
-                                    )
-                                },
-                                text = {
-                                    Text(stringResource(id = R.string.edit_feed))
-                                },
-                            )
-                            DropdownMenuItem(
-                                onClick = {
-                                    onShowDeleteDialog()
-                                    onShowToolbarMenu(false)
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Default.Delete,
-                                        contentDescription = null,
-                                    )
-                                },
-                                text = {
-                                    Text(stringResource(id = R.string.delete_feed))
-                                },
-                            )
-                            if (viewState.feedScreenTitle.type == FeedType.TAG && !viewState.currentFeedOrTag.isFeed) {
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    onClick = {
-                                        onShowToolbarMenu(false)
-                                        onShowRenameTagDialog()
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Default.Edit,
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    text = {
-                                        Text(stringResource(id = R.string.rename_tag))
-                                    },
-                                )
-                            }
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                onClick = {
-                                    onShowToolbarMenu(false)
                                     onImport()
                                 },
                                 leadingIcon = {
@@ -1072,7 +1017,7 @@ fun FeedScreen(
             }
 
         when (screenType) {
-            FeedScreenType.FeedGrid ->
+            FeedScreenType.FeedGrid -> {
                 FeedGridContent(
                     viewState = viewState,
                     onOpenNavDrawer = {
@@ -1100,8 +1045,9 @@ fun FeedScreen(
                     onTranslateFeedCard = onTranslateFeedCard,
                     modifier = innerModifier,
                 )
+            }
 
-            FeedScreenType.FeedList ->
+            FeedScreenType.FeedList -> {
                 FeedListContent(
                     viewState = viewState,
                     onOpenNavDrawer = {
@@ -1129,6 +1075,7 @@ fun FeedScreen(
                     onTranslateFeedCard = onTranslateFeedCard,
                     modifier = innerModifier,
                 )
+            }
         }
     }
 }
@@ -1391,11 +1338,12 @@ fun FeedScreen(
             )
         }
         if (viewState.showRenameTagDialog) {
+            val targetTag = viewState.renameTagTarget ?: viewState.feedScreenTitle.title ?: ""
             RenameTagDialog(
-                currentTagName = viewState.feedScreenTitle.title ?: "",
+                currentTagName = targetTag,
                 onDismiss = onDismissRenameTagDialog,
                 onRename = { newName ->
-                    onRenameTag(viewState.feedScreenTitle.title ?: "", newName)
+                    onRenameTag(targetTag, newName)
                 },
             )
         }
@@ -1473,7 +1421,9 @@ fun FeedListContent(
                             ).run {
                                 when (viewState.feedItemStyle) {
                                     FeedItemStyle.CARD -> addMargin(horizontal = LocalDimens.current.margin)
+
                                     FeedItemStyle.COMPACT_CARD -> addMargin(horizontal = LocalDimens.current.margin)
+
                                     // No margin since dividers
                                     FeedItemStyle.COMPACT, FeedItemStyle.SUPER_COMPACT -> this
                                 }

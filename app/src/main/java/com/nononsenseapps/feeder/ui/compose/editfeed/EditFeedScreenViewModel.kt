@@ -33,6 +33,8 @@ class EditFeedScreenViewModel(
         state["feedId"]
             ?: throw IllegalArgumentException("Missing feedId in savedState")
 
+    private var userEditedTag = false
+
     // These two are updated as a result of url updating
     override var isNotValidUrl by mutableStateOf(false)
     override var isOkToSave: Boolean by mutableStateOf(false)
@@ -90,6 +92,11 @@ class EditFeedScreenViewModel(
                 else -> true
             }
 
+    override fun onFeedTagChanged(value: String) {
+        userEditedTag = true
+        feedTag = value
+    }
+
     init {
         viewModelScope.launch {
             // Set initial state in case state is empty
@@ -140,10 +147,19 @@ class EditFeedScreenViewModel(
                 allowRules = feed.allowRules
             }
 
-            repository.allTags
-                .collect { value ->
-                    allTags = value
+            // Observe the feed so the tag field stays in sync with the DB
+            // (e.g. after a rename from the nav drawer)
+            repository.getFeedFlow(feedId).collect { f ->
+                if (f != null && !userEditedTag) {
+                    feedTag = f.tag
                 }
+            }
+        }
+
+        viewModelScope.launch {
+            repository.allTags.collect { value ->
+                allTags = value
+            }
         }
     }
 
@@ -151,7 +167,7 @@ class EditFeedScreenViewModel(
         viewModelScope.launch {
             val feed =
                 repository.getFeed(feedId)
-                    ?: Feed() // Feed was deleted while being edited?
+                    ?: Feed()
 
             val updatedFeed =
                 feed.copy(
@@ -186,6 +202,7 @@ class EditFeedScreenViewModel(
                 )
             }
 
+            userEditedTag = false
             action(feed.id)
         }
 }
