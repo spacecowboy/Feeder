@@ -305,7 +305,7 @@
   <string name="skip_duplicates_in_all_feeds">Skip duplicates in all feeds</string>
   <string name="skip_duplicates_overridden_by_global">\"Skip duplicates in all feeds\" is on so this feed setting will be ignored.</string>
   <string name="change_in_settings">Change in Settings</string>
-  <string name="skip_duplicates_in_all_feeds_desc">Applies to every feed, whatever the setting of the feed. A new article with a link or title identical to an article in any feed is ignored. Articles already stored are not removed.</string>
+  <string name="skip_duplicates_in_all_feeds_desc">Applies to every feed, overrides each feed\'s \"Skip duplicate articles\" setting. A new article with a link or title identical to an article in any feed is ignored. Articles already stored are not removed.</string>
   <string name="summarize">Summarize</string>
   <string name="summarize_on_open">Summarize on open</string>
   <string name="fetch_og_images">Enhance thumbnails from article metadata</string>
