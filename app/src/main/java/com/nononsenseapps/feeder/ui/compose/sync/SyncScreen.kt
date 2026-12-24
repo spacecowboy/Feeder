@@ -30,11 +30,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.AddLink
+import androidx.compose.material.icons.rounded.DevicesOther
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -43,11 +49,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
@@ -78,6 +83,9 @@ import com.nononsenseapps.feeder.R
 import com.nononsenseapps.feeder.crypto.AesCbcWithIntegrity
 import com.nononsenseapps.feeder.db.room.ID_UNSET
 import com.nononsenseapps.feeder.db.room.SyncDevice
+import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsCard
+import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsSection
+import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.safeSemantics
 import com.nononsenseapps.feeder.ui.compose.feed.PlainTooltipBox
 import com.nononsenseapps.feeder.ui.compose.minimumTouchSize
@@ -570,36 +578,91 @@ fun SyncSetupContent(
     modifier: Modifier = Modifier,
 ) {
     val dimens = LocalDimens.current
-    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             modifier
                 .fillMaxSize()
                 .padding(horizontal = dimens.margin, vertical = 8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.device_sync_description_1),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth(),
+        RoundedSettingsCard {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(16.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.device_sync_description_1),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.device_sync_description_2),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                CommunityFundedContent()
+            }
+        }
+
+        RoundedSettingsCard(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(16.dp),
+            ) {
+                Icon(
+                    Icons.Default.Warning,
+                    contentDescription = null,
+                )
+                Text(
+                    text = stringResource(R.string.device_sync_beta_warning),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        RoundedSettingsSection(
+            items =
+                listOf(
+                    SectionItem.ActionItem(
+                        icon = Icons.Rounded.QrCodeScanner,
+                        title = stringResource(R.string.scan_or_enter_code),
+                        key = "scan_sync_code",
+                        onClick = onScanSyncCode,
+                    ),
+                    SectionItem.ActionItem(
+                        icon = Icons.Rounded.AddLink,
+                        title = stringResource(R.string.start_new_sync_chain),
+                        key = "start_new_sync_chain",
+                        onClick = onStartNewSyncChain,
+                    ),
+                ),
         )
-        Text(
-            text = stringResource(R.string.device_sync_description_2),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    }
+}
+
+/**
+ * Community funding note + Ko-fi link. Google Play does not allow direct donation links,
+ * so the link is hidden from Play builds.
+ */
+@Composable
+private fun CommunityFundedContent(modifier: Modifier = Modifier) {
+    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier,
+    ) {
         Text(
             text = stringResource(R.string.device_sync_financed_by_community),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodyMedium,
         )
-        // Google Play does not allow direct donation links
         if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
             Text(
                 text = KOFI_URL,
-                style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
+                style = MaterialTheme.typography.bodyMedium.merge(LinkTextStyle()),
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -609,30 +672,6 @@ fun SyncSetupContent(
                                 intent = openKoFiIntent(),
                             )
                         },
-            )
-        }
-        Text(
-            text = stringResource(R.string.device_sync_beta_warning),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Spacer(modifier = Modifier.size(24.dp))
-
-        Button(
-            onClick = onScanSyncCode,
-        ) {
-            Text(
-                text = stringResource(R.string.scan_or_enter_code),
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
-        TextButton(
-            onClick = onStartNewSyncChain,
-        ) {
-            Text(
-                text = stringResource(R.string.start_new_sync_chain),
-                style = MaterialTheme.typography.labelLarge,
             )
         }
     }
@@ -702,48 +741,54 @@ fun SyncJoinContent(
     val dimens = LocalDimens.current
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             modifier
                 .fillMaxSize()
                 .padding(horizontal = dimens.margin, vertical = 8.dp),
     ) {
-        TextField(
-            value = syncCode,
-            label = {
-                Text(text = stringResource(R.string.sync_code))
-            },
-            onValueChange = onSetSyncCode,
-            isError = syncCode.syncCodeQueryParam.length != 64,
-            singleLine = true,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp),
-        )
-        TextField(
-            value = secretKey,
-            label = {
-                Text(text = stringResource(R.string.secret_key))
-            },
-            onValueChange = onSetSecretKey,
-            isError = !AesCbcWithIntegrity.isKeyDecodable(secretKey),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp),
-        )
-        Button(
-            enabled = syncCode.syncCodeQueryParam.length == 64,
-            onClick = {
-                onJoinSyncChain(syncCode, secretKey)
-            },
-        ) {
-            Text(
-                text = stringResource(R.string.join_sync_chain),
-                style = MaterialTheme.typography.labelLarge,
-            )
+        RoundedSettingsCard {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(16.dp),
+            ) {
+                OutlinedTextField(
+                    value = syncCode,
+                    label = {
+                        Text(text = stringResource(R.string.sync_code))
+                    },
+                    onValueChange = onSetSyncCode,
+                    isError = syncCode.syncCodeQueryParam.length != 64,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = secretKey,
+                    label = {
+                        Text(text = stringResource(R.string.secret_key))
+                    },
+                    onValueChange = onSetSecretKey,
+                    isError = !AesCbcWithIntegrity.isKeyDecodable(secretKey),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    enabled = syncCode.syncCodeQueryParam.length == 64,
+                    onClick = {
+                        onJoinSyncChain(syncCode, secretKey)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.join_sync_chain),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
         }
     }
 }
@@ -792,75 +837,69 @@ fun SyncDeviceListContent(
     }
 
     val dimens = LocalDimens.current
-    val activityLauncher: ActivityLauncher by LocalDI.current.instance()
+
+    val items = mutableListOf<SectionItem>()
+
+    for (device in devices.item) {
+        val text =
+            if (device.deviceId == currentDeviceId) {
+                stringResource(id = R.string.this_device, device.deviceName)
+            } else {
+                device.deviceName
+            }
+        items +=
+            SectionItem.ActionItem(
+                icon = Icons.Rounded.DevicesOther,
+                title = text,
+                key = "device:${device.deviceId}",
+                trailingIcon = Icons.Default.Delete,
+                onClick = {
+                    itemToDelete = device
+                },
+            )
+    }
+
+    if (showAddDeviceButton) {
+        items +=
+            SectionItem.ActionItem(
+                icon = Icons.Default.Add,
+                title = stringResource(R.string.add_new_device),
+                key = "add_device",
+                onClick = onAddNewDevice,
+            )
+    }
 
     Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             modifier
                 .fillMaxSize()
                 .padding(horizontal = dimens.margin, vertical = 8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.devices_on_sync_chain),
-            style = MaterialTheme.typography.titleMedium,
-            modifier =
-                Modifier
-                    .padding(top = 8.dp, bottom = 8.dp)
-                    .fillMaxWidth(),
+        RoundedSettingsSection(
+            title = stringResource(R.string.devices_on_sync_chain),
+            items = items,
         )
-        for (device in devices.item) {
-            DeviceEntry(
-                currentDeviceId = currentDeviceId,
-                device = device,
-                onDelete = {
-                    itemToDelete = device
-                },
-            )
-        }
-        Text(
-            text = stringResource(R.string.device_sync_financed_by_community),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-        )
-        // Google Play does not allow direct donation links
-        if (!BuildConfig.BUILD_TYPE.contains("play", ignoreCase = true)) {
-            Text(
-                text = KOFI_URL,
-                style = MaterialTheme.typography.bodyLarge.merge(LinkTextStyle()),
+
+        RoundedSettingsCard {
+            CommunityFundedContent(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            activityLauncher.startActivity(
-                                openAdjacentIfSuitable = true,
-                                intent = openKoFiIntent(),
-                            )
-                        },
+                        .padding(16.dp),
             )
         }
-        if (showAddDeviceButton) {
-            Button(
-                onClick = onAddNewDevice,
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.add_new_device),
-                    style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
+
         Spacer(modifier = Modifier.size(8.dp))
     }
 
     if (itemToDelete.deviceId != ID_UNSET) {
         DeleteDeviceDialog(
             deviceName = itemToDelete.deviceName,
-            onDismiss = { itemToDelete = SyncDevice(deviceId = ID_UNSET, deviceName = "") },
+            onDismiss = {
+                itemToDelete = SyncDevice(deviceId = ID_UNSET, deviceName = "")
+            },
         ) {
             onDeleteDevice(itemToDelete.deviceId)
             itemToDelete = SyncDevice(deviceId = ID_UNSET, deviceName = "")
@@ -999,63 +1038,88 @@ fun SyncAddNewDeviceContent(
     val dimens = LocalDimens.current
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             modifier
                 .fillMaxSize()
                 .padding(horizontal = dimens.margin, vertical = 8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.press_scan_sync),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier =
-                Modifier
-                    .fillMaxWidth(),
-        )
-        Text(
-            text = stringResource(R.string.or_open_device_sync_link),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier =
-                Modifier
-                    .fillMaxWidth(),
-        )
-        Text(
-            text = stringResource(R.string.treat_like_password),
-            style = MaterialTheme.typography.bodyLarge.copy(color = Color.Red),
-            modifier =
-                Modifier
-                    .fillMaxWidth(),
-        )
-        Image(
-            bitmap = qrCode,
-            contentDescription = stringResource(R.string.qr_code),
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(250.dp),
-        )
-        val intentTitle = stringResource(R.string.feeder_device_sync_code)
-        Text(
-            text = "$syncUrl",
-            style = LinkTextStyle(),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        val intent =
-                            Intent.createChooser(
-                                Intent(Intent.ACTION_SEND).apply {
-                                    putExtra(Intent.EXTRA_TEXT, "$syncUrl")
-                                    putExtra(Intent.EXTRA_TITLE, intentTitle)
-                                    type = "text/plain"
-                                },
-                                null,
-                            )
-                        activityLauncher.startActivity(
-                            openAdjacentIfSuitable = false,
-                            intent = intent,
-                        )
-                    },
-        )
+        RoundedSettingsCard {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(16.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.press_scan_sync),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = stringResource(R.string.or_open_device_sync_link),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                // QR code needs a light background to remain scannable in dark theme
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = Color.White,
+                ) {
+                    Image(
+                        bitmap = qrCode,
+                        contentDescription = stringResource(R.string.qr_code),
+                        contentScale = ContentScale.Fit,
+                        modifier =
+                            Modifier
+                                .size(250.dp)
+                                .padding(8.dp),
+                    )
+                }
+                val intentTitle = stringResource(R.string.feeder_device_sync_code)
+                Text(
+                    text = "$syncUrl",
+                    style = LinkTextStyle(),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val intent =
+                                    Intent.createChooser(
+                                        Intent(Intent.ACTION_SEND).apply {
+                                            putExtra(Intent.EXTRA_TEXT, "$syncUrl")
+                                            putExtra(Intent.EXTRA_TITLE, intentTitle)
+                                            type = "text/plain"
+                                        },
+                                        null,
+                                    )
+                                activityLauncher.startActivity(
+                                    openAdjacentIfSuitable = false,
+                                    intent = intent,
+                                )
+                            },
+                )
+            }
+        }
+
+        RoundedSettingsCard(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(16.dp),
+            ) {
+                Icon(
+                    Icons.Default.Warning,
+                    contentDescription = null,
+                )
+                Text(
+                    text = stringResource(R.string.treat_like_password),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }
 
