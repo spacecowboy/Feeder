@@ -1282,6 +1282,14 @@ private fun SettingsSectionId.detailGroups(
                                 key = "open_drawer_on_fab",
                                 onCheckedChange = { settingsViewModel?.setOpenDrawerOnFab(it) },
                             ),
+                            SectionItem.SwitchItem(
+                                icon = Icons.Rounded.FilterAlt,
+                                title = stringResource(R.string.skip_duplicates_in_all_feeds),
+                                description = stringResource(R.string.skip_duplicates_in_all_feeds_desc),
+                                value = viewState.skipDuplicatesInAllFeeds,
+                                key = "skip_duplicates_in_all_feeds",
+                                onCheckedChange = { settingsViewModel?.setSkipDuplicatesInAllFeeds(it) },
+                            ),
                         ),
                 ),
                 SettingsDetailGroup(
@@ -1513,20 +1521,6 @@ private fun SettingsSectionId.detailGroups(
                                 key = "max_items_per_feed",
                                 options = { listOf(25, 50, 100, 200, 500, 1000).map { ChoiceOption(it, it.toString()) } },
                                 onSelected = { settingsViewModel?.setMaxCountPerFeed(it) },
-                            ),
-                        ),
-                ),
-                SettingsDetailGroup(
-                    title = stringResource(R.string.skip_duplicate_articles),
-                    description = stringResource(R.string.skip_duplicates_in_all_feeds_desc),
-                    items =
-                        listOf(
-                            SectionItem.SwitchItem(
-                                icon = Icons.Rounded.FilterAlt,
-                                title = stringResource(R.string.skip_duplicates_in_all_feeds),
-                                value = viewState.skipDuplicatesInAllFeeds,
-                                key = "skip_duplicates_in_all_feeds",
-                                onCheckedChange = { settingsViewModel?.setSkipDuplicatesInAllFeeds(it) },
                             ),
                         ),
                 ),
