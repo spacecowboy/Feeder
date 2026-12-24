@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -85,6 +86,33 @@ data class ChoiceOption<T : Any>(
 )
 
 @Composable
+fun RoundedSettingsCard(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier) {
+        if (title != null) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
+            )
+        }
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = containerColor,
+            contentColor = contentColor,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
 fun RoundedSettingsSection(
     items: List<SectionItem>,
     modifier: Modifier = Modifier,
@@ -95,35 +123,20 @@ fun RoundedSettingsSection(
     onSubSectionClick: (SettingsSectionId) -> Unit = {},
 ) {
     Column(
-        modifier = Modifier.then(modifier),
+        modifier = modifier,
     ) {
-        if (title != null) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
-            )
-        }
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSecondaryContainer) {
-                Column {
-                    items.forEachIndexed { index, item ->
-                        SectionRow(
-                            item = item,
-                            onSubSectionClick = onSubSectionClick,
-                            selectedSectionId = selectedSectionId,
-                        )
-                        if (index != items.lastIndex) {
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.surface,
-                            )
-                        }
-                    }
+        RoundedSettingsCard(title = title) {
+            items.forEachIndexed { index, item ->
+                SectionRow(
+                    item = item,
+                    onSubSectionClick = onSubSectionClick,
+                    selectedSectionId = selectedSectionId,
+                )
+                if (index != items.lastIndex) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.surface,
+                    )
                 }
             }
         }
