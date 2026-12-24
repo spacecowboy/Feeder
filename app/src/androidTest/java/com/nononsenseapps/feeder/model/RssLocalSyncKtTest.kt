@@ -898,6 +898,85 @@ class RssLocalSyncKtTest : DIAware {
         }
 
     @Test
+    fun sameStoryInTwoFeedsOnSameHostIsStoredOnce(): Unit =
+        runBlocking {
+            // One story with the same title, link and guid in a section feed and the main feed of one site
+            val item =
+                """
+                <item>
+                    <title><![CDATA[Example story that appears in two feeds]]></title>
+                    <link>https://example.com/news/example-story/1000001</link>
+                    <guid isPermaLink="false">1000001</guid>
+                    <pubDate>Thu, 01 Jan 2026 12:00:00 GMT</pubDate>
+                    <description><![CDATA[Example description.]]></description>
+                </item>
+                """.trimIndent()
+
+            fun rss(title: String) = """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>$title</title><link>https://example.com</link>$item</channel></rss>"""
+
+            val sectionUrl = server.url("/section/index.rss2").toUrl()
+            val mainUrl = server.url("/rss").toUrl()
+            val sectionId = insertFeed("section", sectionUrl, rss("section"), isJson = false, skipDuplicates = true)
+            val mainId = insertFeed("main", mainUrl, rss("main"), isJson = false, skipDuplicates = true)
+
+            rssLocalSync.syncFeeds()
+            // A second sync must not add the copy either
+            rssLocalSync.syncFeeds(debugReallyForceNetwork = true)
+
+            val total =
+                testDb.db
+                    .feedItemDao()
+                    .loadFeedItemsInFeedDescDoNotUseInProd(sectionId)
+                    .size +
+                    testDb.db
+                        .feedItemDao()
+                        .loadFeedItemsInFeedDescDoNotUseInProd(mainId)
+                        .size
+
+            assertEquals("Story should be stored once across both feeds", 1, total)
+        }
+
+    @Test
+    fun duplicateItemsAreNotSavedWhenFeedsSyncConcurrently(): Unit =
+        runBlocking {
+            // Different host names for the same server, so the scheduler syncs both feeds at the same time
+            val atomUrl = URL("http://127.0.0.1:${server.port}/atom.xml")
+            val jsonUrl = URL("http://localhost:${server.port}/feed.json")
+            val cowboyAtomId = insertFeed("cowboyAtom", atomUrl, cowboyAtom, isJson = false, skipDuplicates = true)
+            val cowboyJsonId = insertFeed("cowboyJson", jsonUrl, cowboyJson, isJson = true, skipDuplicates = true)
+
+            // Match on path only, the Host header differs between the two feeds
+            server.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse =
+                        when (request.requestUrl?.encodedPath) {
+                            "/atom.xml" -> responses[atomUrl]!!
+                            "/feed.json" -> responses[jsonUrl]!!
+                            else -> MockResponse().setResponseCode(404)
+                        }
+                }
+
+            rssLocalSync.syncFeeds()
+
+            val atomCount =
+                testDb.db
+                    .feedItemDao()
+                    .loadFeedItemsInFeedDescDoNotUseInProd(cowboyAtomId)
+                    .size
+            val jsonCount =
+                testDb.db
+                    .feedItemDao()
+                    .loadFeedItemsInFeedDescDoNotUseInProd(cowboyJsonId)
+                    .size
+
+            assertEquals(
+                "Each story should be stored once across both feeds (atom=$atomCount, json=$jsonCount)",
+                15,
+                atomCount + jsonCount,
+            )
+        }
+
+    @Test
     fun itemsAreNotDeletedIfStillInFeed(): Unit =
         runBlocking {
             settingsStore.setMaxCountPerFeed(1)

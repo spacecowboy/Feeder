@@ -49,6 +49,9 @@ import kotlin.system.measureTimeMillis
 val singleThreadedSync = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 val syncMutex = Mutex()
 
+// Serializes "check for duplicate, then insert" across feeds that sync concurrently.
+private val newItemDedupMutex = Mutex()
+
 /**
  * Keep parsing and mutable sync state on the sync dispatcher. Only blocking network
  * I/O may leave it; resume on the sync dispatcher before processing the result.
@@ -429,17 +432,41 @@ class RssLocalSync(
                                 item != existingItemsById[item.id] ||
                                 !articleContentMatches(item.id, text)
                         }
-                    repository.upsertFeedItems(changedItems) { feedItem, text ->
-                        filePathProvider.articleDir.mkdirs()
-                        blobOutputStream(feedItem.id, filePathProvider.articleDir)
-                            .bufferedWriter()
-                            .use {
-                                it.write(text)
+                    // Feeds on different hosts sync concurrently. The duplicate check above and the
+                    // insert below are separate steps, so two feeds carrying the same new story could
+                    // both pass the check before either inserts. Re-check new items under a lock that
+                    // also covers the insert, so the second feed sees the first feed's copy.
+                    newItemDedupMutex.withLock {
+                        val itemsToUpsert =
+                            if (feedSql.skipDuplicates) {
+                                changedItems.filter { (item, _) ->
+                                    val isDuplicate =
+                                        item.id == ID_UNSET &&
+                                            repository.duplicateStoryExists(
+                                                id = item.id,
+                                                title = item.plainTitle,
+                                                link = item.link,
+                                            )
+                                    if (isDuplicate) {
+                                        Log.i(LOG_TAG, "Duplicate story ignored: [${item.plainTitle}] [${feed.title}]")
+                                    }
+                                    !isDuplicate
+                                }
+                            } else {
+                                changedItems
                             }
-                        // If this item was pre-marked as read from a remote read-mark (alreadyReadGuids),
-                        // immediately set it as synced so it won't be echoed back to the server.
-                        if (feedItem.guid in alreadyReadGuids) {
-                            repository.setSynced(feedItem.id)
+                        repository.upsertFeedItems(itemsToUpsert) { feedItem, text ->
+                            filePathProvider.articleDir.mkdirs()
+                            blobOutputStream(feedItem.id, filePathProvider.articleDir)
+                                .bufferedWriter()
+                                .use {
+                                    it.write(text)
+                                }
+                            // If this item was pre-marked as read from a remote read-mark (alreadyReadGuids),
+                            // immediately set it as synced so it won't be echoed back to the server.
+                            if (feedItem.guid in alreadyReadGuids) {
+                                repository.setSynced(feedItem.id)
+                            }
                         }
                     }
                     // Try to look for image if not done before
