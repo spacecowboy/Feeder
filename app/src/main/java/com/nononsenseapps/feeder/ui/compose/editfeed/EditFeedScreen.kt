@@ -720,7 +720,14 @@ private fun SkipDuplicatesOverriddenInfo(
                 style = MaterialTheme.typography.bodyMedium,
             )
             TextButton(onClick = onOpenSettings) {
-                Text(stringResource(id = R.string.change_in_settings))
+                // Name the exact place of the global setting: Settings > Article list
+                Text(
+                    stringResource(
+                        id = R.string.change_in_settings,
+                        stringResource(id = R.string.title_activity_settings),
+                        stringResource(id = R.string.article_list_settings),
+                    ),
+                )
             }
         }
     }
