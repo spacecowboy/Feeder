@@ -526,6 +526,18 @@ class SettingsStore(
         sp.edit().putBoolean(PREF_BLOCKLIST_APPLY_TO_LINKS, value).apply()
     }
 
+    // Global override for the per-feed "Skip duplicate articles" option
+    private val _skipDuplicatesInAllFeeds =
+        MutableStateFlow(
+            sp.getBoolean(PREF_SKIP_DUPLICATES_IN_ALL_FEEDS, false),
+        )
+    val skipDuplicatesInAllFeeds: StateFlow<Boolean> = _skipDuplicatesInAllFeeds.asStateFlow()
+
+    fun setSkipDuplicatesInAllFeeds(value: Boolean) {
+        _skipDuplicatesInAllFeeds.value = value
+        sp.edit().putBoolean(PREF_SKIP_DUPLICATES_IN_ALL_FEEDS, value).apply()
+    }
+
     private val _syncFrequency by lazy {
         MutableStateFlow(
             syncFrequencyFromString(sp.getStringNonNull(PREF_SYNC_FREQ, "60")),
@@ -710,6 +722,7 @@ const val PREF_SYNC_ONLY_CHARGING = "pref_sync_only_charging"
 const val PREF_SYNC_ONLY_WIFI = "pref_sync_only_wifi"
 const val PREF_SYNC_FREQ = "pref_sync_freq"
 const val PREF_SYNC_ON_RESUME = "pref_sync_on_resume"
+const val PREF_SKIP_DUPLICATES_IN_ALL_FEEDS = "pref_skip_duplicates_in_all_feeds"
 
 /**
  * Image settings
@@ -847,6 +860,7 @@ enum class UserSettings(
     SETTING_TRANSLATE_ARTICLE_PREVIEWS_BY_DEFAULT(key = PREF_TRANSLATE_ARTICLE_PREVIEWS_BY_DEFAULT),
     SETTING_TRANSLATE_ARTICLES_BY_DEFAULT(key = PREF_TRANSLATE_ARTICLES_BY_DEFAULT),
     SETTINGS_FORCE_SINGLE_COLUMN(key = PREF_FORCE_SINGLE_COLUMN),
+    SETTING_SKIP_DUPLICATES_IN_ALL_FEEDS(key = PREF_SKIP_DUPLICATES_IN_ALL_FEEDS),
     ;
 
     companion object {

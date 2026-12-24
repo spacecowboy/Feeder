@@ -898,6 +898,32 @@ class RssLocalSyncKtTest : DIAware {
         }
 
     @Test
+    fun globalSettingSkipsDuplicatesWhenFeedSettingIsOff(): Unit =
+        runBlocking {
+            settingsStore.setSkipDuplicatesInAllFeeds(true)
+            try {
+                val atomUrl = server.url("/atom.xml").toUrl()
+                val cowboyAtomId = insertFeed("cowboyAtom", atomUrl, cowboyAtom, isJson = false, skipDuplicates = false)
+                rssLocalSync.syncFeeds(feedId = cowboyAtomId)
+
+                val jsonUrl = server.url("/feed.json").toUrl()
+                val cowboyJsonId = insertFeed("cowboyJson", jsonUrl, cowboyJson, isJson = true, skipDuplicates = false)
+                rssLocalSync.syncFeeds(feedId = cowboyJsonId)
+
+                assertEquals(
+                    "Global setting should filter out all duplicates in the second feed",
+                    0,
+                    testDb.db
+                        .feedItemDao()
+                        .loadFeedItemsInFeedDescDoNotUseInProd(cowboyJsonId)
+                        .size,
+                )
+            } finally {
+                settingsStore.setSkipDuplicatesInAllFeeds(false)
+            }
+        }
+
+    @Test
     fun sameStoryInTwoFeedsOnSameHostIsStoredOnce(): Unit =
         runBlocking {
             // One story with the same title, link and guid in a section feed and the main feed of one site

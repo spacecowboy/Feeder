@@ -1517,6 +1517,20 @@ private fun SettingsSectionId.detailGroups(
                         ),
                 ),
                 SettingsDetailGroup(
+                    title = stringResource(R.string.skip_duplicate_articles),
+                    description = stringResource(R.string.skip_duplicates_in_all_feeds_desc),
+                    items =
+                        listOf(
+                            SectionItem.SwitchItem(
+                                icon = Icons.Rounded.FilterAlt,
+                                title = stringResource(R.string.skip_duplicates_in_all_feeds),
+                                value = viewState.skipDuplicatesInAllFeeds,
+                                key = "skip_duplicates_in_all_feeds",
+                                onCheckedChange = { settingsViewModel?.setSkipDuplicatesInAllFeeds(it) },
+                            ),
+                        ),
+                ),
+                SettingsDetailGroup(
                     title = stringResource(R.string.battery_optimization),
                     description =
                         if (viewState.batteryOptimizationIgnored) {

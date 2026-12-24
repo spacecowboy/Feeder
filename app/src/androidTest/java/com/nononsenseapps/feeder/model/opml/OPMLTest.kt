@@ -878,6 +878,7 @@ class OPMLTest : DIAware {
                         UserSettings.SETTING_TRANSLATE_ARTICLE_PREVIEWS_BY_DEFAULT -> "true"
                         UserSettings.SETTING_TRANSLATE_ARTICLES_BY_DEFAULT -> "false"
                         UserSettings.SETTINGS_FORCE_SINGLE_COLUMN -> "false"
+                        UserSettings.SETTING_SKIP_DUPLICATES_IN_ALL_FEEDS -> "true"
                     }
             }
     }
@@ -968,6 +969,7 @@ private val sampleFile: List<String> =
           <feeder:setting key="pref_translate_feed_cards_by_default" value="true"/>
           <feeder:setting key="pref_translate_articles_by_default" value="false"/>
           <feeder:setting key="pref_force_single_column" value="false"/>
+          <feeder:setting key="pref_skip_duplicates_in_all_feeds" value="true"/>
           <feeder:blocked pattern="foo"/>
         </feeder:settings>
       </body>

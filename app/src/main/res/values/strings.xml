@@ -302,6 +302,8 @@
   <string name="close_menu">Close menu</string>
   <string name="skip_duplicate_articles">Skip duplicate articles</string>
   <string name="skip_duplicate_articles_desc">Articles with links or titles identical to existing articles are ignored</string>
+  <string name="skip_duplicates_in_all_feeds">Skip duplicates in all feeds</string>
+  <string name="skip_duplicates_in_all_feeds_desc">Applies to every feed, whatever the setting of the feed. A new article with a link or title identical to an article in any feed is ignored. Articles already stored are not removed.</string>
   <string name="summarize">Summarize</string>
   <string name="summarize_on_open">Summarize on open</string>
   <string name="fetch_og_images">Enhance thumbnails from article metadata</string>

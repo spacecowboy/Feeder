@@ -314,6 +314,9 @@ class RssLocalSync(
 
                     val alreadyReadGuids = repository.getGuidsWhichAreSyncedAsReadInFeed(feedSql)
 
+                    // The global setting turns on duplicate skipping for every feed
+                    val skipDuplicates = feedSql.skipDuplicates || repository.skipDuplicatesInAllFeeds.value
+
                     // Compiled once per feed per sync. Never inside the item loop.
                     val articleFilterRules =
                         ArticleFilterRules.compile(
@@ -384,7 +387,7 @@ class RssLocalSync(
 
                                 // If new item, see if duplicates exist
                                 if (feedItemSql.id != ID_UNSET ||
-                                    !feedSql.skipDuplicates ||
+                                    !skipDuplicates ||
                                     !repository.duplicateStoryExists(
                                         id = feedItemSql.id,
                                         title = item.title ?: "",
@@ -438,7 +441,7 @@ class RssLocalSync(
                     // also covers the insert, so the second feed sees the first feed's copy.
                     newItemDedupMutex.withLock {
                         val itemsToUpsert =
-                            if (feedSql.skipDuplicates) {
+                            if (skipDuplicates) {
                                 changedItems.filter { (item, _) ->
                                     val isDuplicate =
                                         item.id == ID_UNSET &&
