@@ -3,13 +3,12 @@ package com.nononsenseapps.feeder.ui.compose.settings
 import android.content.res.Configuration.UI_MODE_NIGHT_NO
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -25,17 +25,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.rounded.TextFormat
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MultiChoiceSegmentedButtonRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -48,8 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -62,12 +63,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nononsenseapps.feeder.R
 import com.nononsenseapps.feeder.archmodel.AddFontError
 import com.nononsenseapps.feeder.archmodel.RemoveFontError
+import com.nononsenseapps.feeder.ui.compose.components.ChoiceOption
+import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsCard
+import com.nononsenseapps.feeder.ui.compose.components.RoundedSettingsSection
+import com.nononsenseapps.feeder.ui.compose.components.SectionItem
 import com.nononsenseapps.feeder.ui.compose.components.safeSemantics
 import com.nononsenseapps.feeder.ui.compose.theme.LocalDimens
 import com.nononsenseapps.feeder.ui.compose.theme.LocalTypographySettings
 import com.nononsenseapps.feeder.ui.compose.theme.PreviewTheme
 import com.nononsenseapps.feeder.ui.compose.theme.SensibleTopAppBar
-import com.nononsenseapps.feeder.ui.compose.utils.ImmutableHolder
 import com.nononsenseapps.feeder.ui.compose.utils.LocalWindowSizeMetrics
 import com.nononsenseapps.feeder.ui.compose.utils.PreviewThemes
 import com.nononsenseapps.feeder.ui.compose.utils.ProvideScaledText
@@ -182,7 +186,7 @@ fun TextSettingsSinglePane(
     val scrollState = rememberScrollState()
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             Modifier
@@ -191,11 +195,27 @@ fun TextSettingsSinglePane(
                 .verticalScroll(scrollState)
                 .then(modifier),
     ) {
-        TextSettingsContent(
+        FontSection(
             viewState = viewState,
             onEvent = onEvent,
         )
-        PreviewFontContent(viewState)
+        TextScaleSection(
+            viewState = viewState,
+            onEvent = onEvent,
+        )
+        RoundedSettingsCard(title = stringResource(R.string.text_preview)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(16.dp),
+            ) {
+                PreviewStyleToggle(
+                    viewState = viewState,
+                    onEvent = onEvent,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+                PreviewFontContent(viewState)
+            }
+        }
     }
 }
 
@@ -213,39 +233,60 @@ fun TextSettingsDualPane(
                 .width(dimens.maxContentWidth)
                 .then(modifier),
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier =
-                Modifier
-                    .weight(1f, fill = true)
-                    .padding(horizontal = dimens.margin, vertical = 8.dp),
-        ) {
-            TextSettingsContent(
-                viewState = viewState,
-                onEvent = onEvent,
-            )
-        }
-
-        val scrollState = rememberScrollState()
+        val leftScrollState = rememberScrollState()
 
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier =
                 Modifier
                     .weight(1f, fill = true)
                     .padding(horizontal = dimens.margin, vertical = 8.dp)
-                    .verticalScroll(scrollState),
+                    .verticalScroll(leftScrollState),
         ) {
-            PreviewFontContent(viewState)
+            FontSection(
+                viewState = viewState,
+                onEvent = onEvent,
+            )
+            TextScaleSection(
+                viewState = viewState,
+                onEvent = onEvent,
+            )
+            RoundedSettingsCard(title = stringResource(R.string.text_preview)) {
+                PreviewStyleToggle(
+                    viewState = viewState,
+                    onEvent = onEvent,
+                    modifier =
+                        Modifier
+                            .padding(16.dp)
+                            .align(Alignment.CenterHorizontally),
+                )
+            }
+        }
+
+        val rightScrollState = rememberScrollState()
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier =
+                Modifier
+                    .weight(1f, fill = true)
+                    .padding(horizontal = dimens.margin, vertical = 8.dp)
+                    .verticalScroll(rightScrollState),
+        ) {
+            RoundedSettingsCard {
+                PreviewFontContent(
+                    viewState = viewState,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ColumnScope.TextSettingsContent(
+fun FontSection(
     viewState: FontSettingsState,
     onEvent: (FontSettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -291,16 +332,19 @@ fun ColumnScope.TextSettingsContent(
             }
         }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier,
-    ) {
-        MenuSetting(
+    val items = mutableListOf<SectionItem>()
+
+    items +=
+        SectionItem.MultipleChoiceItem(
+            icon = Icons.Rounded.TextFormat,
             title = stringResource(R.string.font),
-            currentValue = currentUiFontOption,
-            values = ImmutableHolder(uiFontOptions),
-            onSelection = {
+            selected = currentUiFontOption,
+            options = {
+                uiFontOptions.map {
+                    ChoiceOption(value = it, label = it.name)
+                }
+            },
+            onSelected = {
                 if (it.realOption == null) {
                     try {
                         addFontPicker.launch(
@@ -317,114 +361,145 @@ fun ColumnScope.TextSettingsContent(
                     onEvent(FontSettingsEvent.SetSansSerifFont(it.realOption))
                 }
             },
-            icon = null,
-            modifier =
-                Modifier
-                    .weight(1f, fill = true),
         )
 
-        if (viewState.sansSerifFont is FontSelection.UserFont) {
-            IconButton(
+    val userFont = viewState.sansSerifFont as? FontSelection.UserFont
+    if (userFont != null) {
+        items +=
+            SectionItem.ActionItem(
+                icon = Icons.Default.Delete,
+                title = stringResource(R.string.remove),
+                key = "remove_font",
+                trailingIcon = null,
                 onClick = {
-                    onEvent(FontSettingsEvent.RemoveFont(viewState.sansSerifFont))
+                    onEvent(FontSettingsEvent.RemoveFont(userFont))
                 },
-            ) {
+            )
+    }
+
+    RoundedSettingsSection(
+        items = items,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun TextScaleSection(
+    viewState: FontSettingsState,
+    onEvent: (FontSettingsEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val textScaleText = stringResource(id = R.string.text_scale)
+
+    RoundedSettingsCard(
+        title = textScaleText,
+        modifier = modifier,
+    ) {
+        ScaleSetting(
+            currentValue = viewState.fontScale,
+            onValueChange = {
+                onEvent(FontSettingsEvent.SetFontScale(it))
+            },
+            valueRange = 1f..2f,
+            steps = 9,
+            modifier =
+                Modifier
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .safeSemantics(mergeDescendants = true) {
+                        contentDescription = textScaleText
+                    },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun PreviewStyleToggle(
+    viewState: FontSettingsState,
+    onEvent: (FontSettingsEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        StyleToggleButton(
+            checked = viewState.previewBold,
+            onCheckedChange = {
+                onEvent(FontSettingsEvent.SetPreviewBold(it))
+            },
+            label = stringResource(R.string.bold),
+            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+        )
+
+        StyleToggleButton(
+            checked = viewState.previewItalic,
+            onCheckedChange = {
+                onEvent(FontSettingsEvent.SetPreviewItalic(it))
+            },
+            label = stringResource(R.string.italic),
+            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun StyleToggleButton(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    label: String,
+    shapes: ToggleButtonShapes,
+    modifier: Modifier = Modifier,
+) {
+    ToggleButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        shapes = shapes,
+        modifier = modifier,
+    ) {
+        // Fixed-size slot so the button doesn't change width when toggled
+        Box(
+            modifier = Modifier.size(18.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) {
                 Icon(
-                    Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.remove),
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
                 )
             }
         }
-    }
-
-    Header(
-        R.string.text_scale,
-        modifier = Modifier.padding(top = 8.dp),
-    )
-
-    val textScaleText = stringResource(id = R.string.text_scale)
-    ScaleSetting(
-        currentValue = viewState.fontScale,
-        onValueChange = {
-            onEvent(FontSettingsEvent.SetFontScale(it))
-        },
-        valueRange = 1f..2f,
-        steps = 9,
-        modifier =
-            Modifier.safeSemantics(mergeDescendants = true) {
-                contentDescription = textScaleText
-            },
-    )
-
-    Header(
-        R.string.text_preview,
-        modifier = Modifier.padding(top = 8.dp),
-    )
-
-// If/When monospace font is configurable
-//    SingleChoiceSegmentedButtonRow {
-//        SegmentedButton(
-//            selected = !viewState.previewMonospace,
-//            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-//            onClick = {
-//                onEvent(FontSettingsEvent.SetPreviewMonospace(false))
-//            }
-//        ) {
-//            Text("Sans-Serif")
-//        }
-//        SegmentedButton(
-//            selected = viewState.previewMonospace,
-//            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-//            onClick = {
-//                onEvent(FontSettingsEvent.SetPreviewMonospace(true))
-//            }
-//        ) {
-//            Text("Monospace")
-//        }
-//    }
-
-    MultiChoiceSegmentedButtonRow(
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-    ) {
-        SegmentedButton(
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            checked = viewState.previewBold,
-            onCheckedChange = {
-                onEvent(FontSettingsEvent.SetPreviewBold(!viewState.previewBold))
-            },
-        ) {
-            Text(stringResource(R.string.bold))
-        }
-
-        SegmentedButton(
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            checked = viewState.previewItalic,
-            onCheckedChange = {
-                onEvent(FontSettingsEvent.SetPreviewItalic(!viewState.previewItalic))
-            },
-        ) {
-            Text(stringResource(R.string.italic))
-        }
+        Spacer(Modifier.size(8.dp))
+        Text(label)
     }
 }
 
 @Composable
-fun Header(
-    @StringRes text: Int,
+fun ColumnScope.TextSettingsContent(
+    viewState: FontSettingsState,
+    onEvent: (FontSettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Text(
-        stringResource(text),
-        style =
-            MaterialTheme.typography.labelMedium.merge(
-                TextStyle(color = MaterialTheme.colorScheme.primary),
-            ),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .then(Modifier.semantics { heading() })
-                .then(modifier),
+    FontSection(
+        viewState = viewState,
+        onEvent = onEvent,
+        modifier = modifier,
     )
+    TextScaleSection(
+        viewState = viewState,
+        onEvent = onEvent,
+    )
+    RoundedSettingsCard(title = stringResource(R.string.text_preview)) {
+        PreviewStyleToggle(
+            viewState = viewState,
+            onEvent = onEvent,
+            modifier =
+                Modifier
+                    .padding(16.dp)
+                    .align(Alignment.CenterHorizontally),
+        )
+    }
 }
 
 @Composable
@@ -485,11 +560,10 @@ fun ScaleSetting(
 }
 
 @Composable
-fun ColumnScope.PreviewFontContent(
+fun PreviewFontContent(
     viewState: FontSettingsState,
     modifier: Modifier = Modifier,
 ) {
-    val dimens = LocalDimens.current
     val textPreviewText = stringResource(id = R.string.text_preview)
     val fontWeight =
         remember(viewState.previewBold) {
@@ -520,119 +594,70 @@ fun ColumnScope.PreviewFontContent(
                 },
         )
 
+    val sampleModifier =
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .safeSemantics {
+                contentDescription = textPreviewText
+            }
+
     ProvideScaledText(style = previewStyle) {
-        Text(
-            "The quick brown fox jumps over the lazy dog.",
-            textAlign = TextAlign.Left,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth)
-                    .padding(4.dp)
-                    .safeSemantics {
-                        contentDescription = textPreviewText
-                    }
-                    // To shut linter up
-                    .then(modifier),
-        )
-        Text(
-            "В чащах юга жил-был цитрус... да, но фальшивый экземпляр!",
-            textAlign = TextAlign.Left,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth)
-                    .padding(4.dp)
-                    .safeSemantics {
-                        contentDescription = textPreviewText
-                    },
-        )
-        Text(
-            "Η γρήγορη καφέ αλεπού πηδάει πάνω από τον τεμπέλη σκύλο",
-            textAlign = TextAlign.Left,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth)
-                    .padding(4.dp)
-                    .safeSemantics {
-                        contentDescription = textPreviewText
-                    },
-        )
-        Text(
-            "كل إنسان يولد حراً ومتساوياً في الكرامة والحقوق",
-            textAlign = TextAlign.Right,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth)
-                    .padding(4.dp)
-                    .safeSemantics {
-                        contentDescription = textPreviewText
-                    },
-        )
-        Text(
-            "כל בני האדם נולדו חופשיים ושווים בכבודם ובזכויותיהם",
-            textAlign = TextAlign.Right,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth)
-                    .padding(4.dp)
-                    .safeSemantics {
-                        contentDescription = textPreviewText
-                    },
-        )
-        Text(
-            "सभी मनुष्य स्वतंत्र और समान अधिकारों के साथ जन्म लेते",
-            textAlign = TextAlign.Left,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth)
-                    .padding(4.dp)
-                    .safeSemantics {
-                        contentDescription = textPreviewText
-                    },
-        )
-        Text(
-            "人人生而自由",
-            textAlign = TextAlign.Left,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth)
-                    .padding(4.dp)
-                    .safeSemantics {
-                        contentDescription = textPreviewText
-                    },
-        )
-        Text(
-            "日本語の漢字ひらがなカタカナ",
-            textAlign = TextAlign.Left,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth)
-                    .padding(4.dp)
-                    .safeSemantics {
-                        contentDescription = textPreviewText
-                    },
-        )
-        Text(
-            "모든 인간은 태어날 때부터 자유롭고 평등하다",
-            textAlign = TextAlign.Left,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth)
-                    .padding(4.dp)
-                    .safeSemantics {
-                        contentDescription = textPreviewText
-                    },
-        )
-        Text(
-            "มนุษย์ทุกคนเกิดมาอิสระและเท่าเทียมกันในศักดิ์ศรีและสิทธิ",
-            textAlign = TextAlign.Left,
-            modifier =
-                Modifier
-                    .width(dimens.maxContentWidth)
-                    .padding(4.dp)
-                    .safeSemantics {
-                        contentDescription = textPreviewText
-                    },
-        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = modifier,
+        ) {
+            Text(
+                "The quick brown fox jumps over the lazy dog.",
+                textAlign = TextAlign.Left,
+                modifier = sampleModifier,
+            )
+            Text(
+                "В чащах юга жил-был цитрус... да, но фальшивый экземпляр!",
+                textAlign = TextAlign.Left,
+                modifier = sampleModifier,
+            )
+            Text(
+                "Η γρήγορη καφέ αλεπού πηδάει πάνω από τον τεμπέλη σκύλο",
+                textAlign = TextAlign.Left,
+                modifier = sampleModifier,
+            )
+            Text(
+                "كل إنسان يولد حراً ومتساوياً في الكرامة والحقوق",
+                textAlign = TextAlign.Right,
+                modifier = sampleModifier,
+            )
+            Text(
+                "כל בני האדם נולדו חופשיים ושווים בכבודם ובזכויותיהם",
+                textAlign = TextAlign.Right,
+                modifier = sampleModifier,
+            )
+            Text(
+                "सभी मनुष्य स्वतंत्र और समान अधिकारों के साथ जन्म लेते",
+                textAlign = TextAlign.Left,
+                modifier = sampleModifier,
+            )
+            Text(
+                "人人生而自由",
+                textAlign = TextAlign.Left,
+                modifier = sampleModifier,
+            )
+            Text(
+                "日本語の漢字ひらがなカタカナ",
+                textAlign = TextAlign.Left,
+                modifier = sampleModifier,
+            )
+            Text(
+                "모든 인간은 태어날 때부터 자유롭고 평등하다",
+                textAlign = TextAlign.Left,
+                modifier = sampleModifier,
+            )
+            Text(
+                "มนุษย์ทุกคนเกิดมาอิสระและเท่าเทียมกันในศักดิ์ศรีและสิทธิ",
+                textAlign = TextAlign.Left,
+                modifier = sampleModifier,
+            )
+        }
     }
 }
 
