@@ -274,6 +274,10 @@ class Repository(
 
     fun setSyncOnResume(value: Boolean) = settingsStore.setSyncOnResume(value)
 
+    val skipDuplicatesInAllFeeds: StateFlow<Boolean> = settingsStore.skipDuplicatesInAllFeeds
+
+    fun setSkipDuplicatesInAllFeeds(value: Boolean) = settingsStore.setSkipDuplicatesInAllFeeds(value)
+
     val syncOnlyOnWifi: StateFlow<Boolean> = settingsStore.syncOnlyOnWifi
 
     fun setSyncOnlyOnWifi(value: Boolean) = settingsStore.setSyncOnlyOnWifi(value)

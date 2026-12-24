@@ -67,6 +67,10 @@ class SettingsViewModel(
         repository.setSyncOnResume(value)
     }
 
+    fun setSkipDuplicatesInAllFeeds(value: Boolean) {
+        repository.setSkipDuplicatesInAllFeeds(value)
+    }
+
     fun setSyncOnlyOnWifi(value: Boolean) =
         applicationCoroutineScope.launch {
             repository.setSyncOnlyOnWifi(value)
@@ -337,6 +341,7 @@ class SettingsViewModel(
                 repository.useInAppAudioPlayer,
                 repository.forceSingleColumn,
                 repository.applyBlocklistToLinks,
+                repository.skipDuplicatesInAllFeeds,
             ) { params: Array<Any> ->
                 @Suppress("UNCHECKED_CAST")
                 SettingsViewState(
@@ -390,6 +395,7 @@ class SettingsViewModel(
                     useInAppAudioPlayer = params[40] as Boolean,
                     forceSingleColumn = params[41] as Boolean,
                     applyBlocklistToLinks = params[42] as Boolean,
+                    skipDuplicatesInAllFeeds = params[43] as Boolean,
                 )
             }.collect {
                 _viewState.value = it
@@ -487,6 +493,7 @@ data class SettingsViewState(
     val useInAppAudioPlayer: Boolean = true,
     val forceSingleColumn: Boolean = true,
     val applyBlocklistToLinks: Boolean = false,
+    val skipDuplicatesInAllFeeds: Boolean = false,
 )
 
 data class UIFeedSettings(

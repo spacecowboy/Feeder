@@ -1282,6 +1282,14 @@ private fun SettingsSectionId.detailGroups(
                                 key = "open_drawer_on_fab",
                                 onCheckedChange = { settingsViewModel?.setOpenDrawerOnFab(it) },
                             ),
+                            SectionItem.SwitchItem(
+                                icon = Icons.Rounded.FilterAlt,
+                                title = stringResource(R.string.skip_duplicates_in_all_feeds),
+                                description = stringResource(R.string.skip_duplicates_in_all_feeds_desc),
+                                value = viewState.skipDuplicatesInAllFeeds,
+                                key = "skip_duplicates_in_all_feeds",
+                                onCheckedChange = { settingsViewModel?.setSkipDuplicatesInAllFeeds(it) },
+                            ),
                         ),
                 ),
                 SettingsDetailGroup(

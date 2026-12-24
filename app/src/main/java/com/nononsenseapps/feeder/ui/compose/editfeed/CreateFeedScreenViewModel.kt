@@ -63,6 +63,9 @@ class CreateFeedScreenViewModel(
     override var defaultTitle: String by mutableStateOf(state["feedTitle"] ?: "")
     override var feedImage: String by mutableStateOf(state["feedImage"] ?: "")
 
+    override var skipDuplicatesInAllFeeds: Boolean by mutableStateOf(repository.skipDuplicatesInAllFeeds.value)
+        private set
+
     override val isOpenItemWithBrowser: Boolean
         get() = articleOpener == PREF_VAL_OPEN_WITH_BROWSER
 
@@ -85,6 +88,10 @@ class CreateFeedScreenViewModel(
             }
 
     init {
+        viewModelScope.launch {
+            // Follow the global setting, so the hint updates after a visit to Settings
+            repository.skipDuplicatesInAllFeeds.collect { skipDuplicatesInAllFeeds = it }
+        }
         viewModelScope.launch {
             repository.allTags
                 .collect { value ->

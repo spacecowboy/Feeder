@@ -156,6 +156,7 @@ object AddFeedDestination {
                 navigator.goBack()
             },
             createFeedScreenViewModel = createFeedScreenViewModel,
+            onOpenSettings = { Settings2Destination.navigate(navigator) },
         ) { feedId ->
             if (onFeedCreate != null) {
                 onFeedCreate(feedId)
@@ -189,6 +190,7 @@ object EditFeedDestination {
                 navigator.goBack()
             },
             editFeedScreenViewModel = editFeedScreenViewModel,
+            onOpenSettings = { Settings2Destination.navigate(navigator) },
         ) { feedId ->
             FeedDestination.navigate(navigator, feedId = feedId)
         }

@@ -66,6 +66,9 @@ class EditFeedScreenViewModel(
 
     override var feedImage: String by mutableStateOf("")
 
+    override var skipDuplicatesInAllFeeds: Boolean by mutableStateOf(repository.skipDuplicatesInAllFeeds.value)
+        private set
+
     // Only set when loading feed
     override var defaultTitle: String by mutableStateOf("")
 
@@ -91,6 +94,10 @@ class EditFeedScreenViewModel(
             }
 
     init {
+        viewModelScope.launch {
+            // Follow the global setting, so the hint updates after a visit to Settings
+            repository.skipDuplicatesInAllFeeds.collect { skipDuplicatesInAllFeeds = it }
+        }
         viewModelScope.launch {
             // Set initial state in case state is empty
             val feed =

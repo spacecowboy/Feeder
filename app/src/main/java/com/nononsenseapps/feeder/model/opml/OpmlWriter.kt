@@ -257,6 +257,7 @@ abstract class BodyTag(
             openArticlesWith = feed.openArticlesWith
             alternateId = feed.alternateId
             fetchOgImages = feed.fetchOgImages
+            skipDuplicates = feed.skipDuplicates
             feed.blockRules.takeIf { it.isNotBlank() }?.let { blockRules = escapeAttribute(it) }
             feed.allowRules.takeIf { it.isNotBlank() }?.let { allowRules = escapeAttribute(it) }
         }
@@ -318,6 +319,11 @@ class Outline : BodyTag("outline") {
         get() = attributes["feeder:fetchOgImages"]!!.toBoolean()
         set(value) {
             attributes["feeder:fetchOgImages"] = value.toString()
+        }
+    var skipDuplicates: Boolean
+        get() = attributes["feeder:skipDuplicates"]!!.toBoolean()
+        set(value) {
+            attributes["feeder:skipDuplicates"] = value.toString()
         }
     var blockRules: String
         get() = attributes["feeder:blockRules"]!!

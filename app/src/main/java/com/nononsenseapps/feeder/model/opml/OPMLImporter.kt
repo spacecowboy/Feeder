@@ -159,6 +159,7 @@ open class OPMLImporter(
             }
             UserSettings.SETTING_BLOCKLIST_APPLY_TO_SUMMARIES -> settingsStore.setApplyBlocklistToSummaries(value.toBoolean())
             UserSettings.SETTING_BLOCKLIST_APPLY_TO_LINKS -> settingsStore.setApplyBlocklistToLinks(value.toBoolean())
+            UserSettings.SETTING_SKIP_DUPLICATES_IN_ALL_FEEDS -> settingsStore.setSkipDuplicatesInAllFeeds(value.toBoolean())
         }
     }
 

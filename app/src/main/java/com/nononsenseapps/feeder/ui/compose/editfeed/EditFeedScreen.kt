@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -91,6 +93,7 @@ import com.nononsenseapps.feeder.ui.compose.utils.rememberApiPermissionState
 fun CreateFeedScreen(
     onNavigateUp: () -> Unit,
     createFeedScreenViewModel: CreateFeedScreenViewModel,
+    onOpenSettings: () -> Unit,
     onOk: (Long) -> Unit,
 ) {
     val windowSize = LocalWindowSizeMetrics.current
@@ -106,6 +109,7 @@ fun CreateFeedScreen(
         onNavigateUp = onNavigateUp,
         viewState = createFeedScreenViewModel,
         screenType = screenType,
+        onOpenSettings = onOpenSettings,
         onOk = {
             createFeedScreenViewModel.saveAndRequestSync { feedId ->
                 onOk(feedId)
@@ -121,6 +125,7 @@ fun CreateFeedScreen(
 fun EditFeedScreen(
     onNavigateUp: () -> Unit,
     editFeedScreenViewModel: EditFeedScreenViewModel,
+    onOpenSettings: () -> Unit,
     onOk: (Long) -> Unit,
 ) {
     val windowSize = LocalWindowSizeMetrics.current
@@ -136,6 +141,7 @@ fun EditFeedScreen(
         onNavigateUp = onNavigateUp,
         viewState = editFeedScreenViewModel,
         screenType = screenType,
+        onOpenSettings = onOpenSettings,
         onOk = {
             editFeedScreenViewModel.saveAndRequestSync { feedId ->
                 onOk(feedId)
@@ -156,6 +162,7 @@ fun EditFeedScreen(
     onOk: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit = {},
 ) {
     val notificationsPermissionState =
         rememberApiPermissionState(
@@ -229,6 +236,7 @@ fun EditFeedScreen(
             viewState = screenState,
             onOk = onOk,
             onCancel = onCancel,
+            onOpenSettings = onOpenSettings,
             modifier = Modifier.padding(padding),
         )
 
@@ -253,6 +261,7 @@ fun EditFeedView(
     onOk: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit = {},
 ) {
     val dimens = LocalDimens.current
 
@@ -297,6 +306,7 @@ fun EditFeedView(
                         viewState = viewState,
                         leftFocusRequester = leftFocusRequester,
                         rightFocusRequester = rightFocusRequester,
+                        onOpenSettings = onOpenSettings,
                     )
                 }
             }
@@ -316,6 +326,7 @@ fun EditFeedView(
                     viewState = viewState,
                     leftFocusRequester = leftFocusRequester,
                     rightFocusRequester = rightFocusRequester,
+                    onOpenSettings = onOpenSettings,
                 )
             }
         }
@@ -485,6 +496,7 @@ fun ColumnScope.RightContent(
     viewState: EditFeedScreenState,
     leftFocusRequester: FocusRequester,
     rightFocusRequester: FocusRequester,
+    onOpenSettings: () -> Unit = {},
 ) {
     SwitchSetting(
         title = stringResource(id = R.string.fetch_full_articles_by_default),
@@ -524,6 +536,10 @@ fun ColumnScope.RightContent(
         description = stringResource(id = R.string.skip_duplicate_articles_desc),
         icon = null,
     )
+    if (viewState.skipDuplicatesInAllFeeds) {
+        // The switch stays usable: its value applies again once the global setting is off
+        SkipDuplicatesOverriddenInfo(onOpenSettings = onOpenSettings)
+    }
     SwitchSetting(
         title = stringResource(id = R.string.generate_extra_unique_ids),
         checked = viewState.alternateId,
@@ -684,6 +700,39 @@ private fun ruleErrorText(error: ArticleRuleError?): String? =
             stringResource(id = R.string.rule_error_too_many_rules, error.lineNumber, error.maxRules)
     }
 
+@Composable
+private fun SkipDuplicatesOverriddenInfo(
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Icon(
+            Icons.Outlined.Info,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Column {
+            Text(
+                text = stringResource(id = R.string.skip_duplicates_overridden_by_global),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            TextButton(onClick = onOpenSettings) {
+                // Name the exact place of the global setting: Settings > Article list
+                Text(
+                    stringResource(
+                        id = R.string.change_in_settings,
+                        stringResource(id = R.string.title_activity_settings),
+                        stringResource(id = R.string.article_list_settings),
+                    ),
+                )
+            }
+        }
+    }
+}
+
 @Stable
 interface EditFeedScreenState {
     var feedUrl: String
@@ -692,6 +741,7 @@ interface EditFeedScreenState {
     var fullTextByDefault: Boolean
     var notify: Boolean
     var skipDuplicates: Boolean
+    val skipDuplicatesInAllFeeds: Boolean
     var articleOpener: String
     var alternateId: Boolean
     var summarizeOnOpen: Boolean
@@ -724,6 +774,7 @@ private class ScreenState(
     override val allTags: List<String> = emptyList(),
     override val defaultTitle: String = "",
     override val feedImage: String = "",
+    override val skipDuplicatesInAllFeeds: Boolean = false,
     override val blockRulesError: ArticleRuleError? = null,
     override val allowRulesError: ArticleRuleError? = null,
 ) : EditFeedScreenState {
