@@ -348,7 +348,7 @@
     <string name="seek_forward_10_seconds">Přejít vpřed o 10 sekund</string>
     <string name="open_settings">Otevřít nastavení</string>
     <string name="use_in_app_audio_player">Přehrávat zvukové odkazy vestavěným přehrávačem</string>
-    <string name="use_in_app_audio_player_description">Pokud je zakázáno, otevřou se místo toho zvukové odkazy ve vaší výchozí aplikaci</string>
+    <string name="use_in_app_audio_player_description">Odkazy se otevřou ve vašem výchozím audiopřehrávači</string>
     <string name="preparing_offline_translation_model">Příprava offline modelu překladače %1$s do %2$s…</string>
     <string name="downloading_offline_translation_model">Stahování offline modelu překladače %1$s do %2$s: %3$d%%</string>
     <string name="offline_translation_model_download_hint">První stažení může mít 20–50 MB a může trvat několik minut. Překlad bude následně fungovat offline.</string>
@@ -419,4 +419,22 @@
     <string name="image_load_failed">Nepodařilo se načíst obrázek</string>
     <string name="image_retry">Opakovat</string>
     <string name="image_close">Zavřít obrázek</string>
+    <string name="hide_audio_controls">Skrýt ovládání zvuku</string>
+    <string name="add_filter">Přidat filtr</string>
+    <string name="apply_filters_to">Použít filtry na</string>
+    <string name="no_filters">Zatím žádné filtry</string>
+    <string name="audio_files">Zvukové soubory</string>
+    <string name="marking_as_read_anywhere_description">Přejetí prstem z jakéhokoli místa může narušit fungování jiných prvků uživatelského rozhraní.</string>
+    <string name="marking_as_read">Označování jako přečteno</string>
+    <string name="appearance">Vzhled</string>
+    <string name="articles">Články</string>
+    <string name="open">Otevřít</string>
+    <string name="use_detect_language_disabled_description">Bude použit jazyk aplikace</string>
+    <string name="notifications">Oznámení</string>
+    <string name="apply_filter_description">Filtry budou vždy použity na názvy</string>
+    <string name="translation">Překlad</string>
+    <string name="max_feed_items_description">Feeder vždycky ponechá alespoň tolik položek, kolik se jich nachází v kanále</string>
+    <string name="battery_optimization_on_description">Systém Android rozhodne, kdy se bude Feeder moci synchronizovat</string>
+    <string name="azure_description">Potřeba pouze pro specifické modely Azure</string>
+    <string name="deepl_automatic_endpoint">Endpoint je vybrán automaticky z klíče.</string>
 </resources>
