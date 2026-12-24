@@ -48,6 +48,8 @@ private const val ATTR_OPEN_ARTICLES_WITH = "openArticlesWith"
 
 private const val ATTR_FETCH_OG_IMAGES = "fetchOgImages"
 
+private const val ATTR_SKIP_DUPLICATES = "skipDuplicates"
+
 private const val ATTR_BLOCK_RULES = "blockRules"
 
 private const val ATTR_ALLOW_RULES = "allowRules"
@@ -302,6 +304,11 @@ class OpmlPullParser(
                                 .getAttributeValue(OPML_FEEDER_NAMESPACE, ATTR_FETCH_OG_IMAGES)
                                 ?.toBoolean()
                                 ?: feed.fetchOgImages,
+                        skipDuplicates =
+                            parser
+                                .getAttributeValue(OPML_FEEDER_NAMESPACE, ATTR_SKIP_DUPLICATES)
+                                ?.toBoolean()
+                                ?: feed.skipDuplicates,
                         // Not run through unescape() - the parser already resolves
                         // entities and character references in attribute values.
                         blockRules =
