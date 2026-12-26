@@ -288,6 +288,32 @@ class RepositoryTest : DIAware {
     }
 
     @Test
+    fun markOldItemsAsReadUsesTheChosenNumberOfDays() {
+        every { settingsStore.markAsReadAfterDays } returns MutableStateFlow(7)
+
+        runBlocking {
+            repository.markOldItemsAsRead(now = Instant.parse("2025-01-10T12:00:00Z"))
+        }
+
+        coVerify(exactly = 1) {
+            feedItemStore.markAsReadIfFirstSyncedBefore(Instant.parse("2025-01-03T12:00:00Z"))
+        }
+    }
+
+    @Test
+    fun markOldItemsAsReadDoesNothingWhenSetToNever() {
+        every { settingsStore.markAsReadAfterDays } returns MutableStateFlow(0)
+
+        runBlocking {
+            repository.markOldItemsAsRead()
+        }
+
+        coVerify(exactly = 0) {
+            feedItemStore.markAsReadIfFirstSyncedBefore(any())
+        }
+    }
+
+    @Test
     fun markAllAsReadInCurrentFeed() {
         runBlocking {
             repository.markAllAsReadInFeedOrTag(5L, "foo")

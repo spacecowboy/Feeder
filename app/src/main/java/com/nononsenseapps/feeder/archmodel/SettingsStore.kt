@@ -14,6 +14,7 @@ import com.nononsenseapps.feeder.ui.compose.feedarticle.FeedListFilter
 import com.nononsenseapps.feeder.ui.compose.settings.FontSelection
 import com.nononsenseapps.feeder.ui.compose.settings.getFontSelectionFromPath
 import com.nononsenseapps.feeder.util.FilePathProvider
+import com.nononsenseapps.feeder.util.PREF_MARK_AS_READ_AFTER_DAYS
 import com.nononsenseapps.feeder.util.PREF_MAX_ITEM_COUNT_PER_FEED
 import com.nononsenseapps.feeder.util.getStringNonNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -356,6 +357,17 @@ class SettingsStore(
     fun setMaxCountPerFeed(value: Int) {
         _maximumCountPerFeed.value = value
         sp.edit().putString(PREF_MAX_ITEM_COUNT_PER_FEED, "$value").apply()
+    }
+
+    // 0 means never
+    private val _markAsReadAfterDays =
+        MutableStateFlow(sp.getStringNonNull(PREF_MARK_AS_READ_AFTER_DAYS, "0").toIntOrNull() ?: 0)
+    val markAsReadAfterDays = _markAsReadAfterDays.asStateFlow()
+
+    fun setMarkAsReadAfterDays(value: Int) {
+        val days = value.coerceAtLeast(0)
+        _markAsReadAfterDays.value = days
+        sp.edit().putString(PREF_MARK_AS_READ_AFTER_DAYS, "$days").apply()
     }
 
     private val _itemOpener =
@@ -829,6 +841,7 @@ enum class UserSettings(
     SETTING_OPEN_DRAWER_ON_FAB(key = PREF_OPEN_DRAWER_ON_FAB),
     SETTING_SHOW_TITLE_UNREAD_COUNT(key = PREF_SHOW_TITLE_UNREAD_COUNT),
     SETTING_MAX_ITEM_COUNT_PER_FEED(key = PREF_MAX_ITEM_COUNT_PER_FEED),
+    SETTING_MARK_AS_READ_AFTER_DAYS(key = PREF_MARK_AS_READ_AFTER_DAYS),
     SETTING_OPENAI_KEY(key = PREF_OPENAI_KEY),
     SETTING_OPENAI_MODEL_ID(key = PREF_OPENAI_MODEL_ID),
     SETTING_OPENAI_URL(key = PREF_OPENAI_URL),

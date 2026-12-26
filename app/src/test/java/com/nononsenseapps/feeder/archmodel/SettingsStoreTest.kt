@@ -2,6 +2,7 @@ package com.nononsenseapps.feeder.archmodel
 
 import android.content.SharedPreferences
 import com.nononsenseapps.feeder.db.room.BlocklistDao
+import com.nononsenseapps.feeder.util.PREF_MARK_AS_READ_AFTER_DAYS
 import com.nononsenseapps.feeder.util.PREF_MAX_ITEM_COUNT_PER_FEED
 import io.mockk.MockKAnnotations
 import io.mockk.clearMocks
@@ -56,6 +57,26 @@ class SettingsStoreTest : DIAware {
                 SwipeAsRead.ONLY_FROM_END.name,
             )
         } returns SwipeAsRead.DISABLED.name
+    }
+
+    @Test
+    fun markAsReadAfterDays() {
+        assertEquals(0, store.markAsReadAfterDays.value, "Expected default to be never")
+
+        store.setMarkAsReadAfterDays(7)
+
+        verify {
+            sp.edit().putString(PREF_MARK_AS_READ_AFTER_DAYS, "7").apply()
+        }
+
+        assertEquals(7, store.markAsReadAfterDays.value)
+    }
+
+    @Test
+    fun markAsReadAfterDaysIsNeverNegative() {
+        store.setMarkAsReadAfterDays(-1)
+
+        assertEquals(0, store.markAsReadAfterDays.value)
     }
 
     @Test

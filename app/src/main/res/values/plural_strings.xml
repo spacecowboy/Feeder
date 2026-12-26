@@ -40,4 +40,12 @@
     <item quantity="many">@string/many_minutes</item>
     <item quantity="other">@string/other_minutes</item>
   </plurals>
+  <plurals name="n_days">
+    <item quantity="zero">@string/zero_days</item>
+    <item quantity="one">@string/one_day</item>
+    <item quantity="two">@string/two_days</item>
+    <item quantity="few">@string/few_days</item>
+    <item quantity="many">@string/many_days</item>
+    <item quantity="other">@string/other_days</item>
+  </plurals>
 </resources>

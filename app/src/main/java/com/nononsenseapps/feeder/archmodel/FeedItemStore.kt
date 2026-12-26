@@ -290,6 +290,8 @@ class FeedItemStore(
         dao.markAsRead(itemIds)
     }
 
+    suspend fun markAsReadIfFirstSyncedBefore(syncedBefore: Instant): Int = dao.markAsReadIfFirstSyncedBefore(syncedBefore)
+
     suspend fun markAsReadAndNotified(
         itemId: Long,
         readTime: Instant = Instant.now(),

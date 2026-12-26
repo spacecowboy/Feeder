@@ -819,6 +819,7 @@ class OPMLTest : DIAware {
                         UserSettings.SETTING_ANIMATED_PAGING -> "true"
                         UserSettings.SETTING_SHOW_TITLE_UNREAD_COUNT -> "true"
                         UserSettings.SETTING_MAX_ITEM_COUNT_PER_FEED -> "200"
+                        UserSettings.SETTING_MARK_AS_READ_AFTER_DAYS -> "30"
                         UserSettings.SETTING_OPENAI_KEY -> "test-api-key"
                         UserSettings.SETTING_OPENAI_MODEL_ID -> "gpt-4o-mini"
                         UserSettings.SETTING_OPENAI_URL -> "https://api.openai.com"
@@ -909,6 +910,7 @@ private val sampleFile: List<String> =
           <feeder:setting key="pref_open_drawer_on_fab" value="true"/>
           <feeder:setting key="pref_show_title_unread_count" value="true"/>
           <feeder:setting key="pref_max_item_count_per_feed" value="200"/>
+          <feeder:setting key="pref_mark_as_read_after_days" value="30"/>
           <feeder:setting key="pref_openai_key" value="test-api-key"/>
           <feeder:setting key="pref_openai_model_id" value="gpt-4o-mini"/>
           <feeder:setting key="pref_openai_url" value="https://api.openai.com"/>

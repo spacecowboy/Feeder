@@ -85,6 +85,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -1513,6 +1514,32 @@ private fun SettingsSectionId.detailGroups(
                                 key = "max_items_per_feed",
                                 options = { listOf(25, 50, 100, 200, 500, 1000).map { ChoiceOption(it, it.toString()) } },
                                 onSelected = { settingsViewModel?.setMaxCountPerFeed(it) },
+                            ),
+                        ),
+                ),
+                SettingsDetailGroup(
+                    title = stringResource(R.string.mark_as_read_after),
+                    description = stringResource(R.string.mark_as_read_after_description),
+                    items =
+                        listOf(
+                            SectionItem.MultipleChoiceItem(
+                                icon = Icons.Rounded.Timelapse,
+                                title = stringResource(R.string.mark_as_read_after),
+                                selected = viewState.markAsReadAfterDays,
+                                key = "mark_as_read_after_days",
+                                options = {
+                                    listOf(0, 1, 3, 7, 14, 30, 90).map {
+                                        ChoiceOption(
+                                            it,
+                                            if (it == 0) {
+                                                stringResource(R.string.never)
+                                            } else {
+                                                pluralStringResource(R.plurals.n_days, it, it)
+                                            },
+                                        )
+                                    }
+                                },
+                                onSelected = { settingsViewModel?.setMarkAsReadAfterDays(it) },
                             ),
                         ),
                 ),

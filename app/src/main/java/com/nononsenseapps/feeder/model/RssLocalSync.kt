@@ -167,6 +167,14 @@ class RssLocalSync(
                             Log.e(LOG_TAG, "Error on final apply", e)
                         }
 
+                        // After remote read marks, and before the caller sends notifications
+                        try {
+                            repository.markOldItemsAsRead()
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            Log.e(LOG_TAG, "Error marking old items as read", e)
+                        }
+
                         result = true
                     }
                 } catch (e: Throwable) {
