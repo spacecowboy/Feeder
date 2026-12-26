@@ -36,7 +36,7 @@ UI (Jetpack Compose screens)
 | **ViewModels** | `ui/*.kt` (e.g. `MainActivityViewModel`) | Own coroutine scopes, transform Repository flows into UI state, handle one-off commands. |
 | **Repository** | `archmodel/Repository.kt` | The single place where all dynamic data decisions are made. Coordinates between stores. |
 | **Stores** | `archmodel/*Store.kt` | Each store owns one data domain (feeds, feed items, settings, sync remotes, etc.). |
-| **Database** | `db/room/` | Room entities, DAOs, and the `AppDatabase`. Current schema version: **40**. |
+| **Database** | `db/room/` | Room entities, DAOs, and the `AppDatabase`. Current schema version: **41**. |
 | **Model / parsers** | `model/` | Feed parsing, full-text extraction, HTML handling, OPML, notifications. |
 | **Background** | `background/` | WorkManager/JobScheduler jobs for sync, blocklist updates, cleanup. |
 | **Sync** | `sync/` | Optional cross-device sync REST client (see below). |
@@ -137,7 +137,7 @@ Common types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `style`.
 
 ## Navigation
 
-The app uses the **Jetpack Compose Navigation** library (`androidx.navigation.compose`). A `NavHost` is set up in `MainActivity`, and each destination is defined in `ui/compose/navigation/NavigationDestinations.kt` using a `.register()` extension pattern that attaches the composable and its arguments to the nav graph.
+The app uses **Navigation 3** (`androidx.navigation3`). Routes are `@Serializable` types implementing `NavKey`, defined in `ui/compose/navigation/NavigationDestinations.kt` together with a destination object that has a `Render` composable for each screen. `MainActivity` maps each route to its destination in an `entryProvider` and shows the back stack with `NavDisplay`. The back stack is held by `NavigationState` and changed through `Navigator`, both in `ui/compose/navigation/`.
 
 ---
 
