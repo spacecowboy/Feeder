@@ -2,7 +2,6 @@ package com.nononsenseapps.feeder.util
 
 import java.net.URI
 import java.net.URLDecoder
-import java.net.URLEncoder
 
 /**
  * Strips common tracking query parameters from URLs before sharing.
@@ -22,28 +21,24 @@ fun stripTrackingParameters(url: String): String {
 
     val trackingPrefixes = listOf("utm_", "traffic_source")
 
-    val params =
-        query.split("&").map { param ->
-            val parts = param.split("=", limit = 2)
-            val name = URLDecoder.decode(parts[0], "UTF-8")
-            val value = if (parts.size > 1) parts[1] else ""
-            name to value
+    val params = query.split("&")
+    val filtered =
+        params.filterNot { param ->
+            val name = URLDecoder.decode(param.substringBefore("="), "UTF-8")
+            trackingPrefixes.any { name.startsWith(it) }
         }
+    if (filtered.size == params.size) return url
 
-    val hasTracking = params.any { (name, _) -> trackingPrefixes.any { name.startsWith(it) } }
-    if (!hasTracking) return url
-
-    val filtered = params.filter { (name, _) -> trackingPrefixes.none { name.startsWith(it) } }
-
-    val newQuery =
-        if (filtered.isEmpty()) {
-            null
-        } else {
-            filtered.joinToString("&") { (name, value) ->
-                val encodedName = URLEncoder.encode(name, "UTF-8")
-                if (value.isEmpty()) encodedName else "$encodedName=$value"
-            }
+    // Reuse the original encoded parts; encoding them again would change the link
+    return buildString {
+        append(url.substringBefore("?"))
+        if (filtered.isNotEmpty()) {
+            append("?")
+            append(filtered.joinToString("&"))
         }
-
-    return URI(uri.scheme, uri.authority, uri.path, newQuery, uri.fragment).toString()
+        uri.rawFragment?.let { fragment ->
+            append("#")
+            append(fragment)
+        }
+    }
 }

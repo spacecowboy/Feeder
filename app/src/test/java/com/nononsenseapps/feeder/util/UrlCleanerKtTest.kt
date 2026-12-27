@@ -17,6 +17,27 @@ class UrlCleanerKtTest {
     }
 
     @Test
+    fun keepsEncodingOfRemainingParams() {
+        val url = "https://example.com/search?q=a%20b%26c&utm_source=rss&url=https%3A%2F%2Fexample.org%2F%3Fa%3D1"
+        assertEquals(
+            "https://example.com/search?q=a%20b%26c&url=https%3A%2F%2Fexample.org%2F%3Fa%3D1",
+            stripTrackingParameters(url),
+        )
+    }
+
+    @Test
+    fun keepsEncodingOfPathAndFragment() {
+        val url = "https://example.com/a%2Fb%20c?utm_source=rss#section%201"
+        assertEquals("https://example.com/a%2Fb%20c#section%201", stripTrackingParameters(url))
+    }
+
+    @Test
+    fun keepsEmptyValuesAndEncodedNames() {
+        val url = "https://example.com/list?a=&filter%5Bid%5D=1&b&utm_medium=feed"
+        assertEquals("https://example.com/list?a=&filter%5Bid%5D=1&b", stripTrackingParameters(url))
+    }
+
+    @Test
     fun preservesNonTrackingParams() {
         val url = "https://example.com/search?q=feeder&page=2"
         assertEquals(url, stripTrackingParameters(url))
