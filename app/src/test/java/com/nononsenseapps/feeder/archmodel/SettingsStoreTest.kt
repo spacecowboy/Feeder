@@ -9,6 +9,7 @@ import io.mockk.coVerify
 import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
+import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -467,5 +468,58 @@ class SettingsStoreTest : DIAware {
         }
 
         assertEquals(false, store.applyBlocklistToLinks.value)
+    }
+
+    @Test
+    fun summaryPromptDefaultsToEmpty() {
+        every { sp.getString(PREF_OPENAI_SUMMARY_PROMPT, "") } returns ""
+
+        assertEquals("", store.openAiSettings.value.summaryPrompt)
+    }
+
+    @Test
+    fun summaryPromptIsLoadedFromPrefs() {
+        every { sp.getString(PREF_OPENAI_SUMMARY_PROMPT, "") } returns "Stored prompt"
+
+        assertEquals("Stored prompt", store.openAiSettings.value.summaryPrompt)
+    }
+
+    private fun fakeEditor(): SharedPreferences.Editor {
+        val editor = mockk<SharedPreferences.Editor>(relaxed = true)
+        every { sp.edit() } returns editor
+        every { editor.putString(any(), any()) } returns editor
+        every { editor.putInt(any(), any()) } returns editor
+        return editor
+    }
+
+    @Test
+    fun summaryPromptSet() {
+        val editor = fakeEditor()
+
+        store.setOpenAiSettings(OpenAISettings(summaryPrompt = "Custom prompt"))
+
+        verify {
+            editor.putString(PREF_OPENAI_SUMMARY_PROMPT, "Custom prompt")
+            editor.apply()
+        }
+
+        assertEquals("Custom prompt", store.openAiSettings.value.summaryPrompt)
+    }
+
+    @Test
+    fun translationApiSettingsDoNotPersistSummaryPrompt() {
+        val editor = fakeEditor()
+
+        store.setTranslationApiSettings(TranslationApiSettings(summaryPrompt = "Custom prompt"))
+
+        verify { editor.putString(PREF_TRANSLATION_API_KEY, any()) }
+        verify(exactly = 0) { editor.putString(PREF_OPENAI_SUMMARY_PROMPT, any()) }
+    }
+
+    @Test
+    fun translationApiSettingsNeverHaveSummaryPrompt() {
+        every { sp.getString(PREF_OPENAI_SUMMARY_PROMPT, "") } returns "Stored prompt"
+
+        assertEquals("", store.translationApiSettings.value.summaryPrompt)
     }
 }

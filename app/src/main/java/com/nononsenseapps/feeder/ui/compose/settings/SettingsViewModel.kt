@@ -371,6 +371,7 @@ class SettingsViewModel(
                         _viewState.value.summaryAIState.copy(
                             settings = params[27] as OpenAISettings,
                             modelsResult = params[28] as OpenAIModelsState,
+                            builtInSummaryPrompt = openAIApi.builtInSummaryPrompt(),
                         ),
                     translationApiState =
                         _viewState.value.translationApiState.copy(
@@ -500,6 +501,8 @@ data class OpenAISettingsState(
     val modelsResult: OpenAIModelsState = OpenAIModelsState.None,
     val isEditMode: Boolean = false,
     val showModelsError: Boolean = false,
+    /** Only populated for the summary section. Shown as hint/initial value for the custom prompt. */
+    val builtInSummaryPrompt: String = "",
 )
 
 sealed interface OpenAIModelsState {

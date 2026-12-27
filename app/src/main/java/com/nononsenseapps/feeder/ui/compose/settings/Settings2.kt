@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DevicesOther
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.FormatAlignJustify
 import androidx.compose.material.icons.rounded.Image
@@ -51,6 +52,7 @@ import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Pages
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PermMedia
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Start
@@ -612,6 +614,56 @@ private fun SettingsSectionDetailPane(
                                     ),
                                 ),
                             description = stringResource(R.string.azure_description),
+                        )
+
+                        val builtInSummaryPrompt = summaryState.builtInSummaryPrompt
+                        RoundedSettingsSection(
+                            title = stringResource(R.string.summary_prompt),
+                            items =
+                                listOf(
+                                    SectionItem.TextEntryItem(
+                                        icon = Icons.Rounded.Edit,
+                                        title = stringResource(R.string.summary_prompt),
+                                        // The built-in prompt is shown as the initial value so that it can be edited.
+                                        value = summaryState.settings.summaryPrompt.ifBlank { builtInSummaryPrompt },
+                                        key = "summary_prompt",
+                                        singleLine = false,
+                                        enabled = summaryEnabled,
+                                        // The prompt is too long to show in the row.
+                                        displayValue = { null },
+                                        onConfirm = { value ->
+                                            val current =
+                                                settingsViewModel
+                                                    ?.viewState
+                                                    ?.value
+                                                    ?.summaryAIState
+                                                    ?.settings ?: viewState.summaryAIState.settings
+                                            // Blank or unchanged means "use the built-in prompt", which is stored as empty
+                                            // so that the built-in prompt keeps following app language and app updates.
+                                            val custom = if (value.isBlank() || value == builtInSummaryPrompt) "" else value
+                                            val updated = current.copy(summaryPrompt = custom)
+                                            if (updated != current) settingsViewModel?.onSummaryOpenAISettingsEvent(OpenAISettingsEvent.UpdateSettings(updated))
+                                        },
+                                    ),
+                                    SectionItem.ActionItem(
+                                        icon = Icons.Rounded.Restore,
+                                        title = stringResource(R.string.summary_prompt_restore_default),
+                                        key = "summary_prompt_restore_default",
+                                        enabled = summaryEnabled && summaryState.settings.summaryPrompt.isNotBlank(),
+                                        trailingIcon = null,
+                                        onClick = {
+                                            val current =
+                                                settingsViewModel
+                                                    ?.viewState
+                                                    ?.value
+                                                    ?.summaryAIState
+                                                    ?.settings ?: viewState.summaryAIState.settings
+                                            val updated = current.copy(summaryPrompt = "")
+                                            if (updated != current) settingsViewModel?.onSummaryOpenAISettingsEvent(OpenAISettingsEvent.UpdateSettings(updated))
+                                        },
+                                    ),
+                                ),
+                            description = stringResource(R.string.summary_prompt_description),
                         )
                     }
 
