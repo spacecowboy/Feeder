@@ -164,6 +164,8 @@ import com.nononsenseapps.feeder.util.stripTrackingParameters
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import my.nanihadesuka.compose.LazyColumnScrollbar
+import my.nanihadesuka.compose.ScrollbarSettings
 import org.kodein.di.compose.LocalDI
 import org.kodein.di.compose.instance
 import org.kodein.di.instance
@@ -1678,6 +1680,31 @@ fun FeedListContent(
                 }
             }
         }
+        if (viewState.haveVisibleFeedItems) {
+            FeedListScrollbar(
+                listState = listState,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun FeedListScrollbar(
+    listState: LazyListState,
+    modifier: Modifier = Modifier,
+) {
+    // The scrollbar component wraps its content. Use an empty full-size
+    // content so it acts as an overlay instead of adding a layout around the list.
+    LazyColumnScrollbar(
+        state = listState,
+        modifier = modifier,
+        settings =
+            ScrollbarSettings.Default.copy(
+                thumbUnselectedColor = MaterialTheme.colorScheme.outlineVariant,
+            ),
+    ) {
+        Spacer(modifier = Modifier.fillMaxSize())
     }
 }
 
