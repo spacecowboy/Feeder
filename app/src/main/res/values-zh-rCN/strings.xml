@@ -184,7 +184,7 @@
     <string name="article_image">文章图片</string>
     <string name="feed_icon">Feed 图标</string>
     <string name="text_scale">文本缩放</string>
-    <string name="block_list_description">隐藏标题中包含以下任意筛选条件的文章。示例筛选条件：</string>
+    <string name="block_list_description">隐藏标题中包含以下任意过滤条件的文章。示例过滤条件：</string>
     <string name="sync_to_fetch">同步以获取文章</string>
     <string name="saved_articles">已保存文章</string>
     <string name="saved_article">已保存文章</string>
@@ -213,7 +213,7 @@
     <string name="read_adjective">已读</string>
     <string name="saved_adjective">已保存</string>
     <string name="show_only_title">仅显示标题</string>
-    <string name="filter_noun">筛选器</string>
+    <string name="filter_noun">过滤</string>
     <string name="max_lines">最大行数</string>
     <string name="failed_to_download">无法下载</string>
     <string name="failed_to_parse_the_page">无法解析页面</string>
@@ -382,7 +382,7 @@
     <string name="use_in_app_audio_player_description">链接将使用您的默认音频播放器打开</string>
     <string name="force_single_column">强制单列布局</string>
     <string name="apply_blocklist_to_links">应用于链接</string>
-    <string name="filters">筛选条件</string>
+    <string name="filters">过滤条件</string>
     <string name="bergamot_runtime_download_required">下载离线翻译引擎以继续。</string>
     <string name="bergamot_runtime_download_title">下载离线翻译引擎？</string>
     <string name="bergamot_runtime_download_warning">Feeder 将从 Mozilla/Bergamot 项目下载 4.9 MB 的可执行 WebAssembly 运行时。此代码并非由 F-Droid 构建或检查。下载完成后，翻译功能即可离线使用。</string>
@@ -419,4 +419,22 @@
     <string name="image_close">关闭图片</string>
     <string name="trust_all_certificates">信任所有证书</string>
     <string name="trust_all_certificates_desc">绕过此订阅源的 SSL 证书验证</string>
+    <string name="translation">翻译</string>
+    <string name="notifications">通知</string>
+    <string name="use_detect_language_disabled_description">将使用应用语言</string>
+    <string name="appearance">外观</string>
+    <string name="articles">文章</string>
+    <string name="open">打开</string>
+    <string name="marking_as_read">标记为已读</string>
+    <string name="marking_as_read_anywhere_description">从任意位置滑动可能会干扰其他界面元素。</string>
+    <string name="audio_files">音频文件</string>
+    <string name="hide_audio_controls">隐藏音频控件</string>
+    <string name="add_filter">添加过滤条件</string>
+    <string name="apply_filters_to">将过滤条件应用于</string>
+    <string name="no_filters">尚无过滤条件</string>
+    <string name="apply_filter_description">过滤条件始终应用于标题</string>
+    <string name="max_feed_items_description">Feeder 将始终保留至少与订阅源中现有内容相同数量的内容</string>
+    <string name="battery_optimization_on_description">Android 将确定何时允许 Feeder 同步</string>
+    <string name="azure_description">仅适用于 Azure 特定模型</string>
+    <string name="deepl_automatic_endpoint">自动从密钥中选择端点。</string>
 </resources>
