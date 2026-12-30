@@ -379,7 +379,7 @@
     <string name="delete_button_text">Supprimer</string>
     <string name="cancel">Annuler</string>
     <string name="use_in_app_audio_player">Lire les liens audio avec le lecteur interne</string>
-    <string name="use_in_app_audio_player_description">Si désactivé les liens audio seront ouverts avec l\'application par défaut</string>
+    <string name="use_in_app_audio_player_description">Les liens audio seront ouverts avec l\'application par défaut</string>
     <string name="force_single_column">Utiliser une seule colonne</string>
     <string name="filters">Filtres</string>
     <string name="apply_blocklist_to_links">Appliquer aux liens</string>
@@ -419,4 +419,22 @@
     <string name="image_close">Fermer l\'image</string>
     <string name="trust_all_certificates_desc">Ignorer la vérification du certificat SSL pour ce flux</string>
     <string name="trust_all_certificates">Faire confiance à tous les certificats</string>
+    <string name="hide_audio_controls">Cacher les contrôles audio</string>
+    <string name="add_filter">Ajouter un filtre</string>
+    <string name="apply_filters_to">Application des filtres</string>
+    <string name="no_filters">Aucun filtre existe</string>
+    <string name="audio_files">Fichiers audio</string>
+    <string name="marking_as_read_anywhere_description">Glisser depuis n\'importe où peut interférer avec d\'autres éléments de l\'interface.</string>
+    <string name="marking_as_read">Marquer comme lu</string>
+    <string name="appearance">Apparence</string>
+    <string name="articles">Articles</string>
+    <string name="open">Ouvrir</string>
+    <string name="use_detect_language_disabled_description">Le langage de l\'application sera utilisé</string>
+    <string name="notifications">Notifications</string>
+    <string name="apply_filter_description">Les filtres s\'appliquent toujours aux titres</string>
+    <string name="translation">Traduction</string>
+    <string name="max_feed_items_description">Feeder ne gardera au maximum que ce nombre d\'articles par flux</string>
+    <string name="battery_optimization_on_description">Android déterminera quand Feeder est autorisé à synchroniser</string>
+    <string name="azure_description">Nécessaire seulement pour les modèles spécifiques d\'Azure</string>
+    <string name="deepl_automatic_endpoint">Le point de terminaison est déterminé automatiquement à partir de la clé.</string>
 </resources>
