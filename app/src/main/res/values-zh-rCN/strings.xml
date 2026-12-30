@@ -379,7 +379,7 @@
     <string name="delete_button_text">删除</string>
     <string name="cancel">取消</string>
     <string name="use_in_app_audio_player">使用内置播放器播放音频链接</string>
-    <string name="use_in_app_audio_player_description">禁用后，音频链接将改用您的默认应用打开</string>
+    <string name="use_in_app_audio_player_description">链接将使用您的默认音频播放器打开</string>
     <string name="force_single_column">强制单列布局</string>
     <string name="apply_blocklist_to_links">应用于链接</string>
     <string name="filters">筛选条件</string>
