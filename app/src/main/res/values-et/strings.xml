@@ -354,7 +354,7 @@
     <string name="delete_button_text">Kustuta</string>
     <string name="cancel">Katkesta</string>
     <string name="use_in_app_audio_player">Esita helifailide linke sisseehitatud meediapleieriga</string>
-    <string name="use_in_app_audio_player_description">Väljalülitamisel esitatakse linkidest avatud helifaile sinu vaikimisi meediapleieriga</string>
+    <string name="use_in_app_audio_player_description">Lingid avatakse sinu vaikimisi meediapleieriga</string>
     <string name="preparing_offline_translation_model">Valmendan seadmes toimivat tõlkemudelt: „%1$s“ → „%2$s“…</string>
     <string name="downloading_offline_translation_model">Laadin alla seadmes toimivat tõlkemudelt: „%1$s“ → „%2$s“: %3$d%%</string>
     <string name="offline_translation_model_download_hint">Esimese allalaadimise maht võib olla 20-5 MB ja selleks võib kuluda paar minutit. Edaspidine tõlkimine toimib vallasrežiimis ehk vaid sinu nutiseadmes.</string>
@@ -419,4 +419,22 @@
     <string name="image_close">Sulge pilt</string>
     <string name="trust_all_certificates">Usalda kõiki sertifikaate</string>
     <string name="trust_all_certificates_desc">Jäta selle uudisvoo võrguaadressi SSL/TLS-sertifikaadi õigsuse kontroll vahele</string>
+    <string name="hide_audio_controls">Peida heli juhtnupud</string>
+    <string name="add_filter">Lisa filter</string>
+    <string name="apply_filters_to">Kasuta otsingufiltreid</string>
+    <string name="no_filters">Filtreid veel pole</string>
+    <string name="audio_files">Helifailid</string>
+    <string name="marking_as_read_anywhere_description">Ükspuha, kust viipamine võib segada muude kasutajaliidese elementide tööd.</string>
+    <string name="marking_as_read">Loetuks märkimine</string>
+    <string name="appearance">Välimus</string>
+    <string name="articles">Artiklid</string>
+    <string name="open">Ava</string>
+    <string name="use_detect_language_disabled_description">Kasutatakse rakenduse keelt</string>
+    <string name="notifications">Teavitused</string>
+    <string name="apply_filter_description">Filtreid rakendatakse alati pealkirjadele</string>
+    <string name="translation">Tõlge</string>
+    <string name="max_feed_items_description">Feeder säilitab alati vähemalt sama palju kirjeid, kui neid voos uudison</string>
+    <string name="battery_optimization_on_description">Android otsustab, mil Feeder võib sünkroonida</string>
+    <string name="azure_description">Vajalik vaid Azure\'i spetsiifiliste mudelite puhul</string>
+    <string name="deepl_automatic_endpoint">Otspunkt tuvastatakse võtmest automaatselt.</string>
 </resources>
