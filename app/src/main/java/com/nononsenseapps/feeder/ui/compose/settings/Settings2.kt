@@ -1528,7 +1528,7 @@ private fun SettingsSectionId.detailGroups(
                                 selected = viewState.markAsReadAfterDays,
                                 key = "mark_as_read_after_days",
                                 options = {
-                                    listOf(0, 1, 3, 7, 14, 30, 90).map {
+                                    sortedSetOf(0, 1, 3, 7, 14, 30, 90, viewState.markAsReadAfterDays).map {
                                         ChoiceOption(
                                             it,
                                             if (it == 0) {
