@@ -93,6 +93,10 @@ class SettingsViewModel(
         repository.setUseDynamicTheme(value)
     }
 
+    fun setMarkAsReadAfterDays(value: Int) {
+        repository.setMarkAsReadAfterDays(value)
+    }
+
     fun setMaxCountPerFeed(value: Int) {
         repository.setMaxCountPerFeed(value)
     }
@@ -337,6 +341,7 @@ class SettingsViewModel(
                 repository.useInAppAudioPlayer,
                 repository.forceSingleColumn,
                 repository.applyBlocklistToLinks,
+                repository.markAsReadAfterDays,
             ) { params: Array<Any> ->
                 @Suppress("UNCHECKED_CAST")
                 SettingsViewState(
@@ -390,6 +395,7 @@ class SettingsViewModel(
                     useInAppAudioPlayer = params[40] as Boolean,
                     forceSingleColumn = params[41] as Boolean,
                     applyBlocklistToLinks = params[42] as Boolean,
+                    markAsReadAfterDays = params[43] as Int,
                 )
             }.collect {
                 _viewState.value = it
@@ -458,6 +464,7 @@ data class SettingsViewState(
     val loadImageOnlyOnWifi: Boolean = false,
     val showThumbnails: Boolean = false,
     val maximumCountPerFeed: Int = 100,
+    val markAsReadAfterDays: Int = 0,
     val itemOpener: ItemOpener = ItemOpener.READER,
     val linkOpener: LinkOpener = LinkOpener.CUSTOM_TAB,
     val syncFrequency: SyncFrequency = SyncFrequency.EVERY_1_HOURS,

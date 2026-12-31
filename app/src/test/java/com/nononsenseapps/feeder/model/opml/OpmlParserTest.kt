@@ -86,6 +86,7 @@ class OpmlParserTest : DIAware {
                         UserSettings.SETTING_ANIMATED_PAGING -> "true"
                         UserSettings.SETTING_SHOW_TITLE_UNREAD_COUNT -> "true"
                         UserSettings.SETTING_MAX_ITEM_COUNT_PER_FEED -> "200"
+                        UserSettings.SETTING_MARK_AS_READ_AFTER_DAYS -> "30"
                         UserSettings.SETTING_OPENAI_KEY -> "test-api-key"
                         UserSettings.SETTING_OPENAI_MODEL_ID -> "gpt-4o-mini"
                         UserSettings.SETTING_OPENAI_URL -> "https://api.openai.com"
@@ -151,6 +152,7 @@ class OpmlParserTest : DIAware {
                 settingsStore.setIsAnimatedPaging(true)
                 settingsStore.setShowTitleUnreadCount(true)
                 settingsStore.setMaxCountPerFeed(200)
+                settingsStore.setMarkAsReadAfterDays(30)
                 settingsStore.openAiSettings
                 settingsStore.setOpenAiSettings(any())
                 settingsStore.setPreferredTranslationLanguage("French")

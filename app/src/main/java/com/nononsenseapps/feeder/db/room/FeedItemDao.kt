@@ -358,6 +358,18 @@ interface FeedItemDao {
         readTime: Instant = Instant.now(),
     )
 
+    @Query(
+        """
+        UPDATE feed_items
+        SET read_time = :readTime, notified = 1
+        WHERE read_time IS NULL AND bookmarked = 0 AND first_synced_time < :syncedBefore
+        """,
+    )
+    suspend fun markAsReadIfFirstSyncedBefore(
+        syncedBefore: Instant,
+        readTime: Instant = Instant.now(),
+    ): Int
+
     @Query("UPDATE feed_items SET read_time = null WHERE id IS :id")
     suspend fun markAsUnread(id: Long)
 

@@ -453,4 +453,13 @@
   <string name="battery_optimization_on_description">Android will determine when Feeder is allowed to sync</string>
   <string name="azure_description">Only necessary for Azure specific models</string>
   <string name="deepl_automatic_endpoint">Endpoint is selected automatically from key.</string>
+  <string name="mark_as_read_after">Mark articles as read after</string>
+  <string name="mark_as_read_after_description">Counted from when Feeder received the article. Saved articles are not affected.</string>
+  <string name="never">Never</string>
+  <string name="zero_days">%d days</string>
+  <string name="one_day">%d day</string>
+  <string name="two_days">%d days</string>
+  <string name="few_days">%d days</string>
+  <string name="many_days">%d days</string>
+  <string name="other_days">%d days</string>
 </resources>

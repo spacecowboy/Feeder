@@ -53,6 +53,7 @@ import org.kodein.di.instance
 import java.net.URL
 import java.time.Instant
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class Repository(
@@ -346,6 +347,10 @@ class Repository(
 
     fun setMaxCountPerFeed(value: Int) = settingsStore.setMaxCountPerFeed(value)
 
+    val markAsReadAfterDays = settingsStore.markAsReadAfterDays
+
+    fun setMarkAsReadAfterDays(value: Int) = settingsStore.setMarkAsReadAfterDays(value)
+
     val itemOpener
         get() = settingsStore.itemOpener
 
@@ -619,6 +624,22 @@ class Repository(
         }
         runOnceSyncChainSendRead(di)
         setMinReadTime(Instant.now())
+    }
+
+    /**
+     * Marks unread, not bookmarked, items as read once Feeder has had them for longer than the
+     * user's chosen number of days. Publication date is deliberately not considered.
+     */
+    suspend fun markOldItemsAsRead(now: Instant = Instant.now()) {
+        val days = markAsReadAfterDays.value
+        if (days <= 0) {
+            return
+        }
+
+        val marked = feedItemStore.markAsReadIfFirstSyncedBefore(now.minus(days.toLong(), ChronoUnit.DAYS))
+        if (marked > 0) {
+            runOnceSyncChainSendRead(di)
+        }
     }
 
     suspend fun markBeforeAsRead(
